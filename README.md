@@ -341,6 +341,9 @@ $config = new QRCodeConfig(
 
 ## Dark Mode (Inverted)
 
+`invert: true` inverts every renderer: the background and the module colours are swapped, and the
+ASCII renderers swap their glyphs, so the symbol is drawn light on dark.
+
 ```php
 $config = new QRCodeConfig(
     engine: new FullBlocksRenderer(sideMargin: 4),
@@ -349,14 +352,17 @@ $config = new QRCodeConfig(
 );
 ```
 
-For SVG/HTML renderers, set explicit colors:
+Use a custom palette by setting the colours yourself — `foregroundColor` and `backgroundColor` are
+swapped too, so `invert: true` **together with** `foregroundColor: '#FFFFFF'` and
+`backgroundColor: '#000000'` cancels itself out and renders the normal dark-on-light symbol. Pick the
+pair for the palette you want *after* the swap:
 
 ```php
 $config = new QRCodeConfig(
     engine: new SvgRenderer(),
     invert: true,
-    foregroundColor: '#FFFFFF',
-    backgroundColor: '#000000',
+    foregroundColor: '#FFD700',   // becomes the background when inverted
+    backgroundColor: '#101010',   // becomes the module colour when inverted
 );
 ```
 

@@ -11,8 +11,20 @@ class FullBlocksRenderer extends AbstractAsciiRenderer
 {
     public function render(Matrix $matrix, RenderOptions $options): string
     {
-        // Module glyphs do not change with invert (dark is always '█'); only the
-        // quiet zone flips, which keeps the symbol scannable on dark terminals.
-        return $this->renderRows($matrix, $options, ' ', '█', $options->invert ? '█' : ' ');
+        $invert = $options->invert;
+
+        // Exactly one inversion: the glyphs. Swapping only the quiet zone would
+        // leave the body exactly as it was, giving a dark quiet zone around a
+        // normally polarised symbol — dark modules on a light field, which no
+        // scanner reads. The quiet zone follows the new polarity ('█', the dark
+        // glyph's counterpart), so the quiet zone is light on the dark field and
+        // dark on the light one.
+        return $this->renderRows(
+            $matrix,
+            $options,
+            $invert ? '█' : ' ',
+            $invert ? ' ' : '█',
+            $invert ? '█' : ' '
+        );
     }
 }

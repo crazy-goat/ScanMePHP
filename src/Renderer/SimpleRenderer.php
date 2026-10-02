@@ -11,6 +11,17 @@ class SimpleRenderer extends AbstractAsciiRenderer
 {
     public function render(Matrix $matrix, RenderOptions $options): string
     {
-        return $this->renderRows($matrix, $options, ' ', '●', $options->invert ? '●' : ' ');
+        $invert = $options->invert;
+
+        // One inversion, the glyphs — see FullBlocksRenderer::render(). Swapping
+        // only the quiet zone would leave the body untouched and the symbol
+        // unscannable.
+        return $this->renderRows(
+            $matrix,
+            $options,
+            $invert ? '●' : ' ',
+            $invert ? ' ' : '●',
+            $invert ? '●' : ' '
+        );
     }
 }
