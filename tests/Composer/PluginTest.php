@@ -456,29 +456,29 @@ class PluginTest extends TestCase
         file_put_contents($this->tempDir . '/composer.json', json_encode($composerJson));
 
         $output = [];
-        $io = $this->createMock(IOInterface::class);
+        $io = $this->createStub(IOInterface::class);
         $io->method('write')->willReturnCallback(function (string $message) use (&$output): void {
             $output[] = $message;
         });
 
-        $config = $this->createMock(Config::class);
+        $config = $this->createStub(Config::class);
         $config->method('get')->willReturn($this->tempDir . '/vendor');
 
-        $installManager = $this->createMock(InstallationManager::class);
+        $installManager = $this->createStub(InstallationManager::class);
         $installManager->method('getInstallPath')->willReturn($this->installPath);
 
-        $composer = $this->createMock(Composer::class);
+        $composer = $this->createStub(Composer::class);
         $composer->method('getConfig')->willReturn($config);
         $composer->method('getInstallationManager')->willReturn($installManager);
 
         // The consuming application has its own, unrelated version (#69).
-        $rootPackage = $this->createMock(RootPackageInterface::class);
+        $rootPackage = $this->createStub(RootPackageInterface::class);
         $rootPackage->method('getName')->willReturn('test/project');
         $rootPackage->method('getPrettyVersion')->willReturn('v9.9.9');
         $rootPackage->method('getVersion')->willReturn('9.9.9.0');
         $composer->method('getPackage')->willReturn($rootPackage);
 
-        $package = $this->createMock(PackageInterface::class);
+        $package = $this->createStub(PackageInterface::class);
         $package->method('getName')->willReturn('crazy-goat/scanmephp');
         $package->method('getPrettyVersion')->willReturn('v0.4.6');
 
@@ -537,7 +537,7 @@ class PluginTest extends TestCase
 
     private function createPackageEvent(Composer $composer, IOInterface $io, InstallOperation $operation): PackageEvent
     {
-        $localRepo = $this->createMock(RepositoryInterface::class);
+        $localRepo = $this->createStub(RepositoryInterface::class);
 
         return new PackageEvent(
             PackageEvents::POST_PACKAGE_INSTALL,
