@@ -12,7 +12,7 @@ QR encoding algorithms are based on [Nayuki's QR Code generator](https://www.nay
 - **Fast pure PHP**: bitwise mask selection and packed Reed–Solomon — a v10 code in ~60 µs with the JIT, no extensions needed
 - **Native C++ via FFI / extension**: another 6–8× (a v10 code in ~8–9 µs); SIMD mask selection with runtime AVX2/AVX-512 dispatch on x86-64, NEON on arm64
 - **64-bit Optimized**: 2× faster with int-pair bit packing (no extensions needed)
-- **Portable Fallback**: Works on any PHP 8.2+, 32-bit or 64-bit
+- **Portable Fallback**: Works on any PHP 8.4+, 32-bit or 64-bit
 
 Auto-selects the fastest encoder available — no configuration needed.
 
@@ -36,7 +36,7 @@ SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in termina
 - **All QR versions** — v1–v40, all error correction levels (L/M/Q/H)
 - **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 6–8×
 - **Customizable** — module styles, colors, labels, dark mode, margins
-- **Type-safe** — strict types, enums, readonly properties, PHP 8.2+ idioms
+- **Type-safe** — strict types, enums, readonly properties, PHP 8.4+ idioms
 
 ## Installation
 
@@ -115,12 +115,12 @@ During `composer install` or `composer update`, the plugin will:
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
-| Platform | PHP 8.2 | PHP 8.3 | PHP 8.4 |
-|----------|---------|---------|---------|
-| Linux (glibc) | `php-ext-linux-glibc-x86_64-php82.so` | `php-ext-linux-glibc-x86_64-php83.so` | `php-ext-linux-glibc-x86_64-php84.so` |
-| Linux (musl/Alpine) | `php-ext-linux-musl-x86_64-php82.so` | `php-ext-linux-musl-x86_64-php83.so` | `php-ext-linux-musl-x86_64-php84.so` |
-| macOS Intel | `php-ext-macos-x86_64-php82.so` | `php-ext-macos-x86_64-php83.so` | `php-ext-macos-x86_64-php84.so` |
-| macOS Apple Silicon | `php-ext-macos-arm64-php82.so` | `php-ext-macos-arm64-php83.so` | `php-ext-macos-arm64-php84.so` |
+| Platform | PHP 8.4 |
+|----------|---------|
+| Linux (glibc) | `php-ext-linux-glibc-x86_64-php84.so` |
+| Linux (musl/Alpine) | `php-ext-linux-musl-x86_64-php84.so` |
+| macOS Intel | `php-ext-macos-x86_64-php84.so` |
+| macOS Apple Silicon | `php-ext-macos-arm64-php84.so` |
 
 > **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`).
 
@@ -168,7 +168,7 @@ and `clib/` by `bin/build-ext-mirror.sh` — issues and pull requests belong in 
 #### Building from Source
 
 Requirements:
-- PHP 8.2+ with `php-dev`/`phpize`
+- PHP 8.4+ with `php-dev`/`phpize`
 - C++20 compiler (GCC 10+ or Clang 12+)
 - Make
 
@@ -457,7 +457,7 @@ ScanMePHP includes four encoder implementations. `QRCode` auto-selects the faste
 | `NativeEncoderExt` | v1–v40 | 64-bit PHP + `scanmeqr` extension | **7–9×** faster (a v10 code in ~7 µs) |
 | `FfiEncoder` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr.so` | **6–8×** faster (a v10 code in ~8 µs) |
 | `FastEncoder` | v1–v27 | 64-bit PHP | baseline (bitset fast path) |
-| `Encoder` | v1–v40 | 64-bit PHP 8.2+ | baseline — same fast path for v1–v27, scalar pipeline for v28–v40 |
+| `Encoder` | v1–v40 | 64-bit PHP 8.4+ | baseline — same fast path for v1–v27, scalar pipeline for v28–v40 |
 
 ### Capacity (Byte Mode)
 
@@ -555,7 +555,7 @@ Place the downloaded binary in your project directory. The `FfiEncoder` will aut
 
 ## Requirements
 
-- PHP >= 8.2
+- PHP >= 8.4
 - No extensions required
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder

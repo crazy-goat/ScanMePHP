@@ -106,19 +106,7 @@ jobs:
         include:
           - variant: glibc
             container: ubuntu:22.04
-            php-version: '8.2'
-          - variant: glibc
-            container: ubuntu:22.04
-            php-version: '8.3'
-          - variant: glibc
-            container: ubuntu:22.04
             php-version: '8.4'
-          - variant: musl
-            container: alpine:3.19
-            php-version: '8.2'
-          - variant: musl
-            container: alpine:3.19
-            php-version: '8.3'
           - variant: musl
             container: alpine:3.19
             php-version: '8.4'
@@ -180,7 +168,7 @@ jobs:
     strategy:
       matrix:
         arch: [x86_64, arm64]
-        php-version: ['8.2', '8.3', '8.4']
+        php-version: ['8.4']
     steps:
       - uses: actions/checkout@v7
 
