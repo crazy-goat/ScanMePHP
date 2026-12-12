@@ -7,7 +7,7 @@
 #   docker/test.sh shell        # drop into an interactive shell in the container
 #   docker/test.sh <cmd...>     # run an arbitrary command, e.g. ./test.sh composer install
 #
-# Override the PHP version with SCANMEPHP_PHP, e.g. SCANMEPHP_PHP=8.3 ./docker/test.sh
+# Override the PHP version with SCANMEPHP_PHP, e.g. SCANMEPHP_PHP=8.4 ./docker/test.sh
 
 set -euo pipefail
 

@@ -16,6 +16,7 @@ use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
 use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
 use CrazyGoat\ScanMePHP\RendererInterface;
 use CrazyGoat\ScanMePHP\RenderOptions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -56,7 +57,7 @@ class RendererTest extends TestCase
         yield 'png inverted level 6' => [new PngRenderer(4, 6), new RenderOptions(invert: true)];
     }
 
-    /** @dataProvider rendererProvider */
+    #[DataProvider('rendererProvider')]
     public function testAllMatrixRepresentationsRenderIdentically(RendererInterface $renderer, RenderOptions $options): void
     {
         [$bools, $ints, $string] = $this->matrices();
@@ -78,7 +79,7 @@ class RendererTest extends TestCase
         }
     }
 
-    /** @dataProvider asciiProvider */
+    #[DataProvider('asciiProvider')]
     public function testFullBlocksMatchesPerModuleReference(bool $invert, int $margin, int $sideMargin): void
     {
         [$matrix] = $this->matrices();
@@ -103,7 +104,7 @@ class RendererTest extends TestCase
         $this->assertSame(implode("\n", $lines), (new FullBlocksRenderer($sideMargin))->render($matrix, $options));
     }
 
-    /** @dataProvider asciiProvider */
+    #[DataProvider('asciiProvider')]
     public function testHalfBlocksMatchesPerModuleReference(bool $invert, int $margin, int $sideMargin): void
     {
         [$matrix] = $this->matrices();

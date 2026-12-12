@@ -65,7 +65,7 @@ final class MatrixTest extends TestCase
 
     public function testWritesToStringBackedMatrixArePersisted(): void
     {
-        [, , $matrix] = $this->equivalentMatrices();
+        [, , $matrix, $bools] = $this->equivalentMatrices();
 
         $before = $matrix->get(10, 10);
         $matrix->set(10, 10, !$before);
@@ -76,7 +76,10 @@ final class MatrixTest extends TestCase
         $matrix->fastSet(3, 4, false);
         $this->assertFalse($matrix->fastGet(3, 4));
 
-        $this->assertContainsOnly('bool', $matrix->getRawData());
+        $expected = $bools;
+        $expected[10 * 21 + 10] = !$before;
+        $expected[4 * 21 + 3] = false;
+        $this->assertSame($expected, $matrix->getRawData());
     }
 
     public function testApplyXorMaskOnStringBackedMatrix(): void

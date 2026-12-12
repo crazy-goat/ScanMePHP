@@ -1,6 +1,6 @@
 # ScanMePHP - Agent Guidelines
 
-Pure PHP QR code generator with zero dependencies. PHP 8.2+.
+Pure PHP QR code generator with zero dependencies. PHP 8.4+.
 
 ## Build & Test Commands
 
@@ -52,7 +52,7 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 ## Code Style Guidelines
 
 ### PHP Version & Strict Types
-- **PHP 8.2+ required** - use modern features
+- **PHP 8.4+ required** - use modern features
 - Always start files with: `<?php\ndeclare(strict_types=1);`
 - Use constructor property promotion
 - Use readonly properties where appropriate
@@ -141,7 +141,7 @@ examples/             # Usage examples
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
 `changes` (skips the heavy jobs for documentation-only changes), `docs`, `lint`
-(`bin/lint.sh`) and `test` on PHP 8.2, 8.3 and 8.4 (C++ tests, extension build, PHPUnit).
+(`bin/lint.sh`) and `test` on PHP 8.4 (C++ tests, extension build, PHPUnit).
 The required check is `ci-ok`. `release-build.yml` builds the binaries and creates the GitHub
 Release when a `v*` tag is pushed.
 

@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- PHP 8.2 and 8.3 support is dropped; `composer.json` now requires `^8.4`.
 - The proof-of-work process: `.workflow/`, `bin/gh-branch`, `bin/pick-issue.php`,
   `bin/kb-lint.php` and `bin/README.md`.
 - The committed `vendor/` placeholder and the stray `php-ext/configure~` autoconf backup.

@@ -43,8 +43,8 @@ class QrReferenceTest extends TestCase
         }
 
         $handle = fopen($csv, 'r');
-        fgetcsv($handle);
-        while (($row = fgetcsv($handle)) !== false) {
+        fgetcsv($handle, escape: '');
+        while (($row = fgetcsv($handle, escape: '')) !== false) {
             if (count($row) < 5) {
                 continue;
             }
