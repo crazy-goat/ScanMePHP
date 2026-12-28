@@ -14,6 +14,11 @@ The full process (issue, worktree, review, pull request, merge) is in
 3. Run `composer test` and `bin/lint.sh` before opening a pull request. `bin/lint.sh` needs
    `clang-format`, `clang-tidy`, `cmake`, `shellcheck` and `hadolint`; `bin/lint.sh --fix` applies the fixes.
 
+## macOS
+
+CI does not test on macOS. If your change touches platform code, run the tests on a Mac if you
+have one, and say in the pull request what you ran.
+
 ## Lint tool versions
 
 `composer.json` pins exact versions of PHP-CS-Fixer, PHPStan and Rector. `composer.lock` is not

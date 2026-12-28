@@ -144,30 +144,38 @@ Pushing the tag starts `.github/workflows/release-build.yml`. GitHub runs the wo
 file from the **tagged commit**, so the release PR with the `## [X.Y.Z]` section
 must be **merged before** you tag.
 
+The list of files is in `bin/release-assets.sh`. The Composer plugin asks only for a file of that
+list (`PlatformDetector::PUBLISHED_BINARIES`, a test compares the two). The bare Linux `.so` of the
+extension is the same build as the one in the PIE zip.
+
 On a tag the workflow builds nothing. It publishes the binaries of the run that `checksums.json`
 names:
 
 | Asset | Platforms |
 |---|---|
-| `libscanme_qr-linux-glibc-x86_64.so`, `libscanme_qr-linux-musl-x86_64.so` | FFI library, Linux |
-| `libscanme_qr-macos-x86_64.dylib`, `libscanme_qr-macos-arm64.dylib` | FFI library, macOS |
-| `php-ext-linux-{glibc,musl}-x86_64-php8.4.so` | PHP extension, Linux (2 files) |
-| `php-ext-macos-{x86_64,arm64}-php8.4.so` | PHP extension, macOS (2 files) |
+| `libscanme_qr-linux-{glibc,musl}-{x86_64,arm64}.so` | FFI library, Linux (4 files) |
+| `php-ext-linux-{glibc,musl}-{x86_64,arm64}-php{8.4,8.5}.so` | PHP extension, Linux, NTS (8 files) |
 | `php_scanmeqr-vX.Y.Z_php{8.4,8.5}-{x86_64,arm64}-linux-{glibc,musl}-nts.zip` | Prebuilt PIE binaries, NTS (8 files) |
 | `checksums.txt` | SHA-256 of every asset above, in `sha256sum` format |
+
+There is no file for macOS (the last release with such files is v0.6.0), and no workflow uses a
+macOS runner, so macOS is not tested in CI.
 
 `bin/verify-release.sh` downloads them and fails the release when:
 
 - `checksums.json` is missing or its version is not the tag,
 - the run is not a successful manual run of `release-build.yml`,
 - a file is missing, is extra, or has another SHA-256,
+- a file has no build attestation of `release-build.yml` for the commit of the run (`gh attestation
+  verify`; the `attest` job of the manual run makes them, because that run builds the files),
 - `clib/`, `php-ext/`, `src/ffi`, `.github/workflows/release-build.yml` or `bin/build-ext-binary.sh` differ between the commit of the run and the tag.
 
 The job then extracts the notes of the matching `CHANGELOG.md` section (cut at 120000 characters,
 below the GitHub limit of 125000), writes `checksums.txt` and runs `gh release create --verify-tag`
 with the assets. It fails when the section is missing or empty. Tags with a `-` (for example
-`v0.6.0-rc.1`) become pre-releases. If the release already exists (also as a draft), the workflow
-uploads the assets to it and publishes it.
+`v0.6.0-rc.1`) become pre-releases. `bin/publish-release.sh` does this step: a draft (left by a
+failed run, or made by hand) gets the assets and is published. A published release is not changed,
+so a second run of the job cannot replace its files.
 
 Running the workflow by hand (`workflow_dispatch`) builds every binary and publishes nothing. Do
 this also before the release when you touched the toolchain, `clib/` or `php-ext/`.
