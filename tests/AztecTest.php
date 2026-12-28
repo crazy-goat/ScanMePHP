@@ -13,7 +13,6 @@ use CrazyGoat\ScanMePHP\Encoding\Aztec\Specs;
 use CrazyGoat\ScanMePHP\Encoding\ReedSolomon256;
 use CrazyGoat\ScanMePHP\Encoding\ReedSolomonGf2m;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
-use CrazyGoat\ScanMePHP\Exception\UnsupportedDataException;
 use CrazyGoat\ScanMePHP\Generator\Aztec\AztecOptions;
 use CrazyGoat\ScanMePHP\Scanme;
 use CrazyGoat\ScanMePHP\Symbology;
@@ -131,7 +130,7 @@ class AztecTest extends TestCase
 
     public function testAPinnedSizeTooSmallForTheDataIsRefused(): void
     {
-        $this->expectException(UnsupportedDataException::class);
+        $this->expectException(\CrazyGoat\ScanMePHP\Exception\DataTooLargeException::class);
 
         Scanme::create()->generate(str_repeat('A', 100), Symbology::Aztec, new AztecOptions(size: 15));
     }

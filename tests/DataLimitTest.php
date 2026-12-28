@@ -9,6 +9,7 @@ use CrazyGoat\ScanMePHP\Encoding\MaxiCode\Mode;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Generator\Aztec\AztecOptions;
+use CrazyGoat\ScanMePHP\Generator\DataMatrix\DataMatrixOptions;
 use CrazyGoat\ScanMePHP\Generator\MaxiCode\MaxiCodeOptions;
 use CrazyGoat\ScanMePHP\Generator\MicroQr\MicroQrOptions;
 use CrazyGoat\ScanMePHP\Generator\Pdf417\Pdf417Options;
@@ -52,6 +53,36 @@ class DataLimitTest extends TestCase
                 self::assertLessThan(0.1, (hrtime(true) - $start) / 1e9, $name);
             }
         }
+    }
+
+    /** A pinned version or size is a size limit too, also through the facade. */
+    #[DataProvider('pinnedShapeProvider')]
+    public function testDataThatDoesNotFitAPinnedShapeIsTooLarge(
+        string $generator,
+        string $data,
+        GeneratorOptionsInterface $options
+    ): void {
+        $this->expectException(DataTooLargeException::class);
+
+        Scanme::create()->generate($data, $generator, $options);
+    }
+
+    /** @return iterable<string, array{string, string, GeneratorOptionsInterface}> */
+    public static function pinnedShapeProvider(): iterable
+    {
+        $text = str_repeat('ABCDEFGH', 40);
+        $gs1 = '(10)' . str_repeat('A', 20) . '(21)' . str_repeat('B', 20);
+
+        yield 'qrcode version' => ['qrcode', $text, new QrOptions(version: 1)];
+        yield 'gs1-qr version' => ['gs1-qr', $gs1, new QrOptions(version: 1)];
+        yield 'aztec size' => ['aztec', $text, new AztecOptions(size: 15)];
+        yield 'data-matrix size' => ['data-matrix', $text, new DataMatrixOptions(size: '10x10')];
+        yield 'gs1-data-matrix size' => ['gs1-data-matrix', $gs1, new DataMatrixOptions(size: '10x10')];
+        yield 'micro-qr version' => ['micro-qr', str_repeat('1', 20), new MicroQrOptions(version: \CrazyGoat\ScanMePHP\Generator\MicroQr\Version::M2)];
+        yield 'rmqr version' => ['rmqr', $text, new RmqrOptions(version: \CrazyGoat\ScanMePHP\Generator\Rmqr\Version::R7x43)];
+        yield 'pdf417 columns' => ['pdf417', $text, new Pdf417Options(columns: 1)];
+        yield 'pdf417 rows and columns' => ['pdf417', $text, new Pdf417Options(columns: 2, rows: 3)];
+        yield 'pdf417 rows' => ['pdf417', str_repeat('ABCDEFGH', 300), new Pdf417Options(rows: 90)];
     }
 
     /**

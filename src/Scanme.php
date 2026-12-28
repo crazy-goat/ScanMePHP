@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP;
 
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Exception\FileWriteException;
 use CrazyGoat\ScanMePHP\Exception\IncompatibleRendererException;
 use CrazyGoat\ScanMePHP\Exception\UnsupportedDataException;
@@ -225,6 +226,18 @@ final readonly class Scanme
         $capabilities->refuseTooLongData($data);
 
         if (!$generator->canEncode($data, $options)) {
+            // With options, a pinned version, size or shape can be the reason, and
+            // canEncode() only says no. generate() knows if the data is too large.
+            if ($options instanceof \CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface) {
+                try {
+                    $generator->generate($data, $options);
+                } catch (DataTooLargeException $tooLarge) {
+                    throw $tooLarge;
+                } catch (\Exception) {
+                    // Any other refusal gets the message below.
+                }
+            }
+
             throw UnsupportedDataException::forSymbology($capabilities->title, $capabilities->dataDescription);
         }
 

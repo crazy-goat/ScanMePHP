@@ -835,8 +835,8 @@ number is worse than a compile error.
   200000 bytes stopped PHP in the `aztec` generator and took up to 55 seconds in others (#362).
   Each generator has a limit that is not below its capacity; a linear symbology takes at most
   40000 bytes. `GeneratorCapabilities::$maxDataBytes` shows the limit.
-- A pinned QR version that is too small for the data throws `DataTooLargeException` for every
-  version, not only for versions 28 to 40.
+- A pinned version, size or shape that is too small for the data throws `DataTooLargeException`
+  for every symbology that has one. Before, it depended on the symbology and on the QR version.
 - `pdf417` takes data up to the capacity of the symbol: 2710 digits, 1850 text characters or 1108
   bytes. `canEncode()` and `generate()` agree, more than six columns are chosen when the data needs
   them, and a shape of more than 928 codewords is refused (#364).
