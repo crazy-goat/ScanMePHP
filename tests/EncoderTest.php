@@ -49,4 +49,13 @@ class EncoderTest extends TestCase
 
         (new Encoder())->encode('', ErrorCorrectionLevel::Low);
     }
+    #[\PHPUnit\Framework\Attributes\TestWith([-1])]
+    #[\PHPUnit\Framework\Attributes\TestWith([41])]
+    public function testEncodeRejectsVersionOutOfRange(int $version): void
+    {
+        $this->expectException(\CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException::class);
+        $this->expectExceptionMessage(sprintf('QR version must be between 0 (auto) and 40, got %d', $version));
+
+        (new Encoder())->encode('https://example.com', ErrorCorrectionLevel::Low, $version);
+    }
 }

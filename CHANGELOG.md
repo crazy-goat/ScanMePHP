@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
+  0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
+  negative version (#76).
 - When `BinaryDownloader` cannot create a file in the target directory, the exception message
   now names that directory (#123).
 
