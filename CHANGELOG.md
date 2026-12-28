@@ -14,9 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
-- QR reference tests against qrcodegen for version 1 and versions 12-40 at every level, with
-  digits, alphanumerics, UTF-8 and binary data, and a `getMinimumVersion()` test for every
-  version and level (#126).
+- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
+  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
+  of `getMinimumVersion()` and `FastEncoder` for the byte mode limits (#126).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).

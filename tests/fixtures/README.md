@@ -16,15 +16,16 @@ composer reference:qr
 
 ## qr_reference_versions.csv
 
-Version 1 and versions 12-40, every level, each payload filled to the exact byte
-capacity of its version. The payload kinds (digits, the alphanumeric set, UTF-8,
+Every version (1-40) at every level, with two payloads for each pair: one fills
+the symbol to its exact byte capacity, one is just too long for the version
+before and needs pad codewords. The payload kinds (digits, the alphanumeric set, UTF-8,
 random binary with NUL) rotate over the levels. The payload column is base64
 (`payload_base64`), because CSV text cannot hold binary data safely.
 
 ## qr_capacities.csv
 
 The byte mode capacity of every version and level (ISO/IEC 18004 Table 7), taken
-from qrcodegen. It drives the `getMinimumVersion()` test.
+from qrcodegen. It drives the `getMinimumVersion()` test and the `FastEncoder` capacity test.
 
 The same script writes both files; the generated payloads use a fixed seed.
 

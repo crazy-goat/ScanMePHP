@@ -40,8 +40,9 @@ class QrReferenceTest extends TestCase
     }
 
     /**
-     * The URL rows, then version 1 and versions 12-40 filled to capacity with
-     * digits, alphanumerics, UTF-8 and binary data (base64 in the file).
+     * The URL rows, then every version and level with digits, alphanumerics,
+     * UTF-8 and binary data (base64 in the file): one payload that fills the
+     * symbol and one shorter payload that needs padding.
      */
     public static function csvFixtureProvider(): \Generator
     {
@@ -64,8 +65,9 @@ class QrReferenceTest extends TestCase
         $handle = fopen(__DIR__ . '/fixtures/qr_reference_versions.csv', 'r');
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
-            $label = sprintf('version %d ECL=%s', $row[2], $row[1]);
-            yield $label => [base64_decode($row[0], true), $row[1], (int)$row[2], (int)$row[3], $row[4]];
+            $payload = base64_decode($row[0], true);
+            $label = sprintf('version %d ECL=%s %d bytes', $row[2], $row[1], strlen($payload));
+            yield $label => [$payload, $row[1], (int)$row[2], (int)$row[3], $row[4]];
         }
         fclose($handle);
     }
@@ -111,6 +113,27 @@ class QrReferenceTest extends TestCase
             $this->expectException(DataTooLargeException::class);
         }
         $this->assertSame($version + 1, $encoder->getMinimumVersion(str_repeat('a', $bytes + 1), $level));
+    }
+
+    /** FastEncoder has its own capacity table. */
+    public static function fastEncoderCapacityProvider(): \Generator
+    {
+        foreach (self::capacityProvider() as $label => $row) {
+            if ($row[0] <= FastEncoder::MAX_VERSION) {
+                yield $label => $row;
+            }
+        }
+    }
+
+    #[DataProvider('fastEncoderCapacityProvider')]
+    public function testFastEncoderCapacityMatchesIso(int $version, string $ecl, int $bytes): void
+    {
+        $encoder = new FastEncoder();
+        $level = $this->eclFromString($ecl);
+        $size = 17 + 4 * $version;
+
+        $this->assertSame($size, $encoder->encode(str_repeat('a', $bytes), $level)->getSize());
+        $this->assertSame($size + 4, $encoder->encode(str_repeat('a', $bytes + 1), $level)->getSize());
     }
 
     #[DataProvider('csvFixtureProvider')]

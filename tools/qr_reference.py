@@ -7,9 +7,10 @@ shared by our encoders becomes the expected result.
 The payloads are in qr_reference_payloads.txt, each at all four error
 correction levels. The mask is qrcodegen's automatic choice.
 
-The script also writes two generated sets: qr_reference_versions.csv (version 1
-and versions 12-40, every level, each filled to exact capacity) and
-qr_capacities.csv (the byte mode capacity of every version and level).
+The script also writes two generated sets: qr_reference_versions.csv (every
+version and level, with one payload that fills the symbol to exact capacity and
+one shorter payload that needs pad codewords) and qr_capacities.csv (the byte
+mode capacity of every version and level).
 
 Run with:  composer reference:qr
 """
@@ -87,16 +88,20 @@ def write_versions() -> int:
     rng = random.Random(126)
     kinds = ["digits", "alphanumeric", "utf-8", "binary"]
     lines = ["payload_base64,ecl,version,size,bits"]
-    for version in [1, *range(12, 41)]:
+    for version in range(1, 41):
         for index, (name, ecc) in enumerate(LEVELS.items()):
             # Rotate, so that every kind meets every level.
             kind = kinds[(version + index) % len(kinds)]
-            payload = generated_payload(kind, byte_capacity(version, ecc), rng)
-            qr = encode(payload, ecc)
-            if qr.get_version() != version:
-                sys.exit(f"capacity of {version}-{name} is wrong")
-            encoded = base64.b64encode(payload).decode("ascii")
-            lines.append(f"{encoded},{name},{version},{qr.get_size()},{modules(qr)}")
+            capacity = byte_capacity(version, ecc)
+            previous = byte_capacity(version - 1, ecc) if version > 1 else 0
+            # Just too long for the previous version, so it needs many pad codewords.
+            for length in (previous + 3, capacity):
+                payload = generated_payload(kind, length, rng)
+                qr = encode(payload, ecc)
+                if qr.get_version() != version:
+                    sys.exit(f"{length} bytes do not give version {version}-{name}")
+                encoded = base64.b64encode(payload).decode("ascii")
+                lines.append(f"{encoded},{name},{version},{qr.get_size()},{modules(qr)}")
 
     VERSIONS_FIXTURE.write_text("\n".join(lines) + "\n", newline="\n")
     return len(lines) - 1
