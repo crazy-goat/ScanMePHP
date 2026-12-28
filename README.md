@@ -459,6 +459,10 @@ $qr = new QRCode('https://example.com', $config);
 $qr->saveToFile('qrcode.svg');
 ```
 
+**Labels:** the SVG and HTML renderers accept a label of at most 4096 bytes and throw `RenderException` for a longer one. Characters that XML 1.0 does not allow are removed, and bytes that are not valid UTF-8 become U+FFFD.
+
+In SVG output the label is one line, centred below the quiet zone. The image is two modules taller than without a label. The SVG renderer does not wrap or shrink the text, so a label that is wider than the code is cut off at both sides. Use a shorter label or a larger `margin` (a larger margin also makes the image wider).
+
 ### PNG — PngRenderer
 
 **Examples:** [qrcode.png](examples/generated-assets/qrcode.png) | [qrcode_small.png](examples/generated-assets/qrcode_small.png) | [qrcode_large.png](examples/generated-assets/qrcode_large.png) | [qrcode_high_ecc.png](examples/generated-assets/qrcode_high_ecc.png)
