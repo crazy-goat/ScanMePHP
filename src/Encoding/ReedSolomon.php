@@ -6,12 +6,13 @@ namespace CrazyGoat\ScanMePHP\Encoding;
 
 class ReedSolomon
 {
-    private int $primitive = 0x11d;
-    private array $expTable;
-    private array $logTable;
+    private const PRIMITIVE = 0x11d;
+
+    private static array $expTable = [];
+    private static array $logTable = [];
 
     /** @var array<int, array> Cached generator polynomials keyed by degree */
-    private array $generatorCache = [];
+    private static array $generatorCache = [];
 
     /**
      * Cached transposed factor tables keyed by eccCount.
@@ -19,7 +20,7 @@ class ReedSolomon
      * Eliminates per-byte log lookups in the inner encode loop.
      * @var array<int, array<int, int[]>>
      */
-    private array $factorTableCache = [];
+    private static array $factorTableCache = [];
 
     // [version-1][ecl] = [g1_blocks, g1_data, ecc_per_block, g2_blocks, g2_data]
     private const EC_BLOCKS = [
@@ -111,27 +112,26 @@ class ReedSolomon
 
     public function __construct()
     {
-        $this->initGaloisField();
+        if (self::$expTable === []) {
+            $this->initGaloisField();
+        }
     }
 
     private function initGaloisField(): void
     {
-        $this->expTable = [];
-        $this->logTable = [];
-
         $x = 1;
         for ($i = 0; $i < 255; $i++) {
-            $this->expTable[$i] = $x;
-            $this->logTable[$x] = $i;
+            self::$expTable[$i] = $x;
+            self::$logTable[$x] = $i;
             $x <<= 1;
             if ($x & 0x100) {
-                $x ^= $this->primitive;
+                $x ^= self::PRIMITIVE;
             }
         }
-        $this->expTable[255] = $this->expTable[0];
+        self::$expTable[255] = self::$expTable[0];
 
         for ($i = 256; $i < 512; $i++) {
-            $this->expTable[$i] = $this->expTable[$i - 255];
+            self::$expTable[$i] = self::$expTable[$i - 255];
         }
     }
 
@@ -211,13 +211,13 @@ class ReedSolomon
      */
     private function getFactorTable(int $eccCount): array
     {
-        if (isset($this->factorTableCache[$eccCount])) {
-            return $this->factorTableCache[$eccCount];
+        if (isset(self::$factorTableCache[$eccCount])) {
+            return self::$factorTableCache[$eccCount];
         }
 
         $generator = $this->getGeneratorPolynomial($eccCount);
-        $expTable = $this->expTable;
-        $logTable = $this->logTable;
+        $expTable = self::$expTable;
+        $logTable = self::$logTable;
 
         // Pre-compute log of each generator coefficient.
         // Most coefficients are non-zero, but intermediate coefficients CAN be zero
@@ -242,7 +242,7 @@ class ReedSolomon
             $factorTable[$f] = $row;
         }
 
-        $this->factorTableCache[$eccCount] = $factorTable;
+        self::$factorTableCache[$eccCount] = $factorTable;
         return $factorTable;
     }
 
@@ -251,19 +251,19 @@ class ReedSolomon
      */
     private function getGeneratorPolynomial(int $degree): array
     {
-        if (isset($this->generatorCache[$degree])) {
-            return $this->generatorCache[$degree];
+        if (isset(self::$generatorCache[$degree])) {
+            return self::$generatorCache[$degree];
         }
 
         $poly = $this->buildGeneratorPolynomial($degree);
-        $this->generatorCache[$degree] = $poly;
+        self::$generatorCache[$degree] = $poly;
         return $poly;
     }
 
     private function buildGeneratorPolynomial(int $degree): array
     {
-        $expTable = $this->expTable;
-        $logTable = $this->logTable;
+        $expTable = self::$expTable;
+        $logTable = self::$logTable;
 
         $gen = array_fill(0, $degree + 1, 0);
         $gen[0] = 1;
