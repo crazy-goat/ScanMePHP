@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A release publishes the `scanmeqr` extension file for PHP 8.5 and for Linux arm64, and the FFI
+  library for Linux arm64, with checksums and attestations. The Composer plugin asks for no file that
+  a release does not have, also with a pin, and says so (for example macOS with PHP 8.5) (#357).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
   and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
@@ -131,6 +134,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Matrix::getData()` is documented as `list<list<bool>>`. The behaviour does not change (#242).
 - The release job does not change a published release. A new run of it only completes a draft
   (`bin/publish-release.sh`) (#346).
+- The Linux FFI libraries of a release are built with `docker run`, on an arm64 runner for arm64
+  (#357).
 
 ### Deprecated
 
@@ -149,6 +154,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The release job creates a release only when `gh release view` answers `release not found`. It took
+  every error, for example a network error, as "no release" (#357).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).

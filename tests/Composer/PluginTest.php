@@ -368,43 +368,66 @@ class PluginTest extends TestCase
     }
 
     /**
-     * release-build.yml names the published binaries; the plugin must ask for exactly those (#281).
+     * release-build.yml builds exactly the published binaries, under the names the plugin asks for (#281).
      */
-    public function testExtensionBinaryNamesMatchTheReleaseWorkflow(): void
+    public function testTheReleaseWorkflowBuildsThePublishedBinaries(): void
     {
         $workflow = (string) file_get_contents(__DIR__ . '/../../.github/workflows/release-build.yml');
-        $plugin = new Plugin();
-        $phpVersion = (new \ReflectionMethod($plugin, 'getPhpVersion'))->invoke($plugin);
-        // The workflow's matrix writes the PHP version as major.minor, for example '8.4'.
-        $matrixPhpVersion = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+        $job = function (string $name) use ($workflow): string {
+            $this->assertSame(1, preg_match('/^  ' . $name . ':\n(.*?)(?=^  [\w-]+:\n)/ms', $workflow, $block), "No $name job");
 
-        foreach (['linux', 'macos'] as $os) {
-            $job = '/^  build-ext-' . $os . ':\n(.*?)(?=^  [\w-]+:\n)/ms';
-            $this->assertSame(1, preg_match($job, $workflow, $block), "No build-ext-$os job");
-            $this->assertTrue(isset($block[1]));
-            $this->assertSame(1, preg_match('/cp scanmeqr\.so "([^"]+)"/', $block[1], $template));
-            $this->assertTrue(isset($template[1]));
+            return $block[1] ?? '';
+        };
+        $macosMatrix = function (string $block, string $key): array {
+            $this->assertSame(1, preg_match('/^ +' . $key . ': \[([^\]]+)\]/m', $block, $matches));
 
-            if ($os === 'linux') {
-                preg_match_all('/\{ variant: (\w+), arch: x86_64,/', $block[1], $matches);
-                $platforms = array_map(fn (string $variant): array => [$variant, 'x86_64'], $matches[1]);
-            } else {
-                $this->assertSame(1, preg_match('/arch: \[([^\]]+)\]/', $block[1], $matches));
-                $this->assertTrue(isset($matches[1]));
-                $platforms = array_map(fn (string $arch): array => [null, trim($arch)], explode(',', $matches[1]));
-            }
-            $this->assertNotEmpty($platforms);
+            return array_map(fn (string $value): string => trim($value, " '"), explode(',', $matches[1] ?? ''));
+        };
+        $built = [];
 
-            foreach ($platforms as [$variant, $arch]) {
-                $published = strtr($template[1], [
-                    '${{ matrix.variant }}' => (string) $variant,
-                    '${{ matrix.arch }}' => $arch,
-                    '${{ matrix.php-version }}' => $matrixPhpVersion,
-                ]);
+        preg_match_all('/\{ variant: (\w+), arch: (\w+),/', $job('build-ffi-linux'), $matches, PREG_SET_ORDER);
+        foreach ($matches as [, $variant, $arch]) {
+            $built[] = PlatformDetector::getBinaryName('linux', $variant, $arch);
+        }
+        foreach ($macosMatrix($job('build-ffi-macos'), 'arch') as $arch) {
+            $built[] = PlatformDetector::getBinaryName('macos', null, $arch);
+        }
 
-                $this->assertSame($published, PlatformDetector::getExtensionBinaryName($os, $variant, $arch, $phpVersion));
+        preg_match_all('/\{ variant: (\w+), arch: (\w+), php-version: \'([\d.]+)\',/', $job('build-ext-linux'), $matches, PREG_SET_ORDER);
+        foreach ($matches as [, $variant, $arch, $phpVersion]) {
+            $built[] = PlatformDetector::getExtensionBinaryName('linux', $variant, $arch, $phpVersion);
+        }
+        $macos = $job('build-ext-macos');
+        foreach ($macosMatrix($macos, 'arch') as $arch) {
+            foreach ($macosMatrix($macos, 'php-version') as $phpVersion) {
+                $built[] = PlatformDetector::getExtensionBinaryName('macos', null, $arch, $phpVersion);
             }
         }
+
+        $published = PlatformDetector::PUBLISHED_BINARIES;
+        sort($built);
+        sort($published);
+        $this->assertSame($published, $built);
+    }
+
+    public function testNoDownloadIsTriedForABinaryThatNoReleaseHas(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $os = PlatformDetector::getOperatingSystem();
+        $variant = $os === 'linux' ? PlatformDetector::getLinuxVariant() : null;
+        $binaryName = PlatformDetector::getExtensionBinaryName($os, $variant, PlatformDetector::getArchitecture(), '8.3');
+        $downloader = new FailingStubBinaryDownloader($this->installPath . '/ext-binaries');
+
+        $output = implode("\n", $this->runPackageInstall([
+            'name' => 'test/project',
+            'extra' => ['scanmephp' => ['checksums' => ['0.4.6' => [$binaryName => hash('sha256', 'pinned')]]]],
+        ], new OldPhpPlugin($downloader)));
+
+        $this->assertStringContainsString('The release has no binary ' . $binaryName, $output);
+        $this->assertSame(0, $downloader->downloadCalls);
     }
 
     public function testPackageInstallKeepsExistingBinaryWhenChecksumMatches(): void
@@ -1132,6 +1155,26 @@ final class StubDownloaderPlugin extends Plugin
     protected function createDownloader(string $binaryPath, string $version, ChecksumManager $checksumManager): BinaryDownloader
     {
         return ($this->factory)($binaryPath, $version, $checksumManager);
+    }
+}
+
+/**
+ * Plugin that reports a PHP version for which no release has an extension.
+ */
+final class OldPhpPlugin extends Plugin
+{
+    public function __construct(private readonly BinaryDownloader $downloader)
+    {
+    }
+
+    protected function getPhpVersion(): string
+    {
+        return '8.3';
+    }
+
+    protected function createDownloader(string $binaryPath, string $version, ChecksumManager $checksumManager): BinaryDownloader
+    {
+        return $this->downloader;
     }
 }
 

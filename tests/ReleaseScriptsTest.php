@@ -13,12 +13,20 @@ use PHPUnit\Framework\TestCase;
 class ReleaseScriptsTest extends TestCase
 {
     private const array ASSETS = [
+        'libscanme_qr-linux-glibc-arm64.so',
         'libscanme_qr-linux-glibc-x86_64.so',
+        'libscanme_qr-linux-musl-arm64.so',
         'libscanme_qr-linux-musl-x86_64.so',
         'libscanme_qr-macos-arm64.dylib',
         'libscanme_qr-macos-x86_64.dylib',
+        'php-ext-linux-glibc-arm64-php8.4.so',
+        'php-ext-linux-glibc-arm64-php8.5.so',
         'php-ext-linux-glibc-x86_64-php8.4.so',
+        'php-ext-linux-glibc-x86_64-php8.5.so',
+        'php-ext-linux-musl-arm64-php8.4.so',
+        'php-ext-linux-musl-arm64-php8.5.so',
         'php-ext-linux-musl-x86_64-php8.4.so',
+        'php-ext-linux-musl-x86_64-php8.5.so',
         'php-ext-macos-arm64-php8.4.so',
         'php-ext-macos-x86_64-php8.4.so',
         'php_scanmeqr-v1.2.3_php8.4-arm64-linux-glibc-nts.zip',
@@ -62,7 +70,10 @@ case "$1 $2" in
     "attestation verify")
         echo "$*" >> "$FAKE/attestations.log"
         [ "${3##*/}" != "$(cat "$FAKE/unattested" 2>/dev/null)" ] ;;
-    "release view") [ -f "$FAKE/draft" ] && cat "$FAKE/draft" ;;
+    "release view")
+        [ -f "$FAKE/draft" ] && exec cat "$FAKE/draft"
+        if [ -f "$FAKE/view-error" ]; then cat "$FAKE/view-error" >&2; else echo "release not found" >&2; fi
+        exit 1 ;;
     "release upload" | "release edit" | "release create") echo "$*" >> "$FAKE/release.log" ;;
     *) exit 1 ;;
 esac
@@ -141,7 +152,7 @@ SH);
             'no checksums.json' => ['v1.2.3', 'mv checksums.json ../moved', 'checksums.json'],
             'a missing file' => ['v1.2.3', 'mv ../fake/run/artifact0 ../moved', 'do not have the expected files'],
             'an extra file' => ['v1.2.3', 'echo x > ../fake/run/artifact0/extra.so', 'do not have the expected files'],
-            'another digest' => ['v1.2.3', 'echo x > ../fake/run/artifact0/libscanme_qr-linux-glibc-x86_64.so', 'differ from checksums.json'],
+            'another digest' => ['v1.2.3', 'echo x > ../fake/run/artifact0/libscanme_qr-linux-glibc-arm64.so', 'differ from checksums.json'],
             'a changed source' => ['v1.2.3', 'echo two > clib/encoder.cpp && ' . $commit, 'changed since'],
             'a changed build recipe' => [
                 'v1.2.3',
@@ -200,6 +211,18 @@ SH);
                 ['release create v1.2.3-rc.1' . sprintf($create, 'v1.2.3-rc.1') . ' --prerelease'],
             ],
         ];
+    }
+
+    public function testPublishingStopsWhenTheReleaseCannotBeRead(): void
+    {
+        file_put_contents($this->dir . '/fake/view-error', "HTTP 502: Bad Gateway\n");
+        $this->sh('mkdir ../out && echo a > ../out/a.so && echo notes > ../notes.md');
+
+        [$code, $output] = $this->sh('bash bin/publish-release.sh v1.2.3 ../out ../notes.md');
+
+        $this->assertNotSame(0, $code, $output);
+        $this->assertStringContainsString('HTTP 502', $output);
+        $this->assertFileDoesNotExist($this->dir . '/fake/release.log');
     }
 
     #[DataProvider('failedMirrorReleases')]

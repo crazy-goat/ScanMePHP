@@ -73,7 +73,7 @@ class PlatformDetectorTest extends TestCase
         );
     }
 
-    /** bin/release-assets.sh lists what a release publishes: a rename on one side must fail here. */
+    /** bin/release-assets.sh lists what a release publishes; the plugin asks for nothing else. */
     public function testReleaseAssetListMatchesTheNamesThePluginAsksFor(): void
     {
         $script = (string) file_get_contents(__DIR__ . '/../bin/release-assets.sh');
@@ -82,16 +82,10 @@ class PlatformDetectorTest extends TestCase
         $assets = preg_split('/\s+/', trim($list[1]));
         $this->assertIsArray($assets);
 
-        $platforms = [['linux', 'glibc', 'x86_64'], ['linux', 'musl', 'x86_64'], ['macos', null, 'arm64'], ['macos', null, 'x86_64']];
-        $expected = [];
-        foreach ($platforms as [$os, $variant, $arch]) {
-            $expected[] = PlatformDetector::getBinaryName($os, $variant, $arch);
-            $expected[] = PlatformDetector::getExtensionBinaryName($os, $variant, $arch, '8.4');
-        }
-
+        $published = PlatformDetector::PUBLISHED_BINARIES;
         sort($assets);
-        sort($expected);
-        $this->assertSame($expected, $assets);
+        sort($published);
+        $this->assertSame($assets, $published);
     }
 
     public function testGeneratesBinaryName(): void

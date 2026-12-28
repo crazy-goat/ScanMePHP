@@ -214,17 +214,19 @@ The recommended way to enable the extension is [PIE](#installing-with-pie):
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
-| Platform | PHP 8.4 |
-|----------|---------|
-| Linux (glibc) | `php-ext-linux-glibc-x86_64-php8.4.so` |
-| Linux (musl/Alpine) | `php-ext-linux-musl-x86_64-php8.4.so` |
-| macOS Intel | `php-ext-macos-x86_64-php8.4.so` |
-| macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` |
+| Platform | PHP 8.4 | PHP 8.5 |
+|----------|---------|---------|
+| Linux (glibc), x86_64 | `php-ext-linux-glibc-x86_64-php8.4.so` | `php-ext-linux-glibc-x86_64-php8.5.so` |
+| Linux (glibc), arm64 | `php-ext-linux-glibc-arm64-php8.4.so` | `php-ext-linux-glibc-arm64-php8.5.so` |
+| Linux (musl/Alpine), x86_64 | `php-ext-linux-musl-x86_64-php8.4.so` | `php-ext-linux-musl-x86_64-php8.5.so` |
+| Linux (musl/Alpine), arm64 | `php-ext-linux-musl-arm64-php8.4.so` | `php-ext-linux-musl-arm64-php8.5.so` |
+| macOS Intel | `php-ext-macos-x86_64-php8.4.so` | none, use PIE |
+| macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` | none, use PIE |
 
-The releases have no prebuilt file of this kind for PHP 8.5. On PHP 8.5, use PIE.
+Releases up to v0.6.0 have these files only for PHP 8.4 and, on Linux, only for x86_64.
 
-The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
-`php:8.4-cli-alpine` images.
+The musl binaries are built on Alpine (3.21 for PHP 8.4, 3.23 for PHP 8.5) and contain libstdc++, so
+they need no extra package in the `php:*-cli-alpine` images.
 
 > **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds.
 
@@ -257,7 +259,7 @@ The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no e
 
 The extension is published as a [PIE](https://github.com/php/pie) package, which builds it from
 source for whatever PHP you are running — including platforms no prebuilt binary covers, such as
-arm64 Linux:
+ZTS PHP:
 
 ```bash
 composer require crazy-goat/scanmephp
@@ -340,8 +342,10 @@ Prebuilt FFI library binaries are available for:
 
 | Platform | Binary |
 |----------|--------|
-| Linux (glibc) | `libscanme_qr-linux-glibc-x86_64.so` |
-| Linux (musl/Alpine) | `libscanme_qr-linux-musl-x86_64.so` |
+| Linux (glibc), x86_64 | `libscanme_qr-linux-glibc-x86_64.so` |
+| Linux (musl/Alpine), x86_64 | `libscanme_qr-linux-musl-x86_64.so` |
+| Linux (glibc), arm64 (releases after v0.6.0) | `libscanme_qr-linux-glibc-arm64.so` |
+| Linux (musl/Alpine), arm64 (releases after v0.6.0) | `libscanme_qr-linux-musl-arm64.so` |
 | macOS Intel | `libscanme_qr-macos-x86_64.dylib` |
 | macOS Apple Silicon | `libscanme_qr-macos-arm64.dylib` |
 

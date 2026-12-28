@@ -206,6 +206,12 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   Re-downloading the verified binary.');
         }
 
+        // A pin cannot make a release have a file that it does not publish
+        if (!in_array($binaryName, PlatformDetector::PUBLISHED_BINARIES, true)) {
+            $this->writeNoReleaseBinary($binaryName);
+            return false;
+        }
+
         // A pin for another binary of this version does not allow this download
         if (!$checksumManager->hasChecksum($version, $binaryName)) {
             $this->writeMissingChecksum($version, $binaryName, $checksumManager, 'extension');
@@ -236,12 +242,17 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     {
         // The package lists every binary of its release, so a pin cannot help with one that it lacks
         if ($checksumManager->hasPackageChecksums($version)) {
-            $this->io->write('⛔ The release has no binary ' . $binaryName . ' for this platform and PHP version.');
+            $this->writeNoReleaseBinary($binaryName);
             return;
         }
 
         $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
         $this->io->write('   Verified native ' . $kind . ' install is disabled until a checksum is configured.');
+    }
+
+    private function writeNoReleaseBinary(string $binaryName): void
+    {
+        $this->io->write('⛔ The release has no binary ' . $binaryName . ' for this platform and PHP version.');
     }
 
     /**
@@ -302,6 +313,12 @@ class Plugin implements PluginInterface, EventSubscriberInterface
                 return;
             }
             $this->io->write('   Re-downloading the verified library.');
+        }
+
+        if (!in_array($binaryName, PlatformDetector::PUBLISHED_BINARIES, true)) {
+            $this->writeNoReleaseBinary($binaryName);
+            $this->io->write('   The pure PHP encoder will be used instead.');
+            return;
         }
 
         // A pin for another binary of this version does not allow this download
@@ -439,7 +456,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         return (bool) PHP_DEBUG;
     }
 
-    private function getPhpVersion(): string
+    protected function getPhpVersion(): string
     {
         $version = PHP_VERSION;
         // Extract major.minor version (e.g., 8.1 from 8.1.27)

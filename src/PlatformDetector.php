@@ -16,6 +16,30 @@ namespace CrazyGoat\ScanMePHP;
  */
 class PlatformDetector
 {
+    /**
+     * The native binaries of a release, without the PIE zips; the same list as in bin/release-assets.sh.
+     *
+     * @internal Used by the Composer plugin
+     */
+    public const array PUBLISHED_BINARIES = [
+        'libscanme_qr-linux-glibc-arm64.so',
+        'libscanme_qr-linux-glibc-x86_64.so',
+        'libscanme_qr-linux-musl-arm64.so',
+        'libscanme_qr-linux-musl-x86_64.so',
+        'libscanme_qr-macos-arm64.dylib',
+        'libscanme_qr-macos-x86_64.dylib',
+        'php-ext-linux-glibc-arm64-php8.4.so',
+        'php-ext-linux-glibc-arm64-php8.5.so',
+        'php-ext-linux-glibc-x86_64-php8.4.so',
+        'php-ext-linux-glibc-x86_64-php8.5.so',
+        'php-ext-linux-musl-arm64-php8.4.so',
+        'php-ext-linux-musl-arm64-php8.5.so',
+        'php-ext-linux-musl-x86_64-php8.4.so',
+        'php-ext-linux-musl-x86_64-php8.5.so',
+        'php-ext-macos-arm64-php8.4.so',
+        'php-ext-macos-x86_64-php8.4.so',
+    ];
+
     private static ?string $linuxVariant = null;
 
     public static function getOperatingSystem(): string
