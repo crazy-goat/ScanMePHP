@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `MatrixBuilder` reads the reserved bitmap once when it places the data, not once per module.
   The output does not change (#111).
+- The PHP mask formulas exist only in `MaskSelector`. `MatrixBuilder` and `FastEncoder` use
+  them, and applying a mask is several times faster. The output does not change (#112).
 
 ## [0.6.0] - 2026-12-28
 
