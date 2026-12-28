@@ -860,17 +860,13 @@ number is worse than a compile error.
   `PlatformDetector::getLinuxVariant()` (which starts a shell for `ldd --version`) and
   `FfiEncoder::resolveLibraryPath()` look up their answer once per request (once per process in
   CLI and long-running workers). A long-running process therefore needs a restart after the native
-  library is installed or removed (#102).
+  library is installed or removed. If the library is removed after the first lookup, the `ffi`
+  backend still reports itself as available, and encoding with it fails with "Native library not
+  found" until the restart (#102).
 - The README now names the two places where the FFI library is searched for, with the
   platform-specific file names. It no longer says that a library in the project root or project
   directory is found. It also says that a Composer update removes files copied or built inside
   the package directory (#143).
-- Creating a `QRCode` no longer repeats the environment detection every time. On Linux it
-  started a shell (`ldd --version`) for each object. `PlatformDetector::getLinuxVariant()` and
-  `FfiEncoder::resolveLibraryPath()` now look up their answer once per request (once per process
-  in CLI and long-running workers). A long-running process therefore needs a restart after the
-  native library is installed or removed; if it is removed after the first lookup, creating a
-  `QRCode` fails with "Native library not found" until then (#102).
 - Build-tool detection uses `where` on Windows instead of Unix-only `which`, and falls back
   to `clang++` when `g++` is unavailable (#188).
 - Building the C library on macOS no longer calls `nproc`. `make -j` uses
