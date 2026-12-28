@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\FfiEncoder;
+use CrazyGoat\ScanMePHP\PlatformDetector;
 use CrazyGoat\ScanMePHP\QRCode;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -29,6 +30,14 @@ class EnvironmentDetectionTest extends TestCase
         $this->assertSame(1, DetectionProbes::$shellExec);
         $this->assertSame($fileChecks, DetectionProbes::$fileExists);
         $this->assertNull(FfiEncoder::resolveLibraryPath());
+    }
+
+    public function testLinuxVariantIsProbedOncePerProcess(): void
+    {
+        PlatformDetector::getLinuxVariant();
+        PlatformDetector::getLinuxVariant();
+
+        $this->assertSame(1, DetectionProbes::$shellExec);
     }
 
     public function testResolvedLibraryPathIsReused(): void

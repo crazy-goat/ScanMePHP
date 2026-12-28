@@ -92,7 +92,8 @@ class FfiEncoder implements EncoderInterface
      * QRCode::createDefaultEncoder() and NativeEncoder's no-extension fallback.
      * Returns the first usable library path (vendor binary first, then local
      * build), or null when none is available (including when ext-ffi is absent).
-     * The answer, null included, is looked up once per process.
+     * The answer, null included, is looked up once per request
+     * (once per process in CLI and long-running workers).
      */
     public static function resolveLibraryPath(): ?string
     {
