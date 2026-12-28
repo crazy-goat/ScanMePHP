@@ -41,6 +41,11 @@
         "test": "phpunit",
         "test:fast": "php -d xdebug.mode=off vendor/bin/phpunit",
         "test:parallel": "paratest --processes=4 --colors --testdox",
+        "decoders:install": [
+            "python3 -m venv .decoders",
+            ".decoders/bin/pip install --quiet -r tools/requirements.txt"
+        ],
+        "reference:qr": ".decoders/bin/python tools/qr_reference.py",
         "lint": "bin/lint.sh",
         "lint-fix": "bin/lint.sh --fix"
     },

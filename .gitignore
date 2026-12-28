@@ -18,6 +18,10 @@ review-reports/
 # Assembled by bin/build-ext-mirror.sh; the published copy lives in crazy-goat/qrcode-ext.
 /build/
 
+# Python virtualenv of `composer decoders:install`
+/.decoders/
+__pycache__/
+
 # Worktree process files (bin/worktree.sh)
 /findings.md
 /review.md

@@ -572,6 +572,15 @@ Place the downloaded binary in your project directory. The `FfiEncoder` will aut
 composer test
 ```
 
+`tests/DecoderRoundTripTest.php` decodes rendered codes with
+[zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). It needs Python 3.12 or newer:
+
+```bash
+composer decoders:install   # creates the .decoders/ virtualenv
+```
+
+Without the decoder these tests are skipped. With `SCANME_REQUIRE_DECODER=1` (CI) they fail.
+
 ## Examples
 
 See the `examples/` directory. Run any example:
