@@ -18,8 +18,9 @@ sha="$(run_commit "$run")"
 # The commit of the run may be on a release branch that was squash merged and deleted
 git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$sha" \
     || die "cannot fetch commit $sha of run $run"
-git diff --quiet "$sha" HEAD -- clib php-ext src/ffi \
-    || die "clib/, php-ext/ or src/ffi changed since run $run; build again"
+# The workflow file is the build recipe: its flags, containers and steps make the binaries too
+git diff --quiet "$sha" HEAD -- clib php-ext src/ffi .github/workflows/release-build.yml \
+    || die "clib/, php-ext/, src/ffi or release-build.yml changed since run $run; build again"
 
 download_assets "$run" "$dir"
 

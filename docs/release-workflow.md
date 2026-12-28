@@ -45,26 +45,77 @@ In `CHANGELOG.md`:
   `bin/build-ext-mirror.sh --push` refuses a tag that does not match it.
   `composer.json` carries no version: Packagist reads the git tag.
 
-Then build the binaries from the release branch, **after** the version bump, and commit their
-checksums on that branch:
+Then do these steps in order. `X.Y.Z` is the new version.
 
-```bash
-gh workflow run release-build.yml --ref <release-branch>
-gh run list --workflow release-build.yml --limit 1   # the run id
-gh run watch <run-id>
-bin/pin-checksums.sh <run-id> X.Y.Z                  # writes checksums.json
-git add checksums.json && git commit -m "chore: pin the checksums of vX.Y.Z"
-```
+1. Bump the version: make the changes above on the branch `chore/release-vX.Y.Z`.
+2. Commit and push:
+
+   ```bash
+   git commit -am "chore: release vX.Y.Z"
+   git push -u origin chore/release-vX.Y.Z
+   ```
+
+3. Start the build for the branch:
+
+   ```bash
+   gh workflow run release-build.yml --ref chore/release-vX.Y.Z
+   ```
+
+4. Find the run of this branch and of your local commit. If the command prints nothing, wait some
+   seconds and run it again. Then wait until the run succeeds:
+
+   ```bash
+   gh run list --workflow release-build.yml --branch chore/release-vX.Y.Z --event workflow_dispatch \
+       --json databaseId,headSha --jq ".[] | select(.headSha == \"$(git rev-parse HEAD)\") | .databaseId"
+   gh run watch <run-id> --exit-status
+   ```
+
+5. Pin the checksums. This writes `checksums.json`:
+
+   ```bash
+   bin/pin-checksums.sh <run-id> X.Y.Z
+   ```
+
+6. Commit and push:
+
+   ```bash
+   git add checksums.json && git commit -m "chore: pin the checksums of vX.Y.Z"
+   git push
+   ```
+
+7. Open the pull request:
+
+   ```bash
+   gh pr create --title "chore: release vX.Y.Z" --fill
+   ```
+
+8. Wait for `ci-ok`, then squash merge. If you merge `main` into the branch first and this changes
+   `clib/`, `php-ext/`, `src/ffi` or `.github/workflows/release-build.yml`, do steps 3 to 6 again.
+
+   ```bash
+   gh pr merge --squash --delete-branch
+   ```
+
+9. Run the release check on the merged default branch. It needs no tag, and it is the only way to
+   run this check before the tag (a manual run of the workflow skips the release job):
+
+   ```bash
+   git switch <default-branch> && git pull --ff-only
+   mkdir -p ~/tmp && bin/verify-release.sh vX.Y.Z "$(mktemp -d ~/tmp/verify.XXXXXX)"
+   ```
+
+   If it fails, do not tag. Make a new release branch, do steps 3 to 8 again, then repeat this step.
+
+10. Tag (section 4).
 
 `checksums.json` ships in the Composer package. Between releases it holds the last release.
-If `clib/`, `php-ext/` or `src/ffi` change after the run (also through a merge of `main`), build and
-pin again. GitHub keeps the artifacts of a run for a limited time (90 days by default), so tag soon.
 
-Open a PR titled `chore: release vX.Y.Z`, wait for `ci-ok`, squash merge.
+**Workflow artifacts expire after 90 days** in this repository. The tag workflow downloads them, so
+push the tag within 90 days of the build run. After that, build and pin again.
 
 ## 4. Tag
 
-Tag the merge commit on the default branch with an **annotated** tag:
+After step 9 passes, tag that commit on the default branch with an **annotated** tag:
 
 ```bash
 git switch <default-branch> && git pull --ff-only
@@ -94,7 +145,7 @@ names:
 - `checksums.json` is missing or its version is not the tag,
 - the run is not a successful manual run of `release-build.yml`,
 - a file is missing, is extra, or has another SHA-256,
-- `clib/`, `php-ext/` or `src/ffi` differ between the commit of the run and the tag.
+- `clib/`, `php-ext/`, `src/ffi` or `.github/workflows/release-build.yml` differ between the commit of the run and the tag.
 
 The job then extracts the notes of the matching `CHANGELOG.md` section (cut at 120000 characters,
 below the GitHub limit of 125000), writes `checksums.txt` and runs `gh release create --verify-tag`
@@ -133,7 +184,8 @@ Make sure the next milestone `vX.Y.(Z+1)` (or the next minor) exists.
   ```
 
 - Check that install instructions work with the new version (`composer require
-  crazy-goat/scanmephp`, `pie install crazy-goat/qrcode-ext`).
+  crazy-goat/scanmephp`, `pie install crazy-goat/qrcode-ext`). In a clean project with
+  `"native-binaries": true` in `extra.scanmephp`, check that the plugin downloads a verified binary.
 - If something is wrong, do not move the tag. Fix forward with a patch release.
 
 ## Checklist
@@ -143,6 +195,7 @@ Make sure the next milestone `vX.Y.(Z+1)` (or the next minor) exists.
 - [ ] `checksums.json` written by `bin/pin-checksums.sh` for `X.Y.Z`
 - [ ] Release PR merged
 - [ ] `PHP_SCANME_QR_VERSION` bumped
+- [ ] `bin/verify-release.sh vX.Y.Z` passed on the merged default branch
 - [ ] Annotated tag `vX.Y.Z` pushed
 - [ ] GitHub Release exists with the CHANGELOG notes, all binaries and `checksums.txt`
 - [ ] `qrcode-ext` mirror published

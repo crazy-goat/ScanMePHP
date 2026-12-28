@@ -486,6 +486,27 @@ class PluginTest extends TestCase
         ];
     }
 
+    public function testABinaryThatTheReleaseDoesNotHaveIsNotReportedAsAMissingPin(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        mkdir($this->installPath, 0777, true);
+        file_put_contents($this->installPath . '/checksums.json', json_encode([
+            'version' => '0.4.6',
+            'run' => 1,
+            'sha256' => ['another-binary.so' => hash('sha256', 'released')],
+        ], JSON_THROW_ON_ERROR));
+        $plugin = new UrlRecordingPlugin();
+
+        $output = implode("\n", $this->runPackageInstall($this->settingComposerJson(), $plugin));
+
+        $this->assertStringContainsString('The release has no binary ' . $this->extensionBinaryName(), $output);
+        $this->assertStringNotContainsString('extra.scanmephp.checksums', $output);
+        $this->assertSame([], $plugin->urls);
+    }
+
     private function writePackageChecksums(string $version, string $digest): void
     {
         mkdir($this->installPath, 0777, true);

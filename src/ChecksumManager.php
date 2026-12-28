@@ -106,6 +106,12 @@ class ChecksumManager
         return $this->nativeBinaries;
     }
 
+    /** Whether the native-binaries setting has the checksums.json of this version */
+    public function hasPackageChecksums(string $version): bool
+    {
+        return ($this->packageChecksums['version'] ?? null) === ltrim($version, 'v');
+    }
+
     /**
      * Whether a checksum is known for any binary of this version, pinned or from the package.
      * Without one, nothing is downloaded.

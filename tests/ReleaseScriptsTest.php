@@ -119,6 +119,11 @@ SH);
             'an extra file' => ['v1.2.3', 'echo x > ../fake/run/artifact0/extra.so', 'do not have the expected files'],
             'another digest' => ['v1.2.3', 'echo x > ../fake/run/artifact0/libscanme_qr-linux-glibc-x86_64.so', 'differ from checksums.json'],
             'a changed source' => ['v1.2.3', 'echo two > clib/encoder.cpp && ' . $commit, 'changed since'],
+            'a changed build recipe' => [
+                'v1.2.3',
+                'mkdir -p .github/workflows && echo two > .github/workflows/release-build.yml && ' . $commit,
+                'changed since',
+            ],
             'a failed run' => ['v1.2.3', 'sed -i.bak s/success/failure/ ../fake/run.json', 'not a successful'],
         ];
     }

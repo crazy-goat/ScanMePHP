@@ -206,8 +206,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         // A pin for another binary of this version does not allow this download
         if (!$checksumManager->hasChecksum($version, $binaryName)) {
-            $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
-            $this->io->write('   Verified native extension install is disabled until a checksum is configured.');
+            $this->writeMissingChecksum($version, $binaryName, $checksumManager, 'extension');
             $this->io->write('   The pure PHP encoder will be used instead.');
             return false;
         }
@@ -234,6 +233,18 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   Falling back to FFI encoder.');
             return false;
         }
+    }
+
+    private function writeMissingChecksum(string $version, string $binaryName, ChecksumManager $checksumManager, string $kind): void
+    {
+        // The package lists every binary of its release, so a pin cannot help with one that it lacks
+        if ($checksumManager->hasPackageChecksums($version)) {
+            $this->io->write('⛔ The release has no binary ' . $binaryName . ' for this platform and PHP version.');
+            return;
+        }
+
+        $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
+        $this->io->write('   Verified native ' . $kind . ' install is disabled until a checksum is configured.');
     }
 
     /**
@@ -298,8 +309,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         // A pin for another binary of this version does not allow this download
         if (!$checksumManager->hasChecksum($version, $binaryName)) {
-            $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
-            $this->io->write('   Verified native FFI library install is disabled until a checksum is configured.');
+            $this->writeMissingChecksum($version, $binaryName, $checksumManager, 'FFI library');
             $this->io->write('   The pure PHP encoder will be used instead.');
             return;
         }

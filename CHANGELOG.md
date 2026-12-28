@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - A release publishes the binaries of the build run that `checksums.json` names and does not build
-  again on the tag. It fails when a file or a source directory differs (#260).
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 
 ### Security
 
