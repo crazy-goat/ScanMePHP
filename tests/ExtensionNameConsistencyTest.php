@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\EncoderInterface;
 use CrazyGoat\ScanMePHP\FfiEncoder;
 use CrazyGoat\ScanMePHP\NativeEncoder;
 use CrazyGoat\ScanMePHP\QRCode;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
 class ExtensionNameConsistencyTest extends TestCase
 {
