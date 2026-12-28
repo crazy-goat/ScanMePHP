@@ -124,7 +124,8 @@ binary it wanted and does not request it. With `COMPOSER_DISABLE_NETWORK` set (a
 reads as true, as in Composer), nothing is downloaded.
 
 Checksums are read from `extra.scanmephp.checksums` in **your** `composer.json` — the installer
-never trusts a digest it fetched next to the binary it is checking. Every release publishes the
+never trusts a digest it fetched next to the binary it is checking. If the `COMPOSER` variable names
+another file, put the pin in that file. Every release publishes the
 digests of all its binaries in `checksums.txt`, so pinning the one for your platform is a
 copy-paste. That file exists from the first release that ships this feature; earlier releases have
 none, so there is nothing to copy from them and the pure PHP encoder is used until the release you

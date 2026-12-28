@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
+  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+
 ### Security
 
 - `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when

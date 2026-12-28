@@ -83,7 +83,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $isRelease = preg_match('/^\d+\.\d+\.\d+$/', $version) === 1;
 
         // Checksums are pinned by the root project's composer.json (extra.scanmephp.checksums)
-        $checksumManager = new ChecksumManager($this->getProjectRoot());
+        $checksumManager = ChecksumManager::fromExtra($this->composer->getPackage()->getExtra());
 
         if ($isRelease) {
             // Same reading of the variable as Composer's HttpDownloader
@@ -390,11 +390,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->io->write('   Nothing was downloaded in its place.');
 
         return false;
-    }
-
-    private function getProjectRoot(): string
-    {
-        return dirname((string) $this->composer->getConfig()->get('vendor-dir'));
     }
 
     private function getPhpVersion(): string

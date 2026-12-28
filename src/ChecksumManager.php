@@ -8,9 +8,24 @@ class ChecksumManager
 {
     private ?array $checksums = null;
 
-    public function __construct(private readonly string $projectRoot)
+    public function __construct(private readonly ?string $projectRoot = null)
     {
-        $this->loadChecksums();
+        if ($projectRoot !== null) {
+            $this->loadChecksums();
+        }
+    }
+
+    /**
+     * For a caller that already has the root package: its `extra` section, no file is read.
+     *
+     * @param array<mixed> $extra
+     */
+    public static function fromExtra(array $extra): self
+    {
+        $manager = new self();
+        $manager->useExtra($extra);
+
+        return $manager;
     }
 
     private function loadChecksums(): void
@@ -34,11 +49,16 @@ class ChecksumManager
             return;
         }
 
+        $this->useExtra($composer['extra'] ?? null);
+    }
+
+    private function useExtra(mixed $extra): void
+    {
         // A malformed section is no pin at all, which is the fail-closed path.
         // Assigning a scalar to the ?array property would raise a TypeError, and
         // a TypeError is an \Error: it escapes the plugin's catch (\Exception)
         // and aborts the whole composer install.
-        $checksums = $composer['extra']['scanmephp']['checksums'] ?? null;
+        $checksums = $extra['scanmephp']['checksums'] ?? null;
         $this->checksums = is_array($checksums) ? $checksums : null;
     }
 
