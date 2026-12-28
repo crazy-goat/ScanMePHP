@@ -7,7 +7,7 @@ The container runs as user ID 1000, not as `root`. `docker/test.sh` runs it with
 group ID. Thus the files that the container writes belong to you.
 
 The image has PHP (default 8.4), the `ffi` and `gd` extensions, Composer, CMake, `g++` and Git.
-ScanMePHP needs PHP 8.4 or newer. CI tests PHP 8.4.
+ScanMePHP needs PHP 8.4 or newer. CI tests PHP 8.4, 8.5 and 8.6.
 
 ## Run the tests
 

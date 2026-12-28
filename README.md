@@ -927,7 +927,7 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 
 ## Requirements
 
-- PHP >= 8.4, 64-bit (CI tests 8.4 and 8.5 on Linux)
+- PHP >= 8.4, 64-bit (CI tests 8.4, 8.5 and 8.6 on Linux; releases have prebuilt binaries for 8.4 and 8.5)
 - On Windows only the pure-PHP path is expected to work, and it is not tested
 - No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies

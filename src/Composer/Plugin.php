@@ -105,9 +105,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
                 default => null,
             };
 
-            if ($skipReason !== null && !$checksumManager->hasChecksumForVersion($version) && $this->isMacos()) {
-                // The setting turns on nothing on macOS
-                $skipReason .= "\n" . self::NO_MACOS_FILE . '. ' . self::MACOS_ALTERNATIVES;
+            if (!$checksumManager->hasChecksumForVersion($version) && $this->isMacos()) {
+                // The setting and a pin turn on nothing on macOS, so do not advise them
+                $skipReason = 'ScanMePHP: no native binary is downloaded. ' . self::NO_MACOS_FILE . '. '
+                    . self::MACOS_ALTERNATIVES;
             }
 
             if ($skipReason !== null) {
@@ -272,7 +273,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->io->write('⛔ The release has no binary ' . $binaryName . ' for this platform and PHP version.');
     }
 
-    private function isMacos(): bool
+    protected function isMacos(): bool
     {
         try {
             return PlatformDetector::getOperatingSystem() === 'macos';

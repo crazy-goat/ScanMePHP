@@ -152,6 +152,7 @@ class PluginTest extends TestCase
         return [
             'no setting' => [[]],
             'the setting' => [['native-binaries' => true]],
+            'the setting, no checksum for this version' => [['native-binaries' => true], '0.4.5'],
             // v0.6.0 had these files, so a project can still pin them
             'pins for the macOS files' => [['checksums' => ['0.4.6' => array_fill_keys($names, hash('sha256', 'pinned'))]]],
         ];
@@ -163,7 +164,7 @@ class PluginTest extends TestCase
     #[DataProvider('macosInstalls')]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function testNothingIsDownloadedOnMacos(array $setting): void
+    public function testNothingIsDownloadedOnMacos(array $setting, string $packageChecksumsVersion = '0.4.6'): void
     {
         if (extension_loaded('scanmeqr')) {
             $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
@@ -173,7 +174,7 @@ class PluginTest extends TestCase
         DetectionProbes::$machine = 'arm64';
         require dirname(__DIR__) . '/fixtures/detection-stubs.inc';
 
-        $this->writePackageChecksums('0.4.6', hash('sha256', 'released'));
+        $this->writePackageChecksums($packageChecksumsVersion, hash('sha256', 'released'));
         $files = [
             $this->installPath . '/ext-binaries/php-ext-macos-arm64-php' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.so',
         ];
@@ -204,6 +205,10 @@ class PluginTest extends TestCase
         $this->assertStringContainsString('pie install crazy-goat/qrcode-ext', $output);
         $this->assertStringContainsString('clib/', $output);
         $this->assertStringNotContainsString('Re-downloading', $output);
+        // Neither the setting nor a pin turns a download on where there is no file
+        $this->assertStringNotContainsString('set extra.scanmephp.native-binaries', $output);
+        $this->assertStringNotContainsString('To pin one', $output);
+        $this->assertStringNotContainsString('#checksum-verification', $output);
         foreach ($files as $file) {
             $this->assertFileDoesNotExist($file);
         }
@@ -654,9 +659,7 @@ class PluginTest extends TestCase
 
     private function noReleaseFile(string $binaryName): string
     {
-        return PlatformDetector::getOperatingSystem() === 'macos'
-            ? 'so there is no ' . $binaryName . ' to download'
-            : 'The release has no binary ' . $binaryName;
+        return 'The release has no binary ' . $binaryName;
     }
 
     private function writePackageChecksums(string $version, string $digest): void
@@ -1206,11 +1209,17 @@ class EveryPlatformPlugin extends Plugin
 {
     protected function isPublished(string $binaryName): bool
     {
+        // And as with a release file for the running PHP, which can be newer than the releases
         return parent::isPublished((string) preg_replace(
-            ['/-macos-(\w+)\.dylib$/', '/-macos-/'],
-            ['-linux-glibc-$1.so', '-linux-glibc-'],
+            ['/-macos-(\w+)\.dylib$/', '/-macos-/', '/-php' . PHP_MAJOR_VERSION . '\.' . PHP_MINOR_VERSION . '\.so$/'],
+            ['-linux-glibc-$1.so', '-linux-glibc-', '-php8.4.so'],
             $binaryName
         ));
+    }
+
+    protected function isMacos(): bool
+    {
+        return false;
     }
 }
 

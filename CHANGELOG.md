@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CI also runs the tests, the extension build and the phpt tests on PHP 8.6 (#366). Releases have
+  no prebuilt extension for PHP 8.6 yet: use PIE, which builds it from source.
+
+### Fixed
+
+- The deprecated `Composer\InstallScript` no longer requests a binary that no release has (macOS,
+  Windows). It says why and what you can do instead (#366).
+- On macOS, the first message of the Composer plugin no longer advises the `native-binaries` setting
+  or a checksum pin, which download nothing there (#366).
+
 ## [0.7.0] - 2026-12-28
 
 ### Added
