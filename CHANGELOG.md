@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
+  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
+  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
+  extension is not loaded (#127, #128).
 
 ### Changed
 
@@ -36,14 +44,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
-- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
-  the download of native binaries on. You copy no checksum: the package ships them in
-  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
-  `checksums.json` is the first one where the setting downloads anything (#260, #63).
-- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
-  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
-  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
-  extension is not loaded (#127, #128).
 - The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
   `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
 - On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
