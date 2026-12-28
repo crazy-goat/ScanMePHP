@@ -85,13 +85,11 @@ jobs:
         coverage: none
         extensions: ffi, gd, imagick
 
-    # Ghostscript rasterizes the PDF in the ImagickRenderer tests. The distribution policy
-    # forbids ImageMagick to write PDF.
-    - name: Allow ImageMagick to write PDF
+    # Ghostscript rasterizes the PDF in the ImagickRenderer tests.
+    - name: Install Ghostscript
       run: |
         sudo apt-get update
         sudo apt-get install -y ghostscript
-        sudo sed -i '/pattern="PDF"/d' /etc/ImageMagick-*/policy.xml
 
     - name: Validate composer.json and composer.lock
       run: composer validate --strict

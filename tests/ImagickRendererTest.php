@@ -141,15 +141,17 @@ class ImagickRendererTest extends TestCase
     public function testFontFileIsUsed(): void
     {
         $this->requireFormat(ImagickFormat::Png);
-        $fonts = glob('/usr/share/fonts/truetype/dejavu/DejaVuSans*.ttf') ?: [];
-        if ($fonts === []) {
-            self::markTestSkipped('no DejaVu font file');
+        $regular = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
+        $bold = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+        if (!is_file($regular) || !is_file($bold)) {
+            self::markTestSkipped('no DejaVu font files');
         }
+        $render = fn (string $font): string => $this->read(
+            (new ImagickRenderer(moduleSize: 4, font: $font))
+                ->render($this->matrix(), new RenderOptions(label: 'zażółć'))
+        )->getImageSignature();
 
-        $output = (new ImagickRenderer(moduleSize: 4, font: $fonts[0]))
-            ->render($this->matrix(), new RenderOptions(label: 'zażółć'));
-
-        self::assertGreaterThan($this->read($output)->getImageWidth(), $this->read($output)->getImageHeight());
+        self::assertNotSame($render($regular), $render($bold));
     }
 
     public function testLabelWithALineBreakIsRefused(): void
@@ -188,13 +190,55 @@ class ImagickRendererTest extends TestCase
         (new ImagickRenderer(moduleSize: 1000))->render($this->matrix(), new RenderOptions());
     }
 
-    public function testWebpWiderThanItsFormatLimitIsRefused(): void
+    public function testImageWiderThanTheLimitIsRefused(): void
     {
-        $this->requireFormat(ImagickFormat::Webp);
+        $this->requireFormat(ImagickFormat::Png);
 
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('16383');
-        (new ImagickRenderer(ImagickFormat::Webp, moduleSize: 16384))->render(new Matrix(1), new RenderOptions(margin: 0));
+        $this->expectExceptionMessage('10000');
+        (new ImagickRenderer(moduleSize: 10001))->render(new Matrix(1), new RenderOptions(margin: 0));
+    }
+
+    /** @return \Generator<string, array{ImagickFormat}> */
+    public static function qualityProvider(): \Generator
+    {
+        yield 'jpeg' => [ImagickFormat::Jpeg];
+        yield 'webp' => [ImagickFormat::Webp];
+        yield 'avif' => [ImagickFormat::Avif];
+    }
+
+    #[DataProvider('qualityProvider')]
+    public function testQualityChangesTheOutput(ImagickFormat $format): void
+    {
+        $this->requireQuality($format);
+        // How far the black and white image is from pure black and white. The file size does not
+        // follow the quality for such a flat image, the pixel error does.
+        $error = function (int $quality) use ($format): int {
+            $image = $this->read((new ImagickRenderer($format, quality: $quality))
+                ->render($this->matrix(), new RenderOptions()));
+            $pixels = $image->exportImagePixels(
+                0,
+                0,
+                $image->getImageWidth(),
+                $image->getImageHeight(),
+                'R',
+                \Imagick::PIXEL_CHAR
+            );
+
+            return array_sum(array_map(static fn (int $value): int => min($value, 255 - $value), $pixels));
+        };
+
+        self::assertGreaterThan($error(90), $error(1));
+    }
+
+    #[DataProvider('qualityProvider')]
+    public function testQualityZeroIsTheLowestQuality(ImagickFormat $format): void
+    {
+        $this->requireQuality($format);
+        $render = fn (int $quality): string => (new ImagickRenderer($format, quality: $quality))
+            ->render($this->matrix(), new RenderOptions());
+
+        self::assertSame($render(1), $render(0));
     }
 
     public function testFormatDisabledByPolicyIsReported(): void
@@ -248,6 +292,15 @@ class ImagickRendererTest extends TestCase
         $name = strtoupper($format->name);
         if (!\extension_loaded('imagick') || \Imagick::queryFormats($name) === []) {
             self::markTestSkipped("ext-imagick with {$name} support is not available");
+        }
+    }
+
+    /** ImageMagick 6 passes only quality 100 to the WebP encoder. */
+    private function requireQuality(ImagickFormat $format): void
+    {
+        $this->requireFormat($format);
+        if ($format === ImagickFormat::Webp && \Imagick::getVersion()['versionNumber'] < 0x700) {
+            self::markTestSkipped('ImageMagick 6 does not apply the WebP quality');
         }
     }
 

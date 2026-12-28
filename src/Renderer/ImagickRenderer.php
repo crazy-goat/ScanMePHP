@@ -16,11 +16,11 @@ use CrazyGoat\ScanMePHP\RenderOptions;
  */
 class ImagickRenderer implements RendererInterface
 {
-    /** Widest (and tallest) image in pixels that is rendered. */
-    private const MAX_IMAGE_SIZE = 20000;
-
-    /** The WebP format cannot store a larger side. */
-    private const MAX_WEBP_SIZE = 16383;
+    /**
+     * Widest (and tallest) image in pixels that is rendered. ImageMagick memory is not
+     * counted by memory_limit, and this size already needs about 2.6 GB.
+     */
+    private const MAX_IMAGE_SIZE = 10000;
 
     private const FONT_SIZE = 15;
 
@@ -30,7 +30,8 @@ class ImagickRenderer implements RendererInterface
     /**
      * @param int $moduleSize Pixels per module
      * @param int|null $quality 0-100 for JPEG, WebP and AVIF, null for the ImageMagick default.
-     *        The other formats ignore it.
+     *        0 is the lowest quality, the same as 1. The other formats ignore it.
+     *        For WebP, ImageMagick 6 applies only 100.
      * @param string|null $font Path of a font file for the label, null for the ImageMagick default
      */
     public function __construct(
@@ -157,7 +158,10 @@ class ImagickRenderer implements RendererInterface
             [ImagickFormat::Jpeg, ImagickFormat::Webp, ImagickFormat::Avif],
             true
         )) {
-            $image->setImageCompressionQuality($this->quality);
+            // ImageMagick reads 0 as "not set".
+            $quality = max(1, $this->quality);
+            $image->setImageCompressionQuality($quality);
+            $image->setCompressionQuality($quality); // the AVIF writer needs this one
         }
         $data = $image->getImageBlob();
         $image->clear();
@@ -195,9 +199,8 @@ class ImagickRenderer implements RendererInterface
 
     private function assertSize(int|float $width, int|float $height): void
     {
-        $maxSize = $this->format === ImagickFormat::Webp ? self::MAX_WEBP_SIZE : self::MAX_IMAGE_SIZE;
-        if ($width > $maxSize || $height > $maxSize) {
-            throw InvalidConfigurationException::imageTooLarge($maxSize);
+        if ($width > self::MAX_IMAGE_SIZE || $height > self::MAX_IMAGE_SIZE) {
+            throw InvalidConfigurationException::imageTooLarge(self::MAX_IMAGE_SIZE);
         }
     }
 

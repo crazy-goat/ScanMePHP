@@ -447,12 +447,12 @@ $qr->saveToFile('qrcode.webp');
 Draws through [`ext-imagick`](https://www.php.net/manual/en/book.imagick.php) and writes PNG, JPEG, WebP, GIF, PDF, TIFF or AVIF, in colour and with a label. `ext-imagick` is optional: without it, or without support for the requested format, `render()` throws a `RenderException`.
 
 - A PDF holds the raster image, one pixel per point. It is not vector output.
-- Some ImageMagick packages (Debian, Ubuntu) disable PDF in `policy.xml`. Then `render()` throws a `RenderException`. The same policy file can set a size limit lower than the one below.
+- Some ImageMagick packages (older Debian and Ubuntu releases, for example Ubuntu 22.04) disable PDF in `policy.xml`. Then `render()` throws a `RenderException`. The same policy file can set a size limit lower than the one below.
 - Colours must be `#RRGGBB`.
 - A label is one line of UTF-8 text and is drawn as it is. It needs a font: pass `font` (path of a font file), or the ImageMagick default font is used. The font must have the characters of the label.
-- `quality` applies to JPEG, WebP and AVIF. The other formats ignore it.
+- `quality` applies to JPEG, WebP and AVIF. The other formats ignore it. 0 is the lowest quality, the same as 1. For WebP, ImageMagick 6 applies only 100.
 - Modules are square; `moduleStyle` is ignored.
-- The image can be at most 20000 pixels wide and high, a WebP image at most 16383.
+- The image can be at most 10000 pixels wide and high. An image near this limit needs about 2.6 GB of memory, which PHP's `memory_limit` does not count or restrict.
 
 ```php
 use CrazyGoat\ScanMePHP\Renderer\ImagickFormat;
@@ -720,7 +720,7 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 ## Requirements
 
 - PHP >= 8.4
-- No extensions required (`GdRenderer` needs `ext-gd`)
+- No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
 
@@ -753,6 +753,7 @@ php examples/ascii_fullblocks.php
 php examples/svg_example.php
 php examples/png_example.php
 php examples/gd_example.php
+php examples/imagick_example.php
 php examples/html_div.php
 php examples/html_table.php
 ```
