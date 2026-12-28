@@ -66,17 +66,16 @@ class QRCode
         if (!$this->matrix instanceof \CrazyGoat\ScanMePHP\Matrix) {
             $encoder = $this->encoder;
 
-            // If a specific version is requested and we're using FastEncoder,
-            // fall back to Encoder which supports the $requestedVersion parameter
-            if ($this->config->size !== 0 && $encoder instanceof FastEncoder) {
+            // Only Encoder honours a fixed version. The other encoders would ignore it.
+            if ($this->config->version !== 0 && !$encoder instanceof Encoder) {
                 $encoder = new Encoder();
             }
 
-            if ($this->config->size !== 0 && $encoder instanceof Encoder) {
+            if ($encoder instanceof Encoder) {
                 $this->matrix = $encoder->encode(
                     $this->url,
                     $this->config->errorCorrectionLevel,
-                    $this->config->size
+                    $this->config->version
                 );
             } else {
                 $this->matrix = $encoder->encode(

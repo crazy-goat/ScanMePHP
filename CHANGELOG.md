@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+
+### Deprecated
+
+- `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
+  work, also as the fourth positional argument (#77).
+
+### Fixed
+
+- `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
+  message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
+  extension class `NativeEncoderCore` do not change (#79).
+- `DataEncoder` throws `InvalidDataException` for an invalid or incomplete Kanji byte pair. It
+  skipped the pair, so the data did not match the character count (#78).
+- `QRCodeConfig` throws `InvalidConfigurationException` for a version outside 0-40, and when
+  `version` and `size` differ (#77).
+- A fixed version is no longer ignored by the FFI encoder, the `scanmeqr` extension or a custom
+  encoder. `QRCode` uses the PHP `Encoder` for such a code (#77).
+- `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
+  0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
+  negative version (#76).
+
 ## [0.6.0] - 2026-12-28
 
 ### Added
