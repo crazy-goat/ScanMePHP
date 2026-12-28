@@ -19,6 +19,8 @@ return RectorConfig::configure()
         SetList::TYPE_DECLARATION,
     ])
     ->withPhpSets(php84: true)
+    // examples/ and bench/ are not listed: their job is to be read, and Rector's rewrites make
+    // them harder to read. PHPStan and PHP-CS-Fixer check them.
     ->withPaths([
         __DIR__ . '/src',
         __DIR__ . '/tests',
@@ -37,6 +39,7 @@ return RectorConfig::configure()
         // make them safer and makes them hard to read.
         StringClassNameToClassConstantRector::class => [
             __DIR__ . '/tests/QRCodeTest.php',
+            __DIR__ . '/tests/GdRendererTest.php',
             __DIR__ . '/tests/ImagickRendererTest.php',
         ],
     ]);

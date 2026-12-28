@@ -185,7 +185,11 @@ class BinaryDownloader
             throw DownloadException::ffiNotAvailable();
         }
 
-        $binaryName = PlatformDetector::getCurrentPlatformBinaryName();
+        try {
+            $binaryName = PlatformDetector::getCurrentPlatformBinaryName();
+        } catch (\RuntimeException $e) {
+            throw DownloadException::unsupportedPlatform($e);
+        }
 
         return $this->download($binaryName, $expectedChecksum);
     }

@@ -134,6 +134,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`bin/publish-release.sh`) (#346).
 - The Linux FFI libraries of a release are built with `docker run`, on an arm64 runner for arm64
   (#357).
+- The example scripts declare `strict_types=1`. PHPStan and PHP-CS-Fixer now check `examples/`
+  and `bench/` too (#356).
 
 ### Deprecated
 
@@ -252,6 +254,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The renderers drew a wrong symbol for it (#242).
 - `Composer\InstallScript` no longer throws `TypeError` when the working directory was removed
   (#242).
+- `Matrix::setData()` and `setRawData()` convert each value to `bool`. `getData()` and
+  `getRawData()` could return ints or strings (#356).
+- `BinaryDownloader::downloadForCurrentPlatform()` throws `DownloadException` on an unknown
+  operating system or processor. It threw a plain `RuntimeException` (#356).
 
 ### Security
 
@@ -286,6 +292,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The release build pins its container images by digest (the musl FFI library is built on Alpine
   3.25, not `alpine:latest`), and CI checks the SHA-256 of shellcheck and hadolint. The `apt-get`
   steps of the release build retry and time out (#346).
+- The ASCII renderers also remove the Unicode bidi controls (U+202A-U+202E, U+2066-U+2069) from
+  the label, so a label cannot reorder the text in the terminal (#356).
 
 ## [0.6.0] - 2026-12-28
 

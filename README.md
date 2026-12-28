@@ -446,8 +446,8 @@ The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMar
 left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
 
 The ASCII renderers print the label as one line without control characters: line breaks and tabs
-become a space, other control characters are removed, and bytes that are not valid UTF-8 become
-U+FFFD.
+become a space, other control characters and the Unicode bidi controls (U+202A-U+202E,
+U+2066-U+2069) are removed, and bytes that are not valid UTF-8 become U+FFFD.
 
 ### ASCII — FullBlocksRenderer (default)
 

@@ -4,6 +4,8 @@ parameters:
         - src/
         - tests/
         - bin/
+        - examples/
+        - bench/
     scanFiles:
         # NativeEncoderCore exists only with the scanmeqr extension loaded.
         - phpstan/stubs/NativeEncoderCore.php

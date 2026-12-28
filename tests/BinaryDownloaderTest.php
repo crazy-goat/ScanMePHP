@@ -10,6 +10,7 @@ use CrazyGoat\ScanMePHP\Exception\ChecksumMissingException;
 use CrazyGoat\ScanMePHP\Exception\DownloadException;
 use CrazyGoat\ScanMePHP\PlatformDetector;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class BinaryDownloaderTest extends TestCase
@@ -212,6 +213,23 @@ class BinaryDownloaderTest extends TestCase
 
         $this->expectException(DownloadException::class);
         $this->expectExceptionMessage('FFI extension is not available');
+        $downloader->downloadForCurrentPlatform(str_repeat('a', 64));
+    }
+
+    #[RunInSeparateProcess]
+    public function testDownloadForCurrentPlatformReportsAnUnknownPlatform(): void
+    {
+        // Shadows php_uname() for PlatformDetector, only in this process.
+        eval('namespace CrazyGoat\ScanMePHP; function php_uname(string $mode = "a"): string { return "sparc"; }');
+        $downloader = new class ('crazy-goat/scanmephp', '0.4.4', $this->tempDir) extends BinaryDownloader {
+            public function isFfiAvailable(): bool
+            {
+                return true;
+            }
+        };
+
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('Unsupported architecture: sparc');
         $downloader->downloadForCurrentPlatform(str_repeat('a', 64));
     }
 
