@@ -294,8 +294,9 @@ class PluginTest extends TestCase
         $binaryPath = $binaryDir . '/' . $this->extensionBinaryName();
         file_put_contents($binaryPath, 'tampered-binary-content');
 
-        $this->runPackageInstall($this->pinnedComposerJson(), new BuildTypePlugin(true, false));
+        $output = implode("\n", $this->runPackageInstall($this->pinnedComposerJson(), new BuildTypePlugin(true, false)));
 
+        $this->assertStringContainsString('Existing extension binary failed SHA-256 verification', $output);
         $this->assertFileDoesNotExist($binaryPath);
     }
 

@@ -8,21 +8,22 @@ class ChecksumManager
 {
     private ?array $checksums = null;
 
-    public function __construct(private readonly ?string $projectRoot = null)
+    public function __construct(private readonly string $projectRoot)
     {
-        if ($projectRoot !== null) {
-            $this->loadChecksums();
-        }
+        $this->loadChecksums();
     }
 
     /**
      * For a caller that already has the root package: its `extra` section, no file is read.
      *
+     * @internal Used by the Composer plugin
+     *
      * @param array<mixed> $extra
      */
     public static function fromExtra(array $extra): self
     {
-        $manager = new self();
+        // Without the constructor, which reads a composer.json
+        $manager = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
         $manager->useExtra($extra);
 
         return $manager;

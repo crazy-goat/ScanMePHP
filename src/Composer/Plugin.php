@@ -165,6 +165,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
                 . $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
             // The same rule as everywhere: an unverified file does not stay on disk
             if (is_file($file) && !$checksumManager->existingBinaryIsValid($version, basename($file), $file)) {
+                $this->io->write('⚠️  Existing extension binary '
+                    . $this->verificationFailure($version, basename($file), $checksumManager) . '.');
                 $this->removeUnverifiedBinary($file);
             }
 

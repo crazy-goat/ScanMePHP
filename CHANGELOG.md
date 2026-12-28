@@ -7,17 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
-  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
-- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
-  cannot load. It says so and installs the FFI library instead (#294).
-- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
-  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
-  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
-  names an old release (#280).
-
 ### Security
 
 - `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
@@ -69,6 +58,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read (#175).
 - When `BinaryDownloader` cannot create a file in the target directory, the exception message
   now names that directory (#123).
+- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
+  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
+  cannot load. It says so and installs the FFI library instead (#294).
+- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
+  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
+  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
+  names an old release (#280).
 
 ### Changed
 
