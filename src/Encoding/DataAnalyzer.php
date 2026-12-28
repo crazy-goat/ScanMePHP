@@ -69,7 +69,7 @@ class DataAnalyzer
         };
     }
 
-    public function getBitsPerChar(Mode $mode): int
+    public function getBitsPerChar(Mode $mode): float
     {
         return match ($mode) {
             Mode::Numeric => 10 / 3, // ~3.33 bits per digit

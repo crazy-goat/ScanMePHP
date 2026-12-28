@@ -7,8 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
+  directory that is not writable, a pinned checksum passed to `download()` and
+  `downloadForCurrentPlatform()` (#123).
+
 ### Fixed
 
+- When `BinaryDownloader` cannot create a file in the target directory, the exception message
+  now names that directory (#123).
+
+### Changed
+
+- README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
+  `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
+### Fixed
+
+- `Matrix::getPackedRows()`, `getPackedCols()` and `applyXorMask()` throw `LengthException` for
+  version 12 and above, where a row does not fit in one integer, instead of silently losing
+  columns (#72).
+- `ReedSolomon::getTotalDataCodewords()` returns the real data capacity. It overstated it for
+  every version from 2 (#73).
+- `DataAnalyzer::getBitsPerChar()` returns a `float`. It threw `TypeError` for the Numeric,
+  Alphanumeric and Kanji modes (#74).
+- README gives the correct number of built-in renderers: 7, not 8 (#147).
+- `new QRCode()` no longer throws `FFI\Exception` when a native library file exists but FFI
+  cannot use it: `ffi.enable` blocks FFI (also the default `preload` in a web SAPI) or the
+  library cannot be loaded. It uses the next encoder. An `FfiEncoder` that you create yourself
+  still throws. README now says which `ffi.enable` value the library needs (#295).
 - The Composer plugin asks for the extension file names that releases publish (`-php8.4.so`, not
   `-php84.so`), so it can download the prebuilt extension. A checksum pinned in
   `extra.scanmephp.checksums` must use the same name (#281).

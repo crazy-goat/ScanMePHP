@@ -118,7 +118,7 @@ class BinaryDownloader
             umask($umask);
         }
         if ($fp === false) {
-            throw DownloadException::downloadFailed($url, 'Failed to open target file');
+            throw DownloadException::downloadFailed($url, 'Failed to open target file in ' . dirname($targetPath));
         }
 
         try {
