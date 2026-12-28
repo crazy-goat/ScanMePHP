@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- README gives the correct number of built-in renderers: 7, not 8 (#147).
 - `new QRCode()` no longer throws `FFI\Exception` when a native library file exists but FFI
   cannot use it: `ffi.enable` blocks FFI (also the default `preload` in a web SAPI) or the
   library cannot be loaded. It uses the next encoder. An `FfiEncoder` that you create yourself
