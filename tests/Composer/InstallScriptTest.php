@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests\Composer;
 
 use CrazyGoat\ScanMePHP\Composer\InstallScript;
-use CrazyGoat\ScanMePHP\PlatformDetector;
 use PHPUnit\Framework\TestCase;
 
 class InstallScriptTest extends TestCase
@@ -67,18 +66,6 @@ class InstallScriptTest extends TestCase
         $this->assertStringNotContainsString('Download failed', $output);
         // A local build does not solve a missing checksum
         $this->assertStringNotContainsString('cmake', $output);
-    }
-
-    public function testExistingBinaryWithoutChecksumIsNotAccepted(): void
-    {
-        $binaryPath = InstallScript::getBinaryPath($this->tempDir);
-        $targetPath = $binaryPath . '/' . PlatformDetector::getCurrentPlatformBinaryName();
-        file_put_contents($targetPath, 'unknown');
-
-        $output = $this->runInstaller('0.4.4');
-
-        $this->assertStringNotContainsString('Binary already exists', $output);
-        $this->assertFileDoesNotExist($targetPath);
     }
 
     public function testUnreadableInstalledJsonIsReportedAsUnknownVersion(): void

@@ -29,8 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
   no longer reports this as a failed download (#183).
-- `Composer\InstallScript` removes an existing library that does not match a pinned checksum,
-  as the Composer plugin does. It no longer throws `TypeError` when `installed.json` cannot be
+- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
   read (#175).
 - When `BinaryDownloader` cannot create a file in the target directory, the exception message
   now names that directory (#123).
