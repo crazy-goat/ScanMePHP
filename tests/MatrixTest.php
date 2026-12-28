@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\Matrix;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -92,6 +93,46 @@ final class MatrixTest extends TestCase
         $fromString->applyXorMask($xorRows);
 
         $this->assertSame($fromBools->getRawData(), $fromString->getRawData());
+    }
+
+    public function testPackedRowsAndColsHoldEveryModuleUpToSize61(): void
+    {
+        $matrix = new Matrix(11);
+        $matrix->set(0, 0, true);
+
+        $this->assertSame(1 << 60, $matrix->getPackedRows()[0]);
+        $this->assertSame(1 << 60, $matrix->getPackedCols()[0]);
+
+        $xorRows = array_fill(0, 61, 0);
+        $xorRows[0] = 1 << 60;
+        $matrix->applyXorMask($xorRows);
+        $this->assertFalse($matrix->get(0, 0));
+    }
+
+    /** @return iterable<string, array{int, string}> */
+    public static function oversizedPackingCalls(): iterable
+    {
+        foreach ([12, 40] as $version) {
+            foreach (['getPackedRows', 'getPackedCols', 'applyXorMask'] as $method) {
+                yield "v$version $method" => [$version, $method];
+            }
+        }
+    }
+
+    #[DataProvider('oversizedPackingCalls')]
+    public function testPackedMethodsRejectSizesThatDoNotFitOneInt(int $version, string $method): void
+    {
+        $matrix = new Matrix($version);
+        $arguments = $method === 'applyXorMask' ? [array_fill(0, $matrix->getSize(), -1)] : [];
+
+        try {
+            $matrix->$method(...$arguments);
+            $this->fail("$method() must throw for version $version");
+        } catch (\LengthException $e) {
+            $this->assertStringContainsString((string) $matrix->getSize(), $e->getMessage());
+        }
+
+        $this->assertStringNotContainsString('1', $matrix->toModuleString(), 'matrix must stay untouched');
     }
 
     public function testCloneKeepsStringRepresentationIndependent(): void

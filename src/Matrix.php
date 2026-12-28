@@ -188,9 +188,11 @@ class Matrix
      * Pack internal data into int[] rows (one int per row, MSB = leftmost column).
      * Operates directly on internal $data — no COW copy.
      * @return int[]
+     * @throws \LengthException when a row does not fit in one int (version 12 and above)
      */
     public function getPackedRows(): array
     {
+        $this->assertPackable();
         $size = $this->size;
         $data = $this->data;
         $size = $this->size;
@@ -213,9 +215,11 @@ class Matrix
      * Pack internal data into int[] columns (one int per column, MSB = topmost row).
      * Operates directly on internal $data — no COW copy.
      * @return int[]
+     * @throws \LengthException when a column does not fit in one int (version 12 and above)
      */
     public function getPackedCols(): array
     {
+        $this->assertPackable();
         $size = $this->size;
         $data = $this->data;
         $cols = [];
@@ -235,9 +239,11 @@ class Matrix
      * Apply int-packed XOR mask rows directly to internal data — zero COW copy.
      * Each int in $xorRows has bits set where data modules should be flipped.
      * @param int[] $xorRows One int per row, MSB = leftmost column
+     * @throws \LengthException when a row does not fit in one int (version 12 and above)
      */
     public function applyXorMask(array $xorRows): void
     {
+        $this->assertPackable();
         $this->normalize();
         $this->moduleString = null;
         $size = $this->size;
@@ -254,6 +260,20 @@ class Matrix
                     $this->data[$rowOffset + $x] = !$this->data[$rowOffset + $x];
                 }
             }
+        }
+    }
+
+    /**
+     * A packed row or column uses one bit per module and must not reach the sign bit.
+     */
+    private function assertPackable(): void
+    {
+        if ($this->size > PHP_INT_SIZE * 8 - 1) {
+            throw new \LengthException(sprintf(
+                'Cannot pack a matrix of size %d into one int per line, the maximum is %d',
+                $this->size,
+                PHP_INT_SIZE * 8 - 1
+            ));
         }
     }
 

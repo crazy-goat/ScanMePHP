@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
 ### Fixed
 
+- `Matrix::getPackedRows()`, `getPackedCols()` and `applyXorMask()` throw `LengthException` for
+  version 12 and above, where a row does not fit in one integer, instead of silently losing
+  columns (#72).
+- `ReedSolomon::getTotalDataCodewords()` returns the real data capacity. It overstated it for
+  every version from 2 (#73).
+- `DataAnalyzer::getBitsPerChar()` returns a `float`. It threw `TypeError` for the Numeric,
+  Alphanumeric and Kanji modes (#74).
 - README gives the correct number of built-in renderers: 7, not 8 (#147).
 - `new QRCode()` no longer throws `FFI\Exception` when a native library file exists but FFI
   cannot use it: `ffi.enable` blocks FFI (also the default `preload` in a web SAPI) or the
