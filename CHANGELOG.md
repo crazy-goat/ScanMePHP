@@ -9,14 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
-- The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
-  fall back to pure PHP (#159).
-- `EncoderInterface` documents the exceptions of `encode()` and that a requested version is not part
-  of the interface (#156).
-- README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
-- The README says how `NativeEncoder` relates to the extension class `NativeEncoderCore`, and the
-  benchmark scripts and C comments use these names, not `NativeEncoderExt` (#152).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
   and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
@@ -55,6 +47,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not tested (#133).
 - A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
   skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
+- Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
+- The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
+  fall back to pure PHP (#159).
+- `EncoderInterface` documents the exceptions of `encode()` and that a requested version is not part
+  of the interface (#156).
+- README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
+- The README says how `NativeEncoder` relates to the extension class `NativeEncoderCore`, and the
+  benchmark scripts and C comments use these names, not `NativeEncoderExt` (#152).
 
 ### Changed
 
@@ -125,8 +125,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `NativeEncoder::encode()` with the `scanmeqr` extension throws `InvalidDataException` for empty
-  data, as the other encoders do. It threw a plain `\Exception` (#156).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).
@@ -205,6 +203,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README and `BENCHMARK.md` use the real class name `NativeEncoder`, state one speed range and
   no longer claim that 32-bit PHP works (#153).
 - The ASCII renderers no longer need `ext-mbstring`, which `composer.json` did not require (#345).
+- `NativeEncoder::encode()` with the `scanmeqr` extension throws `InvalidDataException` for empty
+  data, as the other encoders do. It threw a plain `\Exception` (#156).
 
 ### Security
 
