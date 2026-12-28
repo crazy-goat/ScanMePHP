@@ -44,6 +44,48 @@ SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in termina
 composer require crazy-goat/scanmephp
 ```
 
+## Security and Supply Chain
+
+**This package can download native code during installation.** It is a Composer plugin that runs
+when `composer require`, `install` or `update` installs or updates a tagged version of ScanMePHP. Composer asks once whether you trust it (`allow-plugins`). The plugin itself does
+not ask before a download.
+
+- **What and where from:** the `scanmeqr` PHP extension, or else the FFI library (needs
+  `ext-ffi`), from `https://github.com/crazy-goat/ScanMePHP/releases/download/v<version>/`.
+- **Where to:** `ext-binaries/` or `ffi-binaries/` in `vendor/crazy-goat/scanmephp/`.
+- **Execution:** the plugin does not run the downloaded file. ScanMePHP loads the FFI library from
+  `ffi-binaries/` when your code creates a QR code. PHP loads the extension only if you enable it.
+- **Integrity:** nothing is downloaded unless you pin its SHA-256 in your `composer.json` (see
+  [Checksum Verification](#checksum-verification)).
+
+Limits of the current protection:
+
+- Releases up to v0.5.2 have no `checksums.txt`, and no release is signed. A pin that you compute
+  from a download detects later changes only, not a release that was already bad
+  ([#260](https://github.com/crazy-goat/ScanMePHP/issues/260)).
+- No native binary is installed out of the box
+  ([#63](https://github.com/crazy-goat/ScanMePHP/issues/63)).
+- The download is written directly to its final path. A failed download can leave a broken file
+  there, which ScanMePHP then tries to load
+  ([#65](https://github.com/crazy-goat/ScanMePHP/issues/65)). Delete that file.
+- The plugin asks for a wrong extension file name, so the extension is never downloaded
+  ([#281](https://github.com/crazy-goat/ScanMePHP/issues/281)).
+- The checksum is checked at install and update time, not when the file is loaded. v0.5.2 and
+  older also keep an existing file that has no pinned checksum.
+
+**Opt out:** run this before `composer require`:
+
+```bash
+composer config allow-plugins.crazy-goat/scanmephp false
+```
+
+`composer install --no-plugins` also works, but disables all plugins. Neither removes binaries
+that are already in `vendor/`. To use native code without a download from releases,
+[build the extension from source](#building-from-source), use [PIE](#installing-with-pie), or
+[build the FFI library](#building-the-c-library-optional).
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## Binary Auto-Download
 
 When you install or update the package via Composer, the library will automatically:
