@@ -141,7 +141,7 @@ class FastEncoder implements EncoderInterface
     /** @var int[] Galois field log table (256 entries) */
     private static array $log = [];
 
-    /** @var string[] byte value -> 8 module bytes ("\0"/"\1", MSB first) */
+    /** @var string[] byte value -> 8 module bytes ('0'/'1', MSB first) */
     private static array $moduleBytes = [];
 
     /**
@@ -422,8 +422,7 @@ class FastEncoder implements EncoderInterface
 
         // === 6. Convert int-pair rows → module bytes → Matrix ===
         // Each row is expanded 8 modules at a time through a 256-entry LUT of
-        // "\0"/"\1" strings, then unpack() turns the whole symbol into a
-        // list<int> in C. Matrix normalizes it to bool[] lazily on demand.
+        // '0'/'1' strings, and Matrix keeps that module string as it is.
         $bytes = self::$moduleBytes;
         $s = '';
         if ($size <= 64) {
@@ -456,10 +455,7 @@ class FastEncoder implements EncoderInterface
             }
         }
 
-        /** @var list<int> $modules */
-        $modules = array_values((array) unpack('C*', $s));
-
-        return new Matrix($version, $modules, normalized: false);
+        return Matrix::fromModuleString($version, $s);
     }
 
     // =========================================================================
@@ -972,7 +968,7 @@ class FastEncoder implements EncoderInterface
         for ($i = 0; $i < 256; $i++) {
             $chunk = '';
             for ($bit = 7; $bit >= 0; $bit--) {
-                $chunk .= (($i >> $bit) & 1) ? "\1" : "\0";
+                $chunk .= (($i >> $bit) & 1) ? '1' : '0';
             }
             self::$moduleBytes[$i] = $chunk;
         }
