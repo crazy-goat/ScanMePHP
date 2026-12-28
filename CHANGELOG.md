@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ignored the mode (#84).
 
 ## [0.6.0] - 2026-12-28
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
 
 ### Changed
 
