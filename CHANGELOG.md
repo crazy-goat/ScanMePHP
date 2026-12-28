@@ -47,6 +47,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not tested (#133).
 - A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
   skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
+- Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
+- The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
+  fall back to pure PHP (#159).
+- `EncoderInterface` documents the exceptions of `encode()` and that a requested version is not part
+  of the interface (#156).
+- README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
+- The README says how `NativeEncoder` relates to the extension class `NativeEncoderCore`, and the
+  benchmark scripts and C comments use these names, not `NativeEncoderExt` (#152).
 
 ### Changed
 
@@ -198,6 +206,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `new QRCode()` no longer throws `RuntimeException` ("Unsupported architecture" or "Unsupported
   OS") without the `scanmeqr` extension on a system or processor that has no prebuilt binaries, for
   example riscv64 or FreeBSD. It uses a library in `clib/build`, or else the PHP encoder (#350).
+- `NativeEncoder::encode()` with the `scanmeqr` extension throws `InvalidDataException` for empty
+  data, as the other encoders do. It threw a plain `\Exception` (#156).
 
 ### Security
 
