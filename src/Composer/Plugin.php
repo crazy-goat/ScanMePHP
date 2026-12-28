@@ -79,8 +79,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $installPath = $installManager->getInstallPath($package);
 
         // Get version - skip download for dev versions
+        $isRelease = BinaryDownloader::isReleaseVersion($package->getPrettyVersion());
         $version = ltrim($package->getPrettyVersion(), 'v');
-        $isRelease = preg_match('/^\d+\.\d+\.\d+$/', $version) === 1;
 
         // The root project's composer.json turns the download on: extra.scanmephp.native-binaries
         // uses checksums.json of the package, extra.scanmephp.checksums pins digests and wins

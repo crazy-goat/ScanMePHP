@@ -16,7 +16,7 @@ class BinaryDownloader
         private readonly string $downloadPath,
         private readonly ?ChecksumManager $checksumManager = null
     ) {
-        if (!preg_match('/^v?\d+\.\d+\.\d+$/', $version)) {
+        if (!self::isReleaseVersion($version)) {
             throw DownloadException::invalidVersion($version);
         }
 
@@ -33,6 +33,17 @@ class BinaryDownloader
         if (!is_dir($downloadPath) && !@mkdir($downloadPath, 0755, true) && !is_dir($downloadPath)) {
             throw DownloadException::directoryNotCreated($downloadPath);
         }
+    }
+
+    /**
+     * Whether $version names a release: 1.2.3 or v1.2.3. It becomes part of the download URL,
+     * so nothing else passes, not even a trailing newline.
+     *
+     * @internal Also used by the Composer plugin
+     */
+    public static function isReleaseVersion(string $version): bool
+    {
+        return preg_match('/^v?\d+\.\d+\.\d+\z/', $version) === 1;
     }
 
     public function getDownloadUrl(string $binaryName): string

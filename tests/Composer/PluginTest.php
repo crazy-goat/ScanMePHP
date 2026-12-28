@@ -223,6 +223,13 @@ class PluginTest extends TestCase
         $this->assertEnableInstructions($binaryDir . '/' . $this->extensionBinaryName(), $output);
     }
 
+    public function testAVersionWithATrailingNewlineIsNotARelease(): void
+    {
+        $output = implode("\n", $this->runPackageInstall(['name' => 'test/project'], null, 'vendor', "1.2.3\n"));
+
+        $this->assertStringContainsString('Development version detected', $output);
+    }
+
     public function testDevelopmentVersionMessageNamesNoFixedVersion(): void
     {
         $output = implode("\n", $this->runPackageInstall(['name' => 'test/project'], null, 'vendor', 'dev-main'));

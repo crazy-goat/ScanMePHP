@@ -70,6 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (#59).
 - Linux libc detection reads `/proc/self/maps` and starts no process. It runs `ldd --version` only
   when that file cannot be read or names no libc (#61).
+- The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
+  trailing newline. Only such a version becomes part of the download URL (#55).
 
 ## [0.6.0] - 2026-12-28
 
