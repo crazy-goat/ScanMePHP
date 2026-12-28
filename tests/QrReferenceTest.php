@@ -8,11 +8,14 @@ use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\FastEncoder;
 use CrazyGoat\ScanMePHP\FfiEncoder;
+use CrazyGoat\ScanMePHP\Tests\Support\RequiresFfiLibrary;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class QrReferenceTest extends TestCase
 {
+    use RequiresFfiLibrary;
+
     private function eclFromString(string $ecl): ErrorCorrectionLevel
     {
         return match ($ecl) {
@@ -79,12 +82,7 @@ class QrReferenceTest extends TestCase
     #[DataProvider('csvFixtureProvider')]
     public function testFfiEncoderMatchesReference(string $url, string $ecl, int $version, int $size, string $expectedBits): void
     {
-        $libPath = FfiEncoder::localBuildPath();
-        if (!file_exists($libPath)) {
-            $this->markTestSkipped('libscanme_qr native library not found');
-        }
-
-        $encoder = new FfiEncoder($libPath);
+        $encoder = new FfiEncoder($this->requireFfiLibrary());
         $matrix = $encoder->encode($url, $this->eclFromString($ecl));
 
         $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
