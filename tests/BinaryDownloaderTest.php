@@ -8,6 +8,7 @@ use CrazyGoat\ScanMePHP\BinaryDownloader;
 use CrazyGoat\ScanMePHP\ChecksumManager;
 use CrazyGoat\ScanMePHP\Exception\DownloadException;
 use CrazyGoat\ScanMePHP\PlatformDetector;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class BinaryDownloaderTest extends TestCase
@@ -64,6 +65,44 @@ class BinaryDownloaderTest extends TestCase
             'invalid',
             $this->tempDir
         );
+    }
+
+    public function testAnUncreatableDownloadDirectoryIsReportedByName(): void
+    {
+        // A file where a parent directory belongs stops mkdir() for every user, root included
+        file_put_contents($this->tempDir . '/file', '');
+
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('Failed to create the download directory ' . $this->tempDir . '/file/binaries');
+
+        new BinaryDownloader('crazy-goat/scanmephp', '0.4.4', $this->tempDir . '/file/binaries');
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function versions(): iterable
+    {
+        yield 'plain' => ['1.2.3', true];
+        yield 'v prefix' => ['v1.2.3', true];
+        yield 'two prefixes' => ['vv1.2.3', false];
+        yield 'two parts' => ['1.2', false];
+        yield 'suffix' => ['1.2.3-beta', false];
+        yield 'branch' => ['dev-main', false];
+        yield 'path' => ['1.2.3/../../x', false];
+        yield 'query' => ['1.2.3?x=1', false];
+        yield 'trailing newline' => ["1.2.3\n", false];
+    }
+
+    #[DataProvider('versions')]
+    public function testOnlyAReleaseVersionGetsIntoTheDownloadUrl(string $version, bool $valid): void
+    {
+        if (!$valid) {
+            $this->expectException(DownloadException::class);
+            $this->expectExceptionMessage('Invalid version format');
+        }
+
+        $url = (new BinaryDownloader('crazy-goat/scanmephp', $version, $this->tempDir))->getDownloadUrl('a.so');
+
+        $this->assertSame('https://github.com/crazy-goat/scanmephp/releases/download/v1.2.3/a.so', $url);
     }
 
     public function testDownloadThrowsChecksumMissingWhenNotConfigured(): void

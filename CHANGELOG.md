@@ -196,6 +196,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
   `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
   entry point rejects empty data like the other entry points (#97).
+- Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
+  disabled (#94).
+- `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
+  directory. The Composer plugin reports it and goes on. A directory that another process creates at
+  the same time is no error (#93).
+- A missing FFI header file is reported by its path. `new FfiEncoder()` throws `RuntimeException`.
+  The automatic lookup logs the message and uses the next encoder (#92).
 
 ### Security
 
@@ -214,6 +221,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
   does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
   Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
+- Linux libc detection reads `/proc/self/maps` and starts no process. It runs `ldd --version` only
+  when that file cannot be read or names no libc (#61).
+- The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
+  trailing newline. Only such a version becomes part of the download URL (#55).
 
 ## [0.6.0] - 2026-12-28
 
