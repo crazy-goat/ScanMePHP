@@ -10,7 +10,7 @@ echo "=== ScanMePHP - Half Blocks Renderer ===\n\n";
 
 echo "1. Default:\n";
 $config = new QRCodeConfig(
-    engine: new HalfBlocksRenderer(sideMargin: 4),
+    engine: new HalfBlocksRenderer(),
 );
 $qr = new QRCode('https://github.com/crazy-goat/ScanMePHP', $config);
 echo $qr->render();
@@ -18,7 +18,7 @@ echo "\n\n";
 
 echo "2. With label:\n";
 $config = new QRCodeConfig(
-    engine: new HalfBlocksRenderer(sideMargin: 4),
+    engine: new HalfBlocksRenderer(),
     label: 'ScanMePHP'
 );
 $qr = new QRCode('https://github.com/crazy-goat/ScanMePHP', $config);
@@ -27,7 +27,7 @@ echo "\n\n";
 
 echo "3. Inverted:\n";
 $config = new QRCodeConfig(
-    engine: new HalfBlocksRenderer(sideMargin: 4),
+    engine: new HalfBlocksRenderer(),
     label: 'Inverted',
     invert: true,
 );
