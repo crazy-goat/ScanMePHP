@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- A test fails when a struct or a function in `src/ffi/scanme_qr.h`, which `FFI::cdef()` reads,
+  does not match `clib/include/scanme_qr.h` (#250).
 
 ### Changed
 
