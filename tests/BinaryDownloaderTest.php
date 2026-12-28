@@ -6,6 +6,7 @@ namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\BinaryDownloader;
 use CrazyGoat\ScanMePHP\ChecksumManager;
+use CrazyGoat\ScanMePHP\Exception\ChecksumMissingException;
 use CrazyGoat\ScanMePHP\Exception\DownloadException;
 use CrazyGoat\ScanMePHP\PlatformDetector;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -212,6 +213,36 @@ class BinaryDownloaderTest extends TestCase
         $this->expectException(DownloadException::class);
         $this->expectExceptionMessage('FFI extension is not available');
         $downloader->downloadForCurrentPlatform(str_repeat('a', 64));
+    }
+
+    public function testRefusalWithoutAChecksumHasItsOwnExceptionType(): void
+    {
+        $downloader = new BinaryDownloader('crazy-goat/scanmephp', '0.4.4', $this->tempDir);
+
+        $this->expectException(ChecksumMissingException::class);
+        $downloader->download('lib.so');
+    }
+
+    public function testMissingCurlExtensionIsNamedInTheException(): void
+    {
+        // disable_functions removes curl_init(), as a PHP without ext-curl does
+        $code = sprintf(
+            'require %s; try { (new %s("a/b", "1.0.0", %s))->download("lib.so", str_repeat("a", 64)); }'
+            . ' catch (%s $e) { echo $e->getMessage(); }',
+            var_export(dirname(__DIR__) . '/vendor/autoload.php', true),
+            BinaryDownloader::class,
+            var_export($this->tempDir, true),
+            DownloadException::class
+        );
+
+        exec(
+            escapeshellarg(PHP_BINARY) . ' -d disable_functions=curl_init -r ' . escapeshellarg($code) . ' 2>&1',
+            $output,
+            $exitCode
+        );
+
+        $this->assertSame(0, $exitCode, implode("\n", $output));
+        $this->assertStringContainsString('the PHP curl extension is not available', implode("\n", $output));
     }
 
     public function testDownloaderDoesNotCallDeprecatedCurlClose(): void

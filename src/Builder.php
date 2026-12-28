@@ -72,8 +72,8 @@ class Builder
         $buildPath = $clibPath . '/build';
 
         // Create build directory
-        if (!is_dir($buildPath)) {
-            mkdir($buildPath, 0755, true);
+        if (!is_dir($buildPath) && !@mkdir($buildPath, 0755, true) && !is_dir($buildPath)) {
+            throw BuildException::directoryNotCreated($buildPath);
         }
 
         // Run cmake (single invocation: exit code only; stderr stays on the
