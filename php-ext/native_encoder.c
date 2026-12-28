@@ -78,6 +78,11 @@ static int get_ecl_from_enum(zval* ecl_obj) {
         return -1;
     }
 
+    /* The core uses the level as a table index. Check before the cast to int. */
+    if (Z_LVAL_P(value_prop) < 0 || Z_LVAL_P(value_prop) > 3) {
+        return -1;
+    }
+
     return (int)Z_LVAL_P(value_prop);
 }
 
@@ -92,8 +97,9 @@ static PHP_METHOD(NativeEncoderExt, encodeRaw) {
 
     int ecl_value = get_ecl_from_enum(ecl_obj);
     if (ecl_value < 0) {
-        zend_throw_exception(zend_ce_exception,
-                             "ErrorCorrectionLevel must be an integer backed enum", 0);
+        zend_throw_exception(
+            zend_ce_exception,
+            "ErrorCorrectionLevel must be an integer backed enum with a value from 0 to 3", 0);
         return;
     }
 
@@ -110,13 +116,20 @@ static PHP_METHOD(NativeEncoderExt, encodeRaw) {
     add_assoc_long(return_value, "version", result.version);
     add_assoc_long(return_value, "size", result.size);
 
+    /* Allocate the packed array once: up to 177*177 elements at v40. */
+    uint32_t total_modules = (uint32_t)(result.size * result.size);
     zval data_array;
-    array_init(&data_array);
+    array_init_size(&data_array, total_modules);
+    zend_hash_real_init_packed(Z_ARRVAL(data_array));
 
-    int total_modules = result.size * result.size;
-    for (int i = 0; i < total_modules; i++) {
-        add_next_index_bool(&data_array, result.modules[i] != 0);
+    ZEND_HASH_FILL_PACKED(Z_ARRVAL(data_array)) {
+        zval module;
+        for (uint32_t i = 0; i < total_modules; i++) {
+            ZVAL_BOOL(&module, result.modules[i] != 0);
+            ZEND_HASH_FILL_ADD(&module);
+        }
     }
+    ZEND_HASH_FILL_END();
 
     add_assoc_zval(return_value, "data", &data_array);
     scanme_qr_result_free(&result);
@@ -133,8 +146,9 @@ static PHP_METHOD(NativeEncoderExt, encodeMatrix) {
 
     int ecl_value = get_ecl_from_enum(ecl_obj);
     if (ecl_value < 0) {
-        zend_throw_exception(zend_ce_exception,
-                             "ErrorCorrectionLevel must be an integer backed enum", 0);
+        zend_throw_exception(
+            zend_ce_exception,
+            "ErrorCorrectionLevel must be an integer backed enum with a value from 0 to 3", 0);
         return;
     }
 
