@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
   directory. The Composer plugin reports it and goes on. A directory that another process creates at
   the same time is no error (#93).
+- A missing FFI header file is reported by its path. `new FfiEncoder()` throws `RuntimeException`.
+  The automatic lookup logs the message and uses the next encoder (#92).
 
 ### Security
 
