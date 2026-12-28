@@ -59,7 +59,6 @@ def decode(path: str, formats, add_on) -> dict:
                 "format": str(r.format),
                 "text": r.text,
                 "bytes": list(r.bytes),
-                "orientation": r.orientation,
                 "valid": r.valid,
             }
             for r in results
