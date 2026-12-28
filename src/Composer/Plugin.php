@@ -110,10 +110,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         // Checksums are pinned by the root project's composer.json (extra.scanmephp.checksums)
         $checksumManager = new ChecksumManager($this->getProjectRoot());
-        $loadProblem = $checksumManager->getLoadProblem();
-        if ($loadProblem !== null) {
-            $this->io->write('⚠️  ' . $loadProblem . ' No checksum is pinned.');
-        }
 
         // Try to install PHP extension first (preferred for performance)
         $extInstalled = $this->installExtensionBinary($installPath, $os, $variant, $arch, $version, $checksumManager);

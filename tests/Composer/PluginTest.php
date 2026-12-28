@@ -149,6 +149,10 @@ class PluginTest extends TestCase
 
     public function testPackageInstallSurvivesAnUnreadableComposerJson(): void
     {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
         if (DIRECTORY_SEPARATOR === '\\' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
             $this->markTestSkipped('permission bits do not stop root (or Windows) from reading');
         }
@@ -156,12 +160,14 @@ class PluginTest extends TestCase
         file_put_contents($this->tempDir . '/composer.json', '{"name":"test/project"}');
         chmod($this->tempDir . '/composer.json', 0000);
 
-        $plugin = new StubDownloaderPlugin($this->downloadFactory(new FailingStubBinaryDownloader($this->installPath)));
-        $output = $this->runPackageInstall(null, $plugin);
+        // No stub downloader: the real one refuses before it opens a connection.
+        $output = implode("\n", $this->runPackageInstall(null));
 
-        $lines = array_filter($output, fn (string $line): bool => str_contains($line, 'not a readable file'));
-        $this->assertCount(1, $lines);
-        $this->assertStringContainsString('No checksum is pinned', implode('', $lines));
+        $this->assertStringContainsString(
+            'No SHA-256 checksum configured for binary ' . $this->extensionBinaryName(),
+            $output
+        );
+        $this->assertStringContainsString('pure PHP encoder', $output);
     }
 
     public function testPackageInstallSurvivesANonStringPin(): void

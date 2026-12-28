@@ -7,67 +7,39 @@ namespace CrazyGoat\ScanMePHP;
 class ChecksumManager
 {
     private ?array $checksums = null;
-    private ?string $loadProblem = null;
 
     public function __construct(private readonly string $projectRoot)
     {
         $this->loadChecksums();
     }
 
-    /**
-     * Why the root composer.json could not be used, or null when nothing is wrong
-     * with it. In that case no checksum is pinned.
-     */
-    public function getLoadProblem(): ?string
-    {
-        return $this->loadProblem;
-    }
-
-    // Nothing here may throw: a TypeError is an \Error, escapes the plugin's
-    // catch (\Exception) and aborts the whole composer install.
     private function loadChecksums(): void
     {
         $composerJsonPath = $this->projectRoot . '/composer.json';
 
-        if (!file_exists($composerJsonPath) && !is_link($composerJsonPath)) {
+        if (!file_exists($composerJsonPath)) {
             return;
         }
 
-        // @: Composer turns a warning into an exception.
-        $json = is_file($composerJsonPath) ? @file_get_contents($composerJsonPath) : false;
+        // An unreadable file is no pin either. @: Composer turns a warning into an exception.
+        $json = @file_get_contents($composerJsonPath);
 
-        if ($json === false) {
-            $this->loadProblem = $composerJsonPath . ' is not a readable file.';
-
+        if (!is_string($json)) {
             return;
         }
 
-        $section = json_decode($json, true);
+        $composer = json_decode($json, true);
 
-        if (!is_array($section)) {
-            $this->loadProblem = $composerJsonPath . ' is not a valid JSON object.';
-
+        if (json_last_error() !== JSON_ERROR_NONE) {
             return;
         }
 
         // A malformed section is no pin at all, which is the fail-closed path.
-        $keys = [];
-        foreach (['extra', 'scanmephp', 'checksums'] as $key) {
-            if (!array_key_exists($key, $section)) {
-                return;
-            }
-
-            $keys[] = $key;
-            $section = $section[$key];
-
-            if (!is_array($section)) {
-                $this->loadProblem = sprintf('"%s" in %s is not an object.', implode('.', $keys), $composerJsonPath);
-
-                return;
-            }
-        }
-
-        $this->checksums = $section;
+        // Assigning a scalar to the ?array property would raise a TypeError, and
+        // a TypeError is an \Error: it escapes the plugin's catch (\Exception)
+        // and aborts the whole composer install.
+        $checksums = $composer['extra']['scanmephp']['checksums'] ?? null;
+        $this->checksums = is_array($checksums) ? $checksums : null;
     }
 
     public function getChecksum(string $version, string $binaryName): ?string
