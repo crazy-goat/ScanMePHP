@@ -21,6 +21,9 @@ composer decoders:install
 
 # The FFI tests are skipped without the native library (see below), unless SCANME_REQUIRE_FFI=1 (CI)
 
+# Write tests/fixtures/golden/ again after an intended change of renderer output, then review the diff
+UPDATE_GOLDEN=1 vendor/bin/phpunit tests/GoldenTest.php
+
 # Regenerate the QR reference fixtures (tests/fixtures/qr_*.csv) with Nayuki's qrcodegen
 composer reference:qr
 
