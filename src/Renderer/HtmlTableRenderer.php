@@ -11,6 +11,8 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class HtmlTableRenderer implements RendererInterface
 {
+    use ValidatesColor;
+
     public function __construct(
         private readonly int $moduleSize = 10,
         private readonly bool $fullHtml = false,
@@ -33,8 +35,8 @@ class HtmlTableRenderer implements RendererInterface
         $bgColor = $options->getEffectiveBackgroundColor();
         $mod = $this->moduleSize;
         $totalModules = $size + (2 * $margin);
-        $escBg = $this->esc($bgColor);
-        $escFg = $this->esc($fgColor);
+        $escBg = $this->validColor($bgColor);
+        $escFg = $this->validColor($fgColor);
 
         $html = '<table style="border-collapse:collapse;border-spacing:0;background:' . $escBg . '">';
 
@@ -63,13 +65,5 @@ class HtmlTableRenderer implements RendererInterface
         }
 
         return $html;
-    }
-
-    private function esc(string $color): string
-    {
-        if (preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
-            return $color;
-        }
-        return '#000000';
     }
 }

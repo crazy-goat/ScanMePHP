@@ -12,6 +12,8 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class SvgRenderer implements RendererInterface
 {
+    use ValidatesColor;
+
     public function __construct(
         private readonly int $moduleSize = 10,
     ) {
@@ -70,7 +72,7 @@ class SvgRenderer implements RendererInterface
             '  <rect width="%d" height="%d" fill="%s"/>' . "\n",
             $size,
             $size,
-            $this->escapeColor($color)
+            $this->validColor($color)
         );
     }
 
@@ -90,7 +92,7 @@ class SvgRenderer implements RendererInterface
         $size = $matrix->getSize();
         $stride = $size + 1;
         $mod = $this->moduleSize;
-        $escapedColor = $this->escapeColor($color);
+        $escapedColor = $this->validColor($color);
 
         $modules = $matrix->toModuleString();
 
@@ -195,16 +197,5 @@ class SvgRenderer implements RendererInterface
             $fontSize,
             htmlspecialchars($label, ENT_XML1 | ENT_QUOTES, 'UTF-8')
         );
-    }
-
-    private function escapeColor(string $color): string
-    {
-        // Basic validation - only allow hex colors
-        if (preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
-            return $color;
-        }
-
-        // Default to black if invalid
-        return '#000000';
     }
 }
