@@ -151,7 +151,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 When you install or update the package via Composer, and you have
 [turned the download on](#checksum-verification), the plugin will:
 
-1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
+1. Detect your platform (Linux glibc/musl; the releases have no macOS binaries)
 2. Try to download and install the PHP extension (`scanmeqr`) — the `native` backend of the QR generator.
    Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
    FrankenPHP) or a debug build the plugin skips it
@@ -251,8 +251,6 @@ The recommended way to enable the extension is [PIE](#installing-with-pie):
 |----------|---------|
 | Linux (glibc) | `php-ext-linux-glibc-x86_64-php8.4.so` |
 | Linux (musl/Alpine) | `php-ext-linux-musl-x86_64-php8.4.so` |
-| macOS Intel | `php-ext-macos-x86_64-php8.4.so` |
-| macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` |
 
 The releases have no prebuilt file of this kind for PHP 8.5. On PHP 8.5, use PIE.
 
@@ -375,8 +373,9 @@ Prebuilt FFI library binaries are available for:
 |----------|--------|
 | Linux (glibc) | `libscanme_qr-linux-glibc-x86_64.so` |
 | Linux (musl/Alpine) | `libscanme_qr-linux-musl-x86_64.so` |
-| macOS Intel | `libscanme_qr-macos-x86_64.dylib` |
-| macOS Apple Silicon | `libscanme_qr-macos-arm64.dylib` |
+
+The releases have no macOS binaries. On macOS, [build the library](#building-the-c-library-optional)
+or [the extension](#building-from-source) on your computer.
 
 > **Windows:** only the pure-PHP path (no extension, no FFI) is expected to work, and CI does not
 > run the test suite on Windows, so it is not tested. No prebuilt binaries are published. You can

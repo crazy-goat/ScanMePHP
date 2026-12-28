@@ -82,7 +82,8 @@ class PlatformDetectorTest extends TestCase
         $assets = preg_split('/\s+/', trim($list[1]));
         $this->assertIsArray($assets);
 
-        $platforms = [['linux', 'glibc', 'x86_64'], ['linux', 'musl', 'x86_64'], ['macos', null, 'arm64'], ['macos', null, 'x86_64']];
+        // GitHub Actions has no macOS runners, so a release has Linux binaries only.
+        $platforms = [['linux', 'glibc', 'x86_64'], ['linux', 'musl', 'x86_64']];
         $expected = [];
         foreach ($platforms as [$os, $variant, $arch]) {
             $expected[] = PlatformDetector::getBinaryName($os, $variant, $arch);

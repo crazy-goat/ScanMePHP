@@ -15,12 +15,8 @@ class ReleaseScriptsTest extends TestCase
     private const array ASSETS = [
         'libscanme_qr-linux-glibc-x86_64.so',
         'libscanme_qr-linux-musl-x86_64.so',
-        'libscanme_qr-macos-arm64.dylib',
-        'libscanme_qr-macos-x86_64.dylib',
         'php-ext-linux-glibc-x86_64-php8.4.so',
         'php-ext-linux-musl-x86_64-php8.4.so',
-        'php-ext-macos-arm64-php8.4.so',
-        'php-ext-macos-x86_64-php8.4.so',
         'php_scanmeqr-v1.2.3_php8.4-arm64-linux-glibc-nts.zip',
         'php_scanmeqr-v1.2.3_php8.5-arm64-linux-glibc-nts.zip',
         'php_scanmeqr-v1.2.3_php8.4-x86_64-linux-glibc-nts.zip',

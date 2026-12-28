@@ -378,32 +378,24 @@ class PluginTest extends TestCase
         // The workflow's matrix writes the PHP version as major.minor, for example '8.4'.
         $matrixPhpVersion = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
 
-        foreach (['linux', 'macos'] as $os) {
-            $job = '/^  build-ext-' . $os . ':\n(.*?)(?=^  [\w-]+:\n)/ms';
-            $this->assertSame(1, preg_match($job, $workflow, $block), "No build-ext-$os job");
-            $this->assertTrue(isset($block[1]));
-            $this->assertSame(1, preg_match('/cp scanmeqr\.so "([^"]+)"/', $block[1], $template));
-            $this->assertTrue(isset($template[1]));
+        // GitHub Actions has no macOS runners, so only the Linux names are published.
+        $this->assertStringNotContainsString('macos-latest', $workflow);
+        $job = '/^  build-ext-linux:\n(.*?)(?=^  [\w-]+:\n)/ms';
+        $this->assertSame(1, preg_match($job, $workflow, $block), 'No build-ext-linux job');
+        $this->assertTrue(isset($block[1]));
+        $this->assertSame(1, preg_match('/cp scanmeqr\.so "([^"]+)"/', $block[1], $template));
+        $this->assertTrue(isset($template[1]));
+        preg_match_all('/\{ variant: (\w+), arch: x86_64,/', $block[1], $matches);
+        $this->assertNotEmpty($matches[1]);
 
-            if ($os === 'linux') {
-                preg_match_all('/\{ variant: (\w+), arch: x86_64,/', $block[1], $matches);
-                $platforms = array_map(fn (string $variant): array => [$variant, 'x86_64'], $matches[1]);
-            } else {
-                $this->assertSame(1, preg_match('/arch: \[([^\]]+)\]/', $block[1], $matches));
-                $this->assertTrue(isset($matches[1]));
-                $platforms = array_map(fn (string $arch): array => [null, trim($arch)], explode(',', $matches[1]));
-            }
-            $this->assertNotEmpty($platforms);
+        foreach ($matches[1] as $variant) {
+            $published = strtr($template[1], [
+                '${{ matrix.variant }}' => $variant,
+                '${{ matrix.arch }}' => 'x86_64',
+                '${{ matrix.php-version }}' => $matrixPhpVersion,
+            ]);
 
-            foreach ($platforms as [$variant, $arch]) {
-                $published = strtr($template[1], [
-                    '${{ matrix.variant }}' => (string) $variant,
-                    '${{ matrix.arch }}' => $arch,
-                    '${{ matrix.php-version }}' => $matrixPhpVersion,
-                ]);
-
-                $this->assertSame($published, PlatformDetector::getExtensionBinaryName($os, $variant, $arch, $phpVersion));
-            }
+            $this->assertSame($published, PlatformDetector::getExtensionBinaryName('linux', $variant, 'x86_64', $phpVersion));
         }
     }
 

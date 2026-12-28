@@ -829,6 +829,11 @@ number is worse than a compile error.
   benchmark, a custom pipeline — is unaffected.
 - The C++ core, the PHP extension, the FFI binaries and their install paths.
 
+### Removed
+
+- The releases have no macOS binaries, and GitHub Actions uses no macOS runners. A build of the
+  library or of the extension on macOS stays supported.
+
 ### Fixed
 
 - The encoder, FFI and benchmark fixes of 0.6.0 and 0.7.0 apply to the v2 code too:

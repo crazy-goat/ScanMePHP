@@ -66,39 +66,6 @@ jobs:
           name: ffi-linux-${{ matrix.variant }}-x86_64
           path: clib/build/libscanme_qr-linux-${{ matrix.variant }}-x86_64.so
 
-  build-ffi-macos:
-    name: Build FFI macOS ${{ matrix.arch }}
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        arch: [x86_64, arm64]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install dependencies
-        run: |
-          brew install cmake
-
-      - name: Build library
-        working-directory: clib
-        run: |
-          mkdir -p build && cd build
-          cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
-            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}"
-          make -j"$(sysctl -n hw.ncpu)"
-
-      - name: Rename artifact
-        working-directory: clib/build
-        run: |
-          cp libscanme_qr.dylib "libscanme_qr-macos-${{ matrix.arch }}.dylib"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ffi-macos-${{ matrix.arch }}
-          path: clib/build/libscanme_qr-macos-${{ matrix.arch }}.dylib
-
   # One job per PIE zip. PHP runs NTS and non-debug only. The x86_64 PHP 8.4 jobs also
   # publish the bare .so that the Composer plugin downloads.
   build-ext-linux:
@@ -143,40 +110,6 @@ jobs:
             dist/*.zip
             php-ext/modules/php-ext-*.so
           if-no-files-found: error
-
-  build-ext-macos:
-    name: Build PHP-Ext macOS ${{ matrix.arch }} PHP ${{ matrix.php-version }}
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        arch: [x86_64, arm64]
-        php-version: ['8.4']
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
-        with:
-          php-version: ${{ matrix.php-version }}
-
-      - name: Build PHP extension
-        working-directory: php-ext
-        run: |
-          phpize
-          ./configure --with-scanmeqr-clib="$GITHUB_WORKSPACE/clib"
-          make -j"$(sysctl -n hw.ncpu)"
-
-      - name: Rename artifact
-        working-directory: php-ext/modules
-        run: |
-          cp scanmeqr.so "php-ext-macos-${{ matrix.arch }}-php${{ matrix.php-version }}.so"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ext-macos-${{ matrix.arch }}-php${{ matrix.php-version }}
-          path: php-ext/modules/php-ext-macos-${{ matrix.arch }}-php${{ matrix.php-version }}.so
 
   release:
     name: Create Release
