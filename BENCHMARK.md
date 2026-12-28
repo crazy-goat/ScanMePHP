@@ -142,7 +142,7 @@ clib/build/bench/scanme_bench 1000 csv # machine-readable
 QRCode (factory — auto-selects fastest available)
   ├── NativeEncoderExt (v1-v40, C extension, requires scanmeqr.so)
   │     └── fallback ↓
-  ├── FfiEncoder (v1-v40, C++ via FFI, requires libscanme_qr.so)
+  ├── FfiEncoder (v1-v40, C++ via FFI, requires the libscanme_qr library)
   │     └── fallback ↓
   ├── FastEncoder (v1-v27, Byte mode, int-pair packed, 64-bit PHP)
   │     └── fallback ↓
