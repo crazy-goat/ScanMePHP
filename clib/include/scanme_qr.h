@@ -41,6 +41,8 @@ typedef struct {
     uint8_t* data;
 } scanme_qr_matrix_t;
 
+/* ecl is 0 (L), 1 (M), 2 (Q) or 3 (H). For any other value,
+   scanme_qr_encode() returns -1 and scanme_qr_encode_matrix() returns NULL. */
 SCANME_QR_API int scanme_qr_encode(const char* data, size_t len, int ecl, scanme_qr_result_t* out);
 
 SCANME_QR_API void scanme_qr_result_free(scanme_qr_result_t* out);

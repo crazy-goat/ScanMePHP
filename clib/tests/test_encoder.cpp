@@ -86,6 +86,22 @@ void test_encode_too_large_fails() {
     free(big);
 }
 
+void test_encode_invalid_ecl_fails() {
+    printf("[test_encode_invalid_ecl_fails]\n");
+    const int levels[] = {-1, 4, 1000000};
+    for (int ecl : levels) {
+        scanme_qr_result_t out{};
+        int ret = scanme_qr_encode("HELLO", 5, ecl, &out);
+        ASSERT(ret == -1, "level outside 0-3 returns -1");
+        ASSERT(out.modules == nullptr, "modules null on error");
+        scanme_qr_result_free(&out);
+
+        scanme_qr_matrix_t* matrix = scanme_qr_encode_matrix("HELLO", 5, ecl);
+        ASSERT(matrix == nullptr, "level outside 0-3 returns a null matrix");
+        scanme_qr_matrix_free(matrix);
+    }
+}
+
 void test_modules_values() {
     printf("[test_modules_values]\n");
     scanme_qr_result_t out{};
@@ -135,6 +151,7 @@ int main() {
     test_encode_all_ecl();
     test_encode_max_v40();
     test_encode_too_large_fails();
+    test_encode_invalid_ecl_fails();
     test_modules_values();
     test_free_null_safe();
     test_deterministic();

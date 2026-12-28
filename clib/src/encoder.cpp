@@ -296,10 +296,15 @@ EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalti
 
 extern "C" {
 
+// The level is an index into the capacity and block tables.
+static bool is_valid_ecl(int ecl) { return ecl >= 0 && ecl <= 3; }
+
 int scanme_qr_encode(const char* data, size_t len, int ecl, scanme_qr_result_t* out) {
     out->modules = nullptr;
     out->size = 0;
     out->version = 0;
+    if (!is_valid_ecl(ecl))
+        return -1;
     try {
         scanme::QRMatrix m(1);
         int version = scanme::encode_into(m, data, len, static_cast<scanme::ECL>(ecl));
@@ -323,6 +328,8 @@ void scanme_qr_result_free(scanme_qr_result_t* out) {
 }
 
 scanme_qr_matrix_t* scanme_qr_encode_matrix(const char* data, size_t len, int ecl) {
+    if (!is_valid_ecl(ecl))
+        return nullptr;
     try {
         scanme::QRMatrix m(1);
         int version = scanme::encode_into(m, data, len, static_cast<scanme::ECL>(ecl));
@@ -349,6 +356,8 @@ void scanme_qr_matrix_free(scanme_qr_matrix_t* matrix) {
 const char* scanme_qr_version(void) { return "1.0.0"; }
 
 int scanme_qr_debug_penalties(const char* data, size_t len, int ecl, int penalties_out[8]) {
+    if (!is_valid_ecl(ecl))
+        return -1;
     try {
         auto ecl_enum = static_cast<scanme::ECL>(ecl);
         auto result = scanme::encode_for_debug(data, len, ecl_enum, penalties_out);

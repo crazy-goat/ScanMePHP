@@ -7,11 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
+  `cmake` commands to run by hand (#49).
+
+### Deprecated
+
+- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
+  scripts. It will be removed in 2.0.0 (#175).
+- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
+  removed in 2.0.0 (#49).
+
+### Changed
+
+- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
+  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
+  classes does not change (#41).
 ### Added
 
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).
+- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
+  patterns, format and version information, mode indicators, data analysis and hand-counted
+  mask penalties (#124).
 - With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
   library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
   the skip message says how to build it (#125).
@@ -20,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
+  no longer reports this as a failed download (#183).
+- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
+  read (#175).
 - When `BinaryDownloader` cannot create a file in the target directory, the exception message
   now names that directory (#123).
 
@@ -32,8 +56,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Composer plugin: nothing is downloaded when `COMPOSER_DISABLE_NETWORK` is set (#66).
 - README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
   `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
+- The extension allocates the `data` array of `encodeRaw()` once, so the method is about 1.5 to
+  2 times as fast. The result does not change (#106).
 ### Fixed
 
+- The extension no longer crashes on an error correction value outside 0-3:
+  `NativeEncoderCore::encodeRaw()` and `encodeMatrix()` throw an `Exception`. The C API returns an
+  error for such a level: `scanme_qr_encode()` returns -1 and `scanme_qr_encode_matrix()` returns
+  `NULL` (#305).
 - An unreadable root `composer.json` no longer aborts `composer install` with a `TypeError`. No
   checksum is pinned then (#261).
 - `Matrix::getPackedRows()`, `getPackedCols()` and `applyXorMask()` throw `LengthException` for
@@ -44,6 +74,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DataAnalyzer::getBitsPerChar()` returns a `float`. It threw `TypeError` for the Numeric,
   Alphanumeric and Kanji modes (#74).
 - README gives the correct number of built-in renderers: 7, not 8 (#147).
+- The extension declares the return type of `NativeEncoderCore::encodeMatrix()` as
+  `CrazyGoat\ScanMePHP\Matrix`. Before, the name had quotes in it, so reflection and static
+  analysis could not resolve the class (#263).
 - `new QRCode()` no longer throws `FFI\Exception` when a native library file exists but FFI
   cannot use it: `ffi.enable` blocks FFI (also the default `preload` in a web SAPI) or the
   library cannot be loaded. It uses the next encoder. An `FfiEncoder` that you create yourself
