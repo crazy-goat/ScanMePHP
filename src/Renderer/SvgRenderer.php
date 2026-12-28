@@ -12,6 +12,7 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class SvgRenderer implements RendererInterface
 {
+    use EscapesLabel;
     use ValidatesColor;
 
     public function __construct(
@@ -42,36 +43,40 @@ class SvgRenderer implements RendererInterface
         $fgColor = $options->getEffectiveForegroundColor();
         $bgColor = $options->getEffectiveBackgroundColor();
 
-        $svg = $this->generateSvgHeader($totalSize);
-        $svg .= $this->generateBackground($totalSize, $bgColor);
+        // A label gets two module rows of its own below the quiet zone.
+        $hasLabel = $options->label !== null && $options->label !== '';
+        $height = $totalSize + ($hasLabel ? 2 * $this->moduleSize : 0);
+
+        $svg = $this->generateSvgHeader($totalSize, $height);
+        $svg .= $this->generateBackground($totalSize, $height, $bgColor);
         $svg .= $this->generateModules($matrix, $margin, $fgColor, $options->moduleStyle);
 
-        if ($options->label !== null && $options->label !== '') {
-            $svg .= $this->generateLabel($options->label, $totalSize, $size, $margin);
+        if ($hasLabel) {
+            $svg .= $this->generateLabel($options->label, $totalSize, $fgColor);
         }
 
         return $svg . '</svg>';
     }
 
-    private function generateSvgHeader(int $size): string
+    private function generateSvgHeader(int $width, int $height): string
     {
         return sprintf(
             '<?xml version="1.0" encoding="UTF-8"?>' . "\n" .
             '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" ' .
             'viewBox="0 0 %d %d" width="%d" height="%d">' . "\n",
-            $size,
-            $size,
-            $size,
-            $size
+            $width,
+            $height,
+            $width,
+            $height
         );
     }
 
-    private function generateBackground(int $size, string $color): string
+    private function generateBackground(int $width, int $height, string $color): string
     {
         return sprintf(
             '  <rect width="%d" height="%d" fill="%s"/>' . "\n",
-            $size,
-            $size,
+            $width,
+            $height,
             $this->validColor($color)
         );
     }
@@ -184,18 +189,20 @@ class SvgRenderer implements RendererInterface
         return $out;
     }
 
-    private function generateLabel(string $label, int $totalSize, int $matrixSize, int $margin): string
+    private function generateLabel(string $label, int $totalSize, string $color): string
     {
-        $labelY = ($matrixSize + 2 * $margin + 2) * $this->moduleSize;
+        // Baseline 1.5 modules below the quiet zone: room for the ascent above and the descent below.
+        $labelY = $totalSize + 1.5 * $this->moduleSize;
         $fontSize = $this->moduleSize * 1.5;
 
         return sprintf(
-            '  <text x="%d" y="%d" text-anchor="middle" font-family="Arial, sans-serif" ' .
-            'font-size="%.1f" fill="#000000">%s</text>' . "\n",
+            '  <text x="%d" y="%s" text-anchor="middle" font-family="Arial, sans-serif" ' .
+            'font-size="%.1f" fill="%s">%s</text>' . "\n",
             $totalSize / 2,
             $labelY,
             $fontSize,
-            htmlspecialchars($label, ENT_XML1 | ENT_QUOTES, 'UTF-8')
+            $this->validColor($color),
+            $this->escapeLabel($label, ENT_XML1 | ENT_QUOTES)
         );
     }
 }

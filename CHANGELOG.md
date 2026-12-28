@@ -62,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
   `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
   error. A colour with a trailing newline is now refused too (#274).
+- `SvgRenderer` draws the label in the foreground colour, or in the background colour with
+  `invert`. Before, it was always `#000000` (#53, #87).
 
 ### Deprecated
 
@@ -82,6 +84,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
+- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
+  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
+  cannot load. It says so and installs the FFI library instead (#294).
+- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
+  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
+  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
+  names an old release (#280).
+- `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
+  With a label, the SVG is now two modules taller. The output without a label does not change (#86).
 
 ### Security
 
@@ -97,6 +109,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
   would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
   now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
+  does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
+  Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
 
 ## [0.6.0] - 2026-12-28
 
