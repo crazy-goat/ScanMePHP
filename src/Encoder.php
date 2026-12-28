@@ -128,7 +128,9 @@ class Encoder implements EncoderInterface
 
         $this->matrixBuilder->applyMaskAndFormatInfo($matrix, $errorCorrectionLevel, $maskPattern);
 
-        return $matrix;
+        // A fresh matrix drops the reserved bitmap (one array element per
+        // module) that the pipeline cached on the working one.
+        return Matrix::fromModuleString($version, $matrix->toModuleString());
     }
 
     public function getMinimumVersion(
