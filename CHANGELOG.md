@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
+  directory that is not writable, a pinned checksum passed to `download()` and
+  `downloadForCurrentPlatform()` (#123).
+
+### Fixed
+
+- When `BinaryDownloader` cannot create a file in the target directory, the exception message
+  now names that directory (#123).
+
 ### Changed
 
 - README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of

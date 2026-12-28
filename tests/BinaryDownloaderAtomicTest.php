@@ -195,6 +195,49 @@ class BinaryDownloaderAtomicTest extends TestCase
         $this->assertSame([self::NAME], $this->files());
     }
 
+    public function testConnectionTimeoutLeavesNoFile(): void
+    {
+        // Listens but never accepts: TCP connects, the TLS handshake gets no answer.
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $this->assertIsResource($socket);
+
+        try {
+            $this->fetch('https://' . stream_socket_get_name($socket, false) . '/ok', options: [
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_CONNECTTIMEOUT => 1,
+                // Only a safety net: the test fails on its message if this one fires.
+                CURLOPT_TIMEOUT => 5,
+            ]);
+            $this->fail('Expected DownloadException');
+        } catch (DownloadException $e) {
+            $this->assertMatchesRegularExpression('/(Connection|SSL connection) time(d out|out)/', $e->getMessage());
+        } finally {
+            fclose($socket);
+        }
+
+        $this->assertSame([], $this->files());
+    }
+
+    public function testUnwritableTargetDirectoryIsNamedInTheException(): void
+    {
+        chmod($this->dir, 0500);
+
+        try {
+            if (is_writable($this->dir)) {
+                $this->markTestSkipped('The directory stays writable (Windows or root)');
+            }
+
+            $downloader = new BinaryDownloader('crazy-goat/scanmephp', '0.4.4', $this->dir);
+
+            // Fails before any request is made.
+            $this->expectException(DownloadException::class);
+            $this->expectExceptionMessage('Failed to open target file in ' . $this->dir);
+            $downloader->download(self::NAME, hash('sha256', self::BODY));
+        } finally {
+            chmod($this->dir, 0700);
+        }
+    }
+
     /**
      * @param array<int, mixed> $options
      */
