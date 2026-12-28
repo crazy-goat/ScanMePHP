@@ -72,10 +72,9 @@ abstract class AbstractAsciiRenderer implements RendererInterface
         return implode("\n", $out);
     }
 
-    /** The explicit side margin, or null when RenderOptions::$margin applies. */
-    protected function getSideMargin(): ?int
+    protected function getSideMargin(): int
     {
-        return $this->sideMargin;
+        return $this->sideMargin ?? 0;
     }
 
     protected function createMarginLine(int $qrSize, int $sideMargin, string $fillChar = ' '): string
