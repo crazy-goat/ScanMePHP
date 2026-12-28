@@ -147,7 +147,7 @@ class QrReferenceTest extends TestCase
         $this->assertSame($size, $encoder->encode(str_repeat('a', $bytes), $level)->getSize());
 
         if ($version === 40) {
-            $this->expectException(\RuntimeException::class);
+            $this->expectException(DataTooLargeException::class);
         }
         $this->assertSame($size + 4, $encoder->encode(str_repeat('a', $bytes + 1), $level)->getSize());
     }
