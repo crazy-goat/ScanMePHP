@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
+
+### Changed
+
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file or a source directory differs (#260).
+
 ### Security
 
 - `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when

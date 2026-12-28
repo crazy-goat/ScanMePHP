@@ -10,5 +10,6 @@ only asks for a private contact. Put no details in any field.
 
 ## Native binaries
 
-The Composer plugin can download native code. See
+The Composer plugin can download native code. It does so only when your `composer.json` turns it on,
+and it checks each file against a SHA-256 from the installed package or from your pin. See
 [Security and Supply Chain](README.md#security-and-supply-chain) for what is checked and what is not.

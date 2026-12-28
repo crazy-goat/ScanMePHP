@@ -45,6 +45,21 @@ In `CHANGELOG.md`:
   `bin/build-ext-mirror.sh --push` refuses a tag that does not match it.
   `composer.json` carries no version: Packagist reads the git tag.
 
+Then build the binaries from the release branch, **after** the version bump, and commit their
+checksums on that branch:
+
+```bash
+gh workflow run release-build.yml --ref <release-branch>
+gh run list --workflow release-build.yml --limit 1   # the run id
+gh run watch <run-id>
+bin/pin-checksums.sh <run-id> X.Y.Z                  # writes checksums.json
+git add checksums.json && git commit -m "chore: pin the checksums of vX.Y.Z"
+```
+
+`checksums.json` ships in the Composer package. Between releases it holds the last release.
+If `clib/`, `php-ext/` or `src/ffi` change after the run (also through a merge of `main`), build and
+pin again. GitHub keeps the artifacts of a run for a limited time (90 days by default), so tag soon.
+
 Open a PR titled `chore: release vX.Y.Z`, wait for `ci-ok`, squash merge.
 
 ## 4. Tag
@@ -63,7 +78,8 @@ Pushing the tag starts `.github/workflows/release-build.yml`. GitHub runs the wo
 file from the **tagged commit**, so the release PR with the `## [X.Y.Z]` section
 must be **merged before** you tag.
 
-The workflow builds the binaries and attaches them to the release:
+On a tag the workflow builds nothing. It publishes the binaries of the run that `checksums.json`
+names:
 
 | Asset | Platforms |
 |---|---|
@@ -73,25 +89,28 @@ The workflow builds the binaries and attaches them to the release:
 | `php-ext-macos-{x86_64,arm64}-php8.4.so` | PHP extension, macOS (2 files) |
 | `checksums.txt` | SHA-256 of every asset above, in `sha256sum` format |
 
-The `release` job runs only when every build job succeeded. It extracts the notes of the
-matching `CHANGELOG.md` section (cut at 120000 characters, below the GitHub limit of
-125000), computes the SHA-256 of every artifact and runs `gh release create --verify-tag`
-with the assets. It fails when the section is missing or empty. Tags with a `-` (for
-example `v0.6.0-rc.1`) become pre-releases. If the release already exists (also as a draft),
-the workflow uploads the assets to it and publishes it.
+`bin/verify-release.sh` downloads them and fails the release when:
 
-`checksums.txt` is the only published record of the digests: the installer trusts only checksums
-pinned in the project's own `composer.json`, so this file is where a user copies them from.
+- `checksums.json` is missing or its version is not the tag,
+- the run is not a successful manual run of `release-build.yml`,
+- a file is missing, is extra, or has another SHA-256,
+- `clib/`, `php-ext/` or `src/ffi` differ between the commit of the run and the tag.
 
-Running the workflow by hand (`workflow_dispatch`) from a branch builds every binary and
-publishes nothing. Do this before tagging when you touched the toolchain, `clib/` or `php-ext/`.
+The job then extracts the notes of the matching `CHANGELOG.md` section (cut at 120000 characters,
+below the GitHub limit of 125000), writes `checksums.txt` and runs `gh release create --verify-tag`
+with the assets. It fails when the section is missing or empty. Tags with a `-` (for example
+`v0.6.0-rc.1`) become pre-releases. If the release already exists (also as a draft), the workflow
+uploads the assets to it and publishes it.
+
+Running the workflow by hand (`workflow_dispatch`) builds every binary and publishes nothing. Do
+this also before the release when you touched the toolchain, `clib/` or `php-ext/`.
 
 ```bash
 gh run watch
 gh release view vX.Y.Z
 ```
 
-The release job needs every build job, so a failed build means no release is created.
+A failed check means no release is created.
 For a transient failure, use "Re-run failed jobs". Otherwise fix forward with the next
 patch release: Packagist already holds the tag and it cannot be moved.
 
@@ -121,6 +140,7 @@ Make sure the next milestone `vX.Y.(Z+1)` (or the next minor) exists.
 
 - [ ] Milestone has no open issues, CI is green
 - [ ] CHANGELOG section `[X.Y.Z] - date` written, `[Unreleased]` is empty
+- [ ] `checksums.json` written by `bin/pin-checksums.sh` for `X.Y.Z`
 - [ ] Release PR merged
 - [ ] `PHP_SCANME_QR_VERSION` bumped
 - [ ] Annotated tag `vX.Y.Z` pushed
