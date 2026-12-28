@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 - CI retries the download of the build tools and stops that step after 5 minutes (#179).
 
+### Changed
+
+- The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
+  `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
+  below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
+  An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
+
 ### Deprecated
 
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still

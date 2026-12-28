@@ -361,13 +361,16 @@ ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be
 
 | Renderer | Output | Constructor Options |
 |---|---|---|
-| `FullBlocksRenderer` | ASCII `█` blocks | `sideMargin` (int, default: 0) |
-| `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int, default: 0) |
-| `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int, default: 0) |
+| `FullBlocksRenderer` | ASCII `█` blocks | `sideMargin` (int or null, default: null) |
+| `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int or null, default: null) |
+| `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int or null, default: null) |
 | `SvgRenderer` | SVG XML | `moduleSize` (int, default: 10) |
 | `PngRenderer` | PNG image (1-bit) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
+
+The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
+left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
 
 ### ASCII — FullBlocksRenderer (default)
 
@@ -379,7 +382,7 @@ use CrazyGoat\ScanMePHP\QRCodeConfig;
 use CrazyGoat\ScanMePHP\Renderer\FullBlocksRenderer;
 
 $config = new QRCodeConfig(
-    engine: new FullBlocksRenderer(sideMargin: 4),
+    engine: new FullBlocksRenderer(),
     label: 'ScanMePHP',
 );
 $qr = new QRCode('https://example.com', $config);
@@ -396,7 +399,7 @@ Compact output — two rows per character using `▀▄█` half-block character
 use CrazyGoat\ScanMePHP\Renderer\HalfBlocksRenderer;
 
 $config = new QRCodeConfig(
-    engine: new HalfBlocksRenderer(sideMargin: 4),
+    engine: new HalfBlocksRenderer(),
 );
 ```
 
@@ -410,7 +413,7 @@ Uses `●` dots. Works in terminals without full Unicode block support.
 use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
 
 $config = new QRCodeConfig(
-    engine: new SimpleRenderer(sideMargin: 4),
+    engine: new SimpleRenderer(),
 );
 ```
 
@@ -523,7 +526,7 @@ ASCII renderers swap their glyphs, so the symbol is drawn light on dark.
 
 ```php
 $config = new QRCodeConfig(
-    engine: new FullBlocksRenderer(sideMargin: 4),
+    engine: new FullBlocksRenderer(),
     invert: true,
     label: 'Dark Mode',
 );
