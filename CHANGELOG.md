@@ -273,6 +273,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The ASCII and HTML renderers throw `InvalidConfigurationException` before they allocate memory
   when the output would be larger than 500 modules per side, quiet zone included. The SVG and HTML
   renderers throw it when the image would be wider than 100000 pixels (#345).
+- The ASCII renderers also remove the Unicode bidi controls (U+202A-U+202E, U+2066-U+2069) from
+  the label, so a label cannot reorder the text in the terminal (#356).
 
 ## [0.6.0] - 2026-12-28
 
