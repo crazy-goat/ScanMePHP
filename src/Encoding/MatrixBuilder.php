@@ -28,7 +28,8 @@ class MatrixBuilder
         array $dataCodewords,
         array $eccCodewords,
     ): Matrix {
-        $matrix = new Matrix($version);
+        $size = 17 + $version * 4;
+        $matrix = Matrix::fromModuleString($version, str_repeat('0', $size * $size));
 
         $this->addFinderPatterns($matrix);
         $this->addSeparators($matrix);
@@ -52,7 +53,7 @@ class MatrixBuilder
     ): void {
         $size = $matrix->getSize();
         $reserved = $matrix->getReservedBitmap();
-        $rawData = $matrix->getRawData();
+        $modules = $matrix->toModuleString();
 
         for ($i = 0, $total = $size * $size; $i < $total; $i++) {
             if (!$reserved[$i]) {
@@ -70,12 +71,12 @@ class MatrixBuilder
                     default => false,
                 };
                 if ($condition) {
-                    $rawData[$i] = !$rawData[$i];
+                    $modules[$i] = $modules[$i] === '1' ? '0' : '1';
                 }
             }
         }
 
-        $matrix->setRawData($rawData);
+        $matrix->setModuleString($modules);
         $this->addFormatInfo($matrix, $errorCorrectionLevel, $maskPattern);
     }
 

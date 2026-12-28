@@ -37,7 +37,7 @@ Without the JIT (`opcache.jit=off`) the pure-PHP numbers are ~4× higher
 - **NativeEncoderExt and FfiEncoder are now equally fast at encoding** — 6–8× faster than pure PHP, a v10 code in ~8–9 µs, within ~2 µs of the bare C++ library
 - **Encoder and FastEncoder are now the same speed** for Byte-mode v1–v27: `Encoder` delegates to the bitset fast path and only runs its scalar pipeline for v28–v40
 - The PHP boundary is what separates the two native tiers. Building a size² zval array costs ~3 µs at v10 and ~35 µs at v40, and `unpack()` + `array_values()` in FFI cost ~16 µs at v10. Both native encoders now hand the C library's bytes to `Matrix::fromModuleString()` as a `'0'/'1'` string (FFI: one `strtr()`, ext: one C loop), so FFI encode dropped 3× (v10 24 → 8 µs, v27 113 → 39 µs) and ext another 2 µs (v10 9 → 7 µs)
-- The `'0'/'1'` module string is also what the renderers consume (`Matrix::toModuleString()`, see below), so a string-backed matrix is the cheapest to render as well; pure-PHP matrices build the string once (`implode()` of the `unpack()` ints, ~12 µs at v10) and cache it until the next write
+- The `'0'/'1'` module string is also what the renderers consume (`Matrix::toModuleString()`, see below), so a string-backed matrix is the cheapest to render as well; matrices from the pure-PHP encoders are string-backed too, so `toModuleString()` returns the stored string
 - All four encoders produce byte-for-byte identical output, verified against nayuki's reference implementation (every row of `tests/fixtures/qr_reference.csv` × 4 encoders), a 1920-matrix mask-penalty equivalence test in `clib/tests`, and random cross-checks PHP ↔ C++ for v1–v40
 
 ## Renderers
@@ -86,8 +86,9 @@ data placement ~15 %, Reed–Solomon ~10 %, module expansion ~10 %.
   a per-coefficient loop.
 - **Data placement** walks the codeword stream a byte at a time (zero bytes
   skipped) and, for v1–v11, only touches the `lo` words.
-- **Module expansion** goes int rows → "\0"/"\1" string via a 256-entry
-  table → `unpack('C*')`; `Matrix` normalises to `bool[]` lazily.
+- **Module expansion** goes int rows → `'0'/'1'` string via a 256-entry
+  lookup table; `Matrix::fromModuleString()` keeps that string as the module
+  storage.
 - The 128-bit (v12–v27) path costs ~2× per line because every shift crosses
   the int pair. An alternative with overlapping 64-bit windows was measured
   and rejected: slower for every version (loop overhead and a third window
