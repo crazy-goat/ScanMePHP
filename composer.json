@@ -24,6 +24,9 @@
         "phpunit/phpunit": "^13.5",
         "rector/rector": "^2"
     },
+    "suggest": {
+        "ext-gd": "Needed by GdRenderer (PNG, JPEG, WebP, GIF, AVIF output)"
+    },
     "autoload": {
         "psr-4": {
             "CrazyGoat\\ScanMePHP\\": "src/"
