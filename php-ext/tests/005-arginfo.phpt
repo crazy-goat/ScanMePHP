@@ -1,7 +1,7 @@
 --TEST--
 encodeMatrix() declares a return type that names the Matrix class
---SKIPIF--
-<?php if (!extension_loaded('scanmeqr')) die('skip extension not loaded'); ?>
+--EXTENSIONS--
+scanmeqr
 --FILE--
 <?php
 $method = new ReflectionMethod('CrazyGoat\\ScanMePHP\\NativeEncoderCore', 'encodeMatrix');
