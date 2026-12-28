@@ -549,7 +549,7 @@ $config = new QRCodeConfig(
     errorCorrectionLevel: ErrorCorrectionLevel::Medium,  // Low, Medium, Quartile, High
     label: 'My QR Code',                                // optional label below QR
     version: 0,                                          // QR version 1-40, 0 = auto
-    margin: 4,                                           // quiet zone in modules
+    margin: 4,                                           // quiet zone in modules, 0 or greater
     foregroundColor: '#000000',
     backgroundColor: '#FFFFFF',
     moduleStyle: ModuleStyle::Square,                    // Square, Rounded, Dot (SVG only)

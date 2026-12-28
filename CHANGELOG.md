@@ -49,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
+- `RenderOptions` and `QRCodeConfig` throw `InvalidConfigurationException` for a negative
+  `margin`. It gave a clipped image without an error (#90).
 - `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
   With a label, the SVG is now two modules taller. The output without a label does not change (#86).
 
