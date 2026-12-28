@@ -13,12 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
-- The tests no longer call `imagedestroy()`, which PHP 8.5 deprecates (#249).
-- PHPUnit runs in strict mode: a deprecation, warning, notice, risky test or test output fails the
-  run. A skipped test does not (#131).
 - The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
   `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
   below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
@@ -27,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
   peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
 - CI retries the download of the build tools and stops that step after 5 minutes (#179).
+- The tests no longer call `imagedestroy()`, which PHP 8.5 deprecates (#249).
+- PHPUnit runs in strict mode: a deprecation, warning, notice, risky test or test output fails the
+  run. A skipped test does not (#131).
 
 ### Deprecated
 
