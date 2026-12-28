@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - This changelog lists the `invert` fix for SVG and the ASCII bottom margin fix under 0.5.0,
   the first release that contains them (#149).
 - The 0.4.8 and 0.4.9 sections of this changelog are in descending version order (#150).
+- This changelog has sections and comparison links for 0.4.0 to 0.4.4. The `$moduleSize`
+  parameter of `SvgRenderer` is listed under 0.4.0, not 0.4.6 (#151).
 
 ## [0.5.3] - 2026-12-28
 
@@ -501,7 +503,6 @@ callers observe:
 - `Builder` class for fallback to building from source when download fails
 - `Composer\InstallScript` with post-install and post-update hooks for automatic binary management
 - `DownloadException` for download-related error handling
-- `SvgRenderer` now accepts optional `$moduleSize` constructor parameter (default: 10)
 
 ### Changed
 
@@ -519,6 +520,81 @@ callers observe:
 - `PlatformDetector` — automatic OS and architecture detection (Linux/macOS, x86_64/ARM64, glibc/musl)
 - `InstallScript` — Composer script handler with fallback support for manual download instructions
 - `Builder` — CLI tool to manually trigger binary download
+
+## [0.4.4] - 2026-03-17
+
+### Fixed
+
+- The CMake build of `clib/` defines `SCANME_QR_EXPORTS` itself, so the Windows DLL exports are
+  declared for every build, not only through a release workflow option
+
+## [0.4.3] - 2026-03-17
+
+No GitHub release was published for this tag.
+
+### Changed
+
+- The Windows release job passes `SCANME_QR_EXPORTS` to CMake
+
+## [0.4.2] - 2026-03-17
+
+No GitHub release was published for this tag.
+
+### Fixed
+
+- `clib/` uses an MSVC implementation of count-trailing-zeros, so it can compile with MSVC
+
+## [0.4.1] - 2026-03-17
+
+No GitHub release was published for this tag.
+
+### Fixed
+
+- `clib/` passes MSVC-compatible compiler flags on Windows
+
+## [0.4.0] - 2026-03-17
+
+No GitHub release was published for this tag.
+
+
+### Added
+
+- `SvgRenderer` now accepts optional `$moduleSize` constructor parameter (default: 10)
+- `InvalidConfigurationException` for configuration validation errors
+- Native C++ QR encoder library (`clib/`) with SIMD acceleration (SSE2, SSE4.2, AVX2, AVX-512, NEON, scalar fallback)
+- `EncoderInterface` extracted from `Encoder` for dependency injection
+- `FfiEncoder` — PHP FFI bridge to the native C++ library, producing byte-for-byte identical output to `Encoder`
+- `FastEncoder` — 64-bit PHP encoder with int-pair packed matrix, ~2× faster than portable Encoder
+- `QRCode::createDefaultEncoder()` — auto-selects `FfiEncoder` when available, falls back to `FastEncoder`, then `Encoder`
+- `QRCode` constructor now accepts optional `EncoderInterface $encoder` parameter
+- `ReedSolomon::encodeWithInterleaving()` — multi-block RS interleaving for correct ECC across all QR versions
+- Reference test suite — 1772 test cases × 2 encoders (FastEncoder + FfiEncoder) verified against nayuki's QR Code generator
+- CI workflow to automatically build and release FFI library binaries for Linux (glibc/musl) and macOS (x86_64/ARM64) on version tag push (#22)
+- Windows x86_64 job in the release workflow for the FFI library
+- `paratest` as a development dependency for parallel test runs
+
+### Changed
+
+- The root namespace is `CrazyGoat\ScanMePHP` (was `ScanMePHP`) (#19)
+- `Encoder` and `FastEncoder` require 64-bit PHP and throw `RuntimeException` otherwise
+- **Performance optimizations across all renderers (20-40% improvement):**
+  - `SvgRenderer`: Direct string concatenation instead of array+implode
+  - `HtmlDivRenderer` & `HtmlTableRenderer`: Eliminated sprintf() in tight loops
+  - `FullBlocksRenderer`, `HalfBlocksRenderer`, `SimpleRenderer`: Direct output instead of array buffering
+  - `PngRenderer` + `PngEncoder`: Streaming scanline generation (major memory reduction)
+- Removed `docs/` directory from repository tracking and added to `.gitignore`
+- **Encoder performance improved 7–8× (5–58 ms → 0.7–7.7 ms)** by adopting nayuki's penalty algorithm
+
+### Fixed
+
+- Multi-block Reed-Solomon interleaving — all encoders were treating data as a single block instead of splitting into per-block slices per EC_BLOCKS table
+- Penalty Rule 3 (finder pattern detection) — replaced naive pattern matching with nayuki's run-history algorithm
+- Penalty Rule 4 (dark/light balance) — replaced floating-point formula with nayuki's integer formula
+- Reserved module masking — MaskSelector now only masks data modules, not finder patterns, timing, etc.
+- FastEncoder namespace corrected from `ScanMePHP` to `CrazyGoat\ScanMePHP`
+- 13 incorrect entries in C++ EC_TABLE corrected
+- C++ `place_version_info()` coordinate transposition fixed
+- C++ mask tile y-period fixed (`y % 12` instead of `y % 6`)
 
 ## [0.3.0] - 2026-03-16
 
@@ -586,6 +662,11 @@ callers observe:
 [0.4.7]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.4...v0.4.5
+[0.4.4]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/crazy-goat/ScanMePHP/releases/tag/v0.1.0
