@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The text and markup renderers against committed files (#135), for a matrix symbol and a
- * linear one with text. SCANME_UPDATE_GOLDEN=1 writes the files again.
+ * linear one with text. UPDATE_GOLDEN=1 writes the files again.
  */
 final class GoldenTest extends TestCase
 {
@@ -39,7 +39,7 @@ final class GoldenTest extends TestCase
         $output = Scanme::create()->render($data, $symbology, $format, $options);
         $file = __DIR__ . '/fixtures/golden/' . $symbology . '-' . $format->value . '.txt';
 
-        if (getenv('SCANME_UPDATE_GOLDEN') === '1') {
+        if (getenv('UPDATE_GOLDEN') === '1') {
             file_put_contents($file, $output);
         }
 

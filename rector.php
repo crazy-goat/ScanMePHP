@@ -40,12 +40,11 @@ return RectorConfig::configure()
         // FfiEncoder::localBuildPath() returns this path to callers; the rewrite would change
         // the returned string (it would keep a "/src/.." segment), so it is not neutral.
         DirnameDirConcatStringToDirectStringPathRector::class,
-        // Would add \Stringable to the public API of QRCode.
+        // Would add \Stringable to a public API.
         StringableForToStringRector::class,
         // These tests hold a data set label and code for another process. ::class does not
         // make them safer and makes them hard to read.
         StringClassNameToClassConstantRector::class => [
-            __DIR__ . '/tests/QRCodeTest.php',
             __DIR__ . '/tests/GdRendererTest.php',
             __DIR__ . '/tests/ImagickRendererTest.php',
         ],
