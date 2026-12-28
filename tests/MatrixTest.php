@@ -217,12 +217,15 @@ final class MatrixTest extends TestCase
                 $data[$y * 21 + $x] = $x === 3 && $y === 0;
             }
         }
-        $matrix = new Matrix(1);
-        $matrix->setRawData($data);
+        $set = new Matrix(1);
+        $set->setRawData($data);
 
-        self::assertTrue($matrix->get(3, 0));
-        self::assertTrue($matrix->getRawData()[3]);
-        self::assertFalse($matrix->getRawData()[3 * 21]);
+        foreach ([$set, new Matrix(1, $data)] as $matrix) {
+            self::assertTrue($matrix->get(3, 0));
+            self::assertTrue($matrix->getRawData()[3]);
+            self::assertFalse($matrix->getRawData()[3 * 21]);
+            self::assertSame(3, strpos($matrix->toModuleString(), '1'));
+        }
     }
 
     public function testCloneOfASubclassIsAPlainMatrix(): void

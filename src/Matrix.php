@@ -35,7 +35,7 @@ class Matrix
     private ?string $moduleString = null;
 
     /**
-     * @param list<bool|int>|null $data Prefilled flat module data (size*size
+     * @param array<int, bool|int>|null $data Prefilled flat module data (size*size
      *        entries, [y * size + x]); null allocates an all-light matrix.
      * @param bool $normalized Pass false when $data holds 0/1 ints instead of
      *        bools; the public raw getters then convert lazily on first use.
@@ -53,6 +53,10 @@ class Matrix
                 $this->size * $this->size,
                 \count($data)
             ));
+        }
+
+        if ($data !== null && !array_is_list($data)) {
+            ksort($data); // toModuleString() reads in insertion order
         }
 
         $this->data = $data ?? array_fill(0, $this->size * $this->size, false);
@@ -205,7 +209,6 @@ class Matrix
     public function getRawData(): array
     {
         $this->normalize();
-        // Not array_values(): a caller can set the correct keys in another insertion order.
         /** @var list<bool> $data */
         $data = $this->data;
 
@@ -220,6 +223,9 @@ class Matrix
      */
     public function setRawData(array $data): void
     {
+        if (!array_is_list($data)) {
+            ksort($data); // toModuleString() reads in insertion order
+        }
         $this->data = $data;
         $this->normalized = true;
         $this->moduleString = null;
