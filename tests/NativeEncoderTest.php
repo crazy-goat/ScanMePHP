@@ -7,6 +7,8 @@ namespace CrazyGoat\ScanMePHP\Tests;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\FastEncoder;
 use CrazyGoat\ScanMePHP\NativeEncoder;
+use CrazyGoat\ScanMePHP\NativeEncoderCore;
+use CrazyGoat\ScanMePHP\QRCode;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +31,15 @@ class NativeEncoderTest extends TestCase
         }
 
         self::markTestSkipped('The scanmeqr extension is not loaded');
+    }
+
+    /** A wrong extension name would select the FFI fallback, with the same output (#39). */
+    public function testTheExtensionIsSelected(): void
+    {
+        $this->assertInstanceOf(NativeEncoderCore::class, new NativeEncoder());
+
+        $method = new \ReflectionMethod(QRCode::class, 'createDefaultEncoder');
+        $this->assertInstanceOf(NativeEncoder::class, $method->invoke(new QRCode('https://example.com')));
     }
 
     /**
