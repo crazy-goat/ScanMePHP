@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
   `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
+- The extension allocates the `data` array of `encodeRaw()` once, so the method is about 1.5 to
+  2 times as fast. The result does not change (#106).
 ### Fixed
 
 - `Matrix::getPackedRows()`, `getPackedCols()` and `applyXorMask()` throw `LengthException` for
