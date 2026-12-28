@@ -177,6 +177,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DataEncoder` rejects the Kanji byte pairs that `DataAnalyzer::isKanji()` rejects. It encoded a
   pair with an invalid trail byte (#116).
 - `DataAnalyzer::isAlphanumeric()` and `isKanji()` return `false` for an empty string (#91).
+- `docker/README.md` explains how to use the test image (#172).
+- Removed the undated `OPTIMIZATION_RESULTS.md`, which had outdated claims (#166).
+- The copyright year in `LICENSE` is 2024-2026 (#165).
+- `composer.json` has a fuller description, more keywords and `support` links (#164).
+- README explains the names `scanmeqr`, `scanme_qr`, `libscanme_qr` and `scanmephp` (#173).
+- The releases link in README uses the repository name `ScanMePHP` (#167).
+- README says what `QRCode::validate()` reports (#176).
+- README documents `Matrix::fastGet()` and `fastSet()` (#171).
+- The custom renderer example in README initialises `$output` (#163).
+- README no longer claims 90–360× or 100× speed-ups that the benchmark table does not show, and the
+  benchmark results have a date (#162).
+- The headers of the extension sources say PHP 8.4+, not 8.1+ (#160).
+- `AGENTS.md` lists the real runtime and dev dependencies (#170).
+- `AGENTS.md` no longer says that the code has no constants (#169).
+- `AGENTS.md` names the real namespace, `CrazyGoat\ScanMePHP\` (#153).
+- README and `BENCHMARK.md` use the real class name `NativeEncoder`, state one speed range and
+  no longer claim that 32-bit PHP works (#153).
 
 ### Security
 
@@ -240,23 +257,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `docker/README.md` explains how to use the test image (#172).
-- Removed the undated `OPTIMIZATION_RESULTS.md`, which had outdated claims (#166).
-- The copyright year in `LICENSE` is 2024-2026 (#165).
-- `composer.json` has a fuller description, more keywords and `support` links (#164).
-- README explains the names `scanmeqr`, `scanme_qr`, `libscanme_qr` and `scanmephp` (#173).
-- The releases link in README uses the repository name `ScanMePHP` (#167).
-- README says what `QRCode::validate()` reports (#176).
-- README documents `Matrix::fastGet()` and `fastSet()` (#171).
-- The custom renderer example in README initialises `$output` (#163).
-- README no longer claims 90–360× or 100× speed-ups that the benchmark table does not show, and the
-  benchmark results have a date (#162).
-- The headers of the extension sources say PHP 8.4+, not 8.1+ (#160).
-- `AGENTS.md` lists the real runtime and dev dependencies (#170).
-- `AGENTS.md` no longer says that the code has no constants (#169).
-- `AGENTS.md` names the real namespace, `CrazyGoat\ScanMePHP\` (#153).
-- README and `BENCHMARK.md` use the real class name `NativeEncoder`, state one speed range and
-  no longer claim that 32-bit PHP works (#153).
 - `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
   no longer reports this as a failed download (#183).
 - `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
