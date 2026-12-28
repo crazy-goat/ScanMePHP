@@ -60,21 +60,48 @@ class PngRenderer implements RendererInterface
         $pixels = ['0' => $light, '1' => $dark];
         $side = str_repeat($light, $margin);
         $padding = str_repeat('1', $bytesPerRow * 8 - $totalPixels); // spare bits stay white
-        $repeat = str_repeat("\x02" . str_repeat("\0", $bytesPerRow), $mod - 1);
 
-        $quietRows = $margin > 0
-            ? "\x00" . PngEncoder::packBits(str_repeat($light, $totalModules) . $padding, $bytesPerRow)
-                . str_repeat("\x02" . str_repeat("\0", $bytesPerRow), $margin * $mod - 1)
-            : '';
+        $scanlines = $this->scanlines($matrix, $margin, $pixels, $side, $light, $padding, $bytesPerRow);
+
+        return $this->encoder->encodeChunks($scanlines, $totalPixels, $totalPixels, $this->compressionLevel);
+    }
+
+    /**
+     * The filtered scanlines, one module row at a time.
+     *
+     * @param array<int, string> $pixels Module byte ('0'/'1') to pixel text
+     * @return iterable<string>
+     */
+    private function scanlines(
+        Matrix $matrix,
+        int $margin,
+        array $pixels,
+        string $side,
+        string $light,
+        string $padding,
+        int $bytesPerRow,
+    ): iterable {
+        $size = $matrix->getSize();
+        $up = "\x02" . str_repeat("\0", $bytesPerRow);
+        $repeat = str_repeat($up, $this->moduleSize - 1);
+
+        // The quiet zone is one light row followed by nothing but repeats of it.
+        $quietFirst = "\x00" . PngEncoder::packBits(str_repeat($light, $size + 2 * $margin) . $padding, $bytesPerRow)
+            . $repeat;
+        $quietNext = $up . $repeat;
+
+        for ($i = 0; $i < $margin; $i++) {
+            yield $i === 0 ? $quietFirst : $quietNext;
+        }
 
         $modules = $matrix->toModuleString();
-        $raw = $quietRows;
         for ($y = 0, $offset = 0; $y < $size; $y++, $offset += $size) {
             $bits = $side . strtr(substr($modules, $offset, $size), $pixels) . $side . $padding;
-            $raw .= "\x00" . PngEncoder::packBits($bits, $bytesPerRow) . $repeat;
+            yield "\x00" . PngEncoder::packBits($bits, $bytesPerRow) . $repeat;
         }
-        $raw .= $quietRows;
 
-        return $this->encoder->encodeScanlines($raw, $totalPixels, $totalPixels, $this->compressionLevel);
+        for ($i = 0; $i < $margin; $i++) {
+            yield $i === 0 ? $quietFirst : $quietNext;
+        }
     }
 }

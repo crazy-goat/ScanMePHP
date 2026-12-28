@@ -18,6 +18,9 @@ final class PngEncoder
 {
     private const PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
 
+    /** zlib's own default, spelled out so the output does not depend on the library build. */
+    private const DEFAULT_COMPRESSION_LEVEL = 6;
+
     /**
      * Encode a boolean pixel grid into a PNG binary string.
      *
@@ -28,10 +31,7 @@ final class PngEncoder
      */
     public function encode(array $bitmap, int $width, int $height): string
     {
-        return self::PNG_SIGNATURE
-            . $this->buildIhdrChunk($width, $height)
-            . $this->buildIdatChunk($bitmap, $width, $height)
-            . $this->buildIendChunk();
+        return $this->encodeStreaming(static fn (int $y): array => $bitmap[$y], $width, $height);
     }
 
     /**
@@ -53,8 +53,9 @@ final class PngEncoder
     }
 
     /**
-     * Encode using streaming approach - callback provides scanlines one at a time.
-     * This reduces memory usage significantly for large images.
+     * Encode with a callback that provides one pixel row at a time. Each row is
+     * packed and compressed immediately, so only the current row and the
+     * compressed output are held in memory.
      *
      * @param callable(int $y): bool[] $scanlineCallback Function that returns scanline array for given Y
      * @param int $width Image width in pixels
@@ -63,10 +64,13 @@ final class PngEncoder
      */
     public function encodeStreaming(callable $scanlineCallback, int $width, int $height): string
     {
-        return self::PNG_SIGNATURE
-            . $this->buildIhdrChunk($width, $height)
-            . $this->buildIdatChunkStreaming($scanlineCallback, $width, $height)
-            . $this->buildIendChunk();
+        $scanlines = (function () use ($scanlineCallback, $width, $height): iterable {
+            for ($y = 0; $y < $height; $y++) {
+                yield $this->packScanline($scanlineCallback($y), $width);
+            }
+        })();
+
+        return $this->encodeChunks($scanlines, $width, $height);
     }
 
     /**
@@ -77,23 +81,52 @@ final class PngEncoder
      * @param string $rawScanlines height × (1 + ceil(width/8)) bytes
      * @param int $compressionLevel zlib level 0–9 (-1 = zlib default)
      */
-    public function encodeScanlines(string $rawScanlines, int $width, int $height, int $compressionLevel = -1): string
-    {
+    public function encodeScanlines(
+        string $rawScanlines,
+        int $width,
+        int $height,
+        int $compressionLevel = self::DEFAULT_COMPRESSION_LEVEL,
+    ): string {
+        return $this->encodeChunks([$rawScanlines], $width, $height, $compressionLevel);
+    }
+
+    /**
+     * Same input as encodeScanlines(), but split into pieces of any length, which
+     * are compressed one by one. A generator keeps the raw image out of memory.
+     *
+     * @param iterable<string> $chunks Together height × (1 + ceil(width/8)) bytes
+     * @param int $compressionLevel zlib level 0–9 (-1 = zlib default)
+     */
+    public function encodeChunks(
+        iterable $chunks,
+        int $width,
+        int $height,
+        int $compressionLevel = self::DEFAULT_COMPRESSION_LEVEL,
+    ): string {
+        $context = deflate_init(ZLIB_ENCODING_DEFLATE, ['level' => $compressionLevel]);
+        if ($context === false) {
+            throw new \RuntimeException('deflate_init() failed while encoding PNG data');
+        }
+
+        $compressed = '';
+        $length = 0;
+        foreach ($chunks as $chunk) {
+            $length += \strlen($chunk);
+            $compressed .= $this->deflate($context, $chunk, ZLIB_NO_FLUSH);
+        }
+
         $expected = $height * (1 + intdiv($width + 7, 8));
-        if (\strlen($rawScanlines) !== $expected) {
+        if ($length !== $expected) {
             throw new \InvalidArgumentException(sprintf(
                 'Expected %d bytes of scanline data for a %d×%d 1-bit image, got %d',
                 $expected,
                 $width,
                 $height,
-                \strlen($rawScanlines)
+                $length
             ));
         }
 
-        $compressed = gzcompress($rawScanlines, $compressionLevel);
-        if ($compressed === false) {
-            throw new \RuntimeException('gzcompress() failed while encoding PNG data');
-        }
+        $compressed .= $this->deflate($context, '', ZLIB_FINISH);
 
         return self::PNG_SIGNATURE
             . $this->buildIhdrChunk($width, $height)
@@ -101,75 +134,38 @@ final class PngEncoder
             . $this->buildIendChunk();
     }
 
-    /**
-     * Build IDAT chunk using streaming scanlines.
-     */
-    private function buildIdatChunkStreaming(callable $scanlineCallback, int $width, int $height): string
+    private function deflate(\DeflateContext $context, string $data, int $flushMode): string
     {
-        $bytesPerScanline = (int) ceil($width / 8);
-        $rawData = [];
-
-        for ($y = 0; $y < $height; $y++) {
-            $row = $scanlineCallback($y);
-            $scanline = "\x00"; // filter type: None
-
-            for ($byteIndex = 0; $byteIndex < $bytesPerScanline; $byteIndex++) {
-                $byte = 0;
-                for ($bit = 0; $bit < 8; $bit++) {
-                    $x = $byteIndex * 8 + $bit;
-                    if ($x < $width) {
-                        // true = dark = black = bit value 0
-                        // false = light = white = bit value 1
-                        if (!$row[$x]) {
-                            $byte |= (0x80 >> $bit);
-                        }
-                    } else {
-                        // Padding bits: set to 1 (white) for clean background
-                        $byte |= (0x80 >> $bit);
-                    }
-                }
-                $scanline .= chr($byte);
-            }
-            $rawData[] = $scanline;
+        $out = deflate_add($context, $data, $flushMode);
+        if ($out === false) {
+            throw new \RuntimeException('deflate_add() failed while encoding PNG data');
         }
 
-        $compressed = gzcompress(implode('', $rawData));
-
-        return $this->buildChunk('IDAT', $compressed);
+        return $out;
     }
 
     /**
-     * IDAT chunk: compressed pixel data (legacy method for encode()).
+     * Turn one boolean pixel row into a scanline with filter type None.
+     *
+     * @param bool[] $row true = dark (black)
      */
-    private function buildIdatChunk(array $bitmap, int $width, int $height): string
+    private function packScanline(array $row, int $width): string
     {
-        $bytesPerScanline = (int) ceil($width / 8);
-        $rawData = [];
+        $scanline = "\x00"; // filter type: None
 
-        for ($y = 0; $y < $height; $y++) {
-            $row = $bitmap[$y];
-            $scanline = "\x00"; // filter type: None
-
-            for ($byteIndex = 0; $byteIndex < $bytesPerScanline; $byteIndex++) {
-                $byte = 0;
-                for ($bit = 0; $bit < 8; $bit++) {
-                    $x = $byteIndex * 8 + $bit;
-                    if ($x < $width) {
-                        if (!$row[$x]) {
-                            $byte |= (0x80 >> $bit);
-                        }
-                    } else {
-                        $byte |= (0x80 >> $bit);
-                    }
+        for ($byteIndex = 0, $n = intdiv($width + 7, 8); $byteIndex < $n; $byteIndex++) {
+            $byte = 0;
+            for ($bit = 0; $bit < 8; $bit++) {
+                $x = $byteIndex * 8 + $bit;
+                // true = dark = black = bit value 0; padding bits stay white
+                if ($x >= $width || !$row[$x]) {
+                    $byte |= (0x80 >> $bit);
                 }
-                $scanline .= chr($byte);
             }
-            $rawData[] = $scanline;
+            $scanline .= chr($byte);
         }
 
-        $compressed = gzcompress(implode('', $rawData));
-
-        return $this->buildChunk('IDAT', $compressed);
+        return $scanline;
     }
 
     /**
