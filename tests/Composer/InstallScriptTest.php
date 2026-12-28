@@ -226,4 +226,25 @@ class InstallScriptTest extends TestCase
         $version = InstallScript::getPackageVersion($this->tempDir);
         $this->assertEquals('0.4.4', $version);
     }
+    /** A deleted working directory makes getcwd() return false. A new process keeps ours as it is. */
+    public function testProjectRootFallsBackWhenTheWorkingDirectoryIsGone(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Windows cannot remove the working directory');
+        }
+
+        $code = sprintf(
+            'require %s; chdir(%2$s); rmdir(%2$s);'
+            . ' echo (new ReflectionMethod(%3$s, "findProjectRoot"))->invoke(null);',
+            var_export(\dirname(__DIR__, 2) . '/vendor/autoload.php', true),
+            var_export($this->tempDir . '/gone', true),
+            var_export(InstallScript::class, true)
+        );
+        mkdir($this->tempDir . '/gone', 0777, true);
+        exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code) . ' 2>&1', $output, $status);
+
+        $this->assertSame(0, $status, implode("\n", $output));
+        $this->assertStringEndsWith('/../../..', implode("\n", $output));
+    }
+
 }

@@ -162,7 +162,7 @@ class InstallScript
         // Start from current directory and go up until we find composer.json
         $dir = getcwd();
 
-        while ($dir !== '/') {
+        while ($dir !== false && $dir !== '/') {
             if (file_exists($dir . '/composer.json')) {
                 return $dir;
             }

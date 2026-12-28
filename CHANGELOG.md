@@ -145,6 +145,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Composer\InstallScript` no longer throws `TypeError` when the working directory was removed
+  (#242).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).
