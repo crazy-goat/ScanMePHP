@@ -7,29 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- `SvgRenderer` draws the label in the foreground colour, or in the background colour with
-  `invert`. Before, it was always `#000000` (#53, #87).
-- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
-  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
-  error. A colour with a trailing newline is now refused too (#274).
-- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
-  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
-
-### Fixed
-
-- `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
-  With a label, the SVG is now two modules taller. The output without a label does not change (#86).
-
-### Security
-
-- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
-  does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
-  Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
-- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
-  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
-  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
@@ -50,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
   peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
 - CI retries the download of the build tools and stops that step after 5 minutes (#179).
+- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
+  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
+  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
+  error. A colour with a trailing newline is now refused too (#274).
+- `SvgRenderer` draws the label in the foreground colour, or in the background colour with
+  `invert`. Before, it was always `#000000` (#53, #87).
 
 ### Deprecated
 
@@ -78,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
   copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
   names an old release (#280).
+- `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
+  With a label, the SVG is now two modules taller. The output without a label does not change (#86).
 
 ### Security
 
@@ -90,6 +76,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
 - The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
   (#59).
+- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
+  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
+  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
+  does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
+  Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
 
 ## [0.6.0] - 2026-12-28
 
