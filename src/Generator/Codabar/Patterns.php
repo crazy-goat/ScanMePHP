@@ -118,9 +118,7 @@ final class Patterns
      */
     public static function pattern(string $character): string
     {
-        return self::PATTERNS[$character] ?? throw new \InvalidArgumentException(
-            sprintf('Not a Codabar character: %s', $character)
-        );
+        return self::PATTERNS[$character] ?? throw new \InvalidArgumentException('Not a Codabar character');
     }
 
     /** Every character with a pattern, data characters then delimiters. */

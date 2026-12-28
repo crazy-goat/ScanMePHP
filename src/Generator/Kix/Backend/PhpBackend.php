@@ -125,10 +125,12 @@ final class PhpBackend implements BackendInterface
         }
 
         if (!Alphabet::covers($payload)) {
-            throw new \InvalidArgumentException(sprintf(
-                'KIX carries digits and capital letters only, got "%s"',
-                $data
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'KIX carries digits and capital letters only, got another byte among the %d',
+                    \strlen($data)
+                )
+            );
         }
 
         return $payload;

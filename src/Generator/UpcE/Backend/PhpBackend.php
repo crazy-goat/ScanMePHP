@@ -120,8 +120,11 @@ final class PhpBackend implements BackendInterface
 
         if (preg_match('/^[01]\d{6,7}$/D', $data) !== 1) {
             throw new \InvalidArgumentException(
-                'UPC-E needs 7 or 8 digits starting with number system 0 or 1, or the 11 or 12 '
-                . 'digits of the UPC-A it stands for, got: ' . $data
+                sprintf(
+                    'UPC-E needs 7 or 8 digits starting with number system 0 or 1, or the 11 or 12 '
+                    . 'digits of the UPC-A it stands for, got %d characters',
+                    \strlen($data)
+                )
             );
         }
 
@@ -134,12 +137,7 @@ final class PhpBackend implements BackendInterface
         $check = Patterns::checkDigit(substr(self::expand($drawn . '0'), 0, 11));
 
         if (\strlen($data) === 8 && (int) $data[7] !== $check) {
-            throw new \InvalidArgumentException(sprintf(
-                'UPC-E check digit for %s must be %d, got %s',
-                $drawn,
-                $check,
-                $data[7]
-            ));
+            throw new \InvalidArgumentException('UPC-E check digit at position 7 does not match the other digits');
         }
 
         return $drawn . $check;
@@ -181,11 +179,9 @@ final class PhpBackend implements BackendInterface
         [$system, $d, $check] = [$upcA[0], substr($upcA, 1, 10), $upcA[11]];
 
         if ($system !== '0' && $system !== '1') {
-            throw new \InvalidArgumentException(sprintf(
-                'UPC-E only exists for number system 0 or 1, and %s starts with %s',
-                $upcA,
-                $system
-            ));
+            throw new \InvalidArgumentException(
+                'UPC-E only exists for number system 0 or 1, and this UPC-A starts with another digit'
+            );
         }
 
         // $d is A B C D E F G H I J; the rules read off which zeros are gone.
@@ -194,10 +190,9 @@ final class PhpBackend implements BackendInterface
             substr($d, 3, 5) === '00000' => substr($d, 0, 3) . substr($d, 8, 2) . '3',
             substr($d, 4, 5) === '00000' => substr($d, 0, 4) . $d[9] . '4',
             substr($d, 5, 4) === '0000' && $d[9] >= '5' => substr($d, 0, 5) . $d[9],
-            default => throw new \InvalidArgumentException(sprintf(
-                '%s has no UPC-E form: its zeros do not match any zero-suppression rule',
-                $upcA
-            )),
+            default => throw new \InvalidArgumentException(
+                'This UPC-A has no UPC-E form: its zeros do not match any zero-suppression rule'
+            ),
         };
 
         return $system . $six . $check;
@@ -221,7 +216,7 @@ final class PhpBackend implements BackendInterface
         };
 
         if ($broken !== null) {
-            throw new \InvalidArgumentException(sprintf('%s is not a valid UPC-E: %s', $upcE, $broken));
+            throw new \InvalidArgumentException(sprintf('Not a valid UPC-E: %s', $broken));
         }
     }
 }

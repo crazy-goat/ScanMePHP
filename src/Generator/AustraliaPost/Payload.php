@@ -53,10 +53,12 @@ final readonly class Payload
         $customer = substr($data, self::SORTING_CODE_LENGTH);
 
         if (\strlen($sortingCode) !== self::SORTING_CODE_LENGTH || strspn($sortingCode, Bars::DIGITS) !== self::SORTING_CODE_LENGTH) {
-            throw new \InvalidArgumentException(sprintf(
-                'Australia Post starts with an eight-digit sorting code, got "%s"',
-                $data
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'Australia Post starts with an eight-digit sorting code, got %d characters in total',
+                    \strlen($data)
+                )
+            );
         }
 
         if ($customer !== '' && !$format->carriesCustomerInformation()) {
@@ -77,17 +79,17 @@ final readonly class Payload
 
         if (self::isNumeric(\strlen($customer))) {
             if (strspn($customer, Bars::DIGITS) !== \strlen($customer)) {
-                throw new \InvalidArgumentException(sprintf(
-                    'a %d-character customer field is filled from the N table and carries digits only, got "%s"',
-                    \strlen($customer),
-                    $customer
-                ));
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'a %d-character customer field is filled from the N table and carries digits only',
+                        \strlen($customer)
+                    )
+                );
             }
         } elseif (!Bars::covers($customer)) {
-            throw new \InvalidArgumentException(sprintf(
-                'the Australia Post C table carries digits, letters, the space and the hash only, got "%s"',
-                $customer
-            ));
+            throw new \InvalidArgumentException(
+                'the Australia Post C table carries digits, letters, the space and the hash only'
+            );
         }
 
         return new self($sortingCode, $customer, $format);

@@ -44,7 +44,12 @@ final class PhpBackend implements BackendInterface
         $options = $options instanceof ItfOptions ? $options : new ItfOptions();
 
         if (preg_match('/^\d+$/D', $data) !== 1) {
-            throw new \InvalidArgumentException(sprintf('ITF encodes digits only, got: %s', $data));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'ITF encodes digits only; the byte at position %d is not one',
+                    strspn($data, '0123456789')
+                )
+            );
         }
 
         $digits = $data;

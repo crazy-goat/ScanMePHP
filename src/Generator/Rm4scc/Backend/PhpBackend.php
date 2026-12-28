@@ -106,10 +106,12 @@ final class PhpBackend implements BackendInterface
         }
 
         if (!Alphabet::covers($payload)) {
-            throw new \InvalidArgumentException(sprintf(
-                'RM4SCC carries digits and capital letters only, got "%s"',
-                $data
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'RM4SCC carries digits and capital letters only, got another byte among the %d',
+                    \strlen($data)
+                )
+            );
         }
 
         return $payload;

@@ -217,7 +217,7 @@ class EanAddOnTest extends TestCase
     public function testTheSharedParityHelperRefusesALengthThatIsNotAnAddOn(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('An add-on has 2 or 5 digits, got 3: 123');
+        $this->expectExceptionMessage('An add-on has 2 or 5 digits, got 3');
 
         Patterns::addOnParity('123');
     }

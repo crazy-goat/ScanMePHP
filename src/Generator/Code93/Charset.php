@@ -152,11 +152,12 @@ final class Charset
         for ($position = 0, $length = \strlen($data); $position < $length; $position++) {
             $byte = \ord($data[$position]);
             if ($byte > 127) {
-                throw new \InvalidArgumentException(sprintf(
-                    'Code 93 covers ASCII only; byte %d at position %d has no representation',
-                    $byte,
-                    $position
-                ));
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'Code 93 covers ASCII only; the byte at position %d has no representation',
+                        $position
+                    )
+                );
             }
 
             $encoded = self::EXTENDED[$byte];

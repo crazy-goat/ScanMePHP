@@ -114,26 +114,28 @@ final class Patterns
     public static function normalise(string $data, int $payloadLength, string $symbology): string
     {
         if (preg_match('/^\d{' . $payloadLength . ',' . ($payloadLength + 1) . '}$/D', $data) !== 1) {
-            throw new \InvalidArgumentException(sprintf(
-                '%s needs %d or %d digits, got: %s',
-                $symbology,
-                $payloadLength,
-                $payloadLength + 1,
-                $data
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    '%s needs %d or %d digits, got %d characters',
+                    $symbology,
+                    $payloadLength,
+                    $payloadLength + 1,
+                    \strlen($data)
+                )
+            );
         }
 
         $payload = substr($data, 0, $payloadLength);
         $check = self::checkDigit($payload);
 
         if (\strlen($data) === $payloadLength + 1 && (int) $data[$payloadLength] !== $check) {
-            throw new \InvalidArgumentException(sprintf(
-                '%s check digit for %s must be %d, got %s',
-                $symbology,
-                $payload,
-                $check,
-                $data[$payloadLength]
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    '%s check digit at position %d does not match the other digits',
+                    $symbology,
+                    $payloadLength
+                )
+            );
         }
 
         return $payload . $check;
@@ -182,11 +184,9 @@ final class Patterns
         return match (\strlen($digits)) {
             2 => self::EAN2_PARITY[(int) $digits % 4],
             5 => self::EAN5_PARITY[self::addOnCheckDigit($digits)],
-            default => throw new \InvalidArgumentException(sprintf(
-                'An add-on has 2 or 5 digits, got %d: %s',
-                \strlen($digits),
-                $digits
-            )),
+            default => throw new \InvalidArgumentException(
+                sprintf('An add-on has 2 or 5 digits, got %d', \strlen($digits))
+            ),
         };
     }
 
@@ -226,12 +226,14 @@ final class Patterns
     public static function addOnDigits(string $data, int $length, string $symbology): string
     {
         if (preg_match('/^\d{' . $length . '}$/D', $data) !== 1) {
-            throw new \InvalidArgumentException(sprintf(
-                '%s needs exactly %d digits and has no check digit, got: %s',
-                $symbology,
-                $length,
-                $data
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    '%s needs exactly %d digits and has no check digit, got %d characters',
+                    $symbology,
+                    $length,
+                    \strlen($data)
+                )
+            );
         }
 
         return $data;
