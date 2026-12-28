@@ -529,6 +529,7 @@ class MyCustomRenderer implements RendererInterface
 {
     public function render(Matrix $matrix, RenderOptions $options): string
     {
+        $output = '';
         $size = $matrix->getSize();
         for ($y = 0; $y < $size; $y++) {
             for ($x = 0; $x < $size; $x++) {

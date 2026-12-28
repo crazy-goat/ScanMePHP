@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The custom renderer example in README initialises `$output` (#163).
 - README no longer claims 90–360× or 100× speed-ups that the benchmark table does not show, and the
   benchmark results have a date (#162).
 - The headers of the extension sources say PHP 8.4+, not 8.1+ (#160).
