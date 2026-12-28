@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- README explains the names `scanmeqr`, `scanme_qr`, `libscanme_qr` and `scanmephp` (#173).
 - The releases link in README uses the repository name `ScanMePHP` (#167).
 - README says what `QRCode::validate()` reports (#176).
 - README documents `Matrix::fastGet()` and `fastSet()` (#171).

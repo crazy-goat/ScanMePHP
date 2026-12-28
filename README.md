@@ -679,6 +679,17 @@ the whole `vendor/crazy-goat/scanmephp/` directory. A library that you copied or
 removed, so you must copy or build it again. For a permanent setup, keep the library outside
 `vendor/` and pass its path to `FfiEncoder`, as shown above.
 
+## Names
+
+| Name | What it is |
+|---|---|
+| `ScanMePHP` | The project and the GitHub repository; PHP namespace `CrazyGoat\ScanMePHP` |
+| `crazy-goat/scanmephp` | The Composer package of the library |
+| `scanmeqr` | The PHP extension: the module name (`extension=scanmeqr.so`, `php -m`) |
+| `crazy-goat/qrcode-ext` | The PIE package that builds `scanmeqr` |
+| `libscanme_qr` | The C++ library that `FfiEncoder` loads |
+| `scanme_qr.c`, `php_scanme_qr.h`, `PHP_SCANME_QR_VERSION` | Extension sources and version macro. They keep the old name of the module, which 0.4.x renamed to `scanmeqr` |
+
 ## Requirements
 
 - PHP >= 8.4
