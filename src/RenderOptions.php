@@ -9,8 +9,16 @@ use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 class RenderOptions
 {
     /**
-     * @param string|null $label SVG and HTML renderers accept at most 4096 bytes;
-     *        ASCII renderers remove control characters
+     * The values have the meaning of the QRCodeConfig parameters with the same names. The
+     * renderers, not this class, check the label and the colours.
+     *
+     * @param string|null $label SVG and HTML renderers accept at most 4096 bytes. ASCII renderers
+     *     remove control characters. PngRenderer
+     *     accepts no label, GdRenderer only printable ASCII, ImagickRenderer only one line of
+     *     valid UTF-8.
+     *
+     * @throws InvalidConfigurationException when $margin is negative
+     * @see QRCodeConfig::__construct()
      */
     public function __construct(
         public readonly int $margin = 4,

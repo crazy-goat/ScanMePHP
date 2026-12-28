@@ -32,6 +32,10 @@ class FfiEncoder implements EncoderInterface
 
     private readonly FFI $ffi;
 
+    /**
+     * @throws \RuntimeException when ext-ffi or the file is missing, or the bundled header cannot be read
+     * @throws \FFI\Exception when FFI is not allowed or the file is not a usable library
+     */
     public function __construct(string $libraryPath)
     {
         if (!extension_loaded('ffi')) {
@@ -47,6 +51,16 @@ class FfiEncoder implements EncoderInterface
         $this->ffi = self::load($libraryPath);
     }
 
+    /**
+     * @param int $requestedVersion 1-40, or 0 for the smallest version that fits. A fixed version
+     *     is encoded by the PHP Encoder.
+     * @param Mode|null $forcedMode Only null or Mode::Byte.
+     *
+     * @throws InvalidDataException when $data is empty
+     * @throws Exception\DataTooLargeException when $data does not fit in $requestedVersion, or in version 40
+     * @throws InvalidConfigurationException when the mode is not Byte, or $requestedVersion is outside 0-40
+     * @throws \RuntimeException when the library fails for another reason
+     */
     public function encode(
         string $data,
         ErrorCorrectionLevel $errorCorrectionLevel,

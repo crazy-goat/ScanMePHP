@@ -663,6 +663,28 @@ not catch other failures, for example `FFI\Exception` or `RuntimeException` from
 backend, because they say nothing about the data. A custom encoder must throw one of these two
 exceptions to reject data. An empty string never reaches `validate()`: the constructor throws first.
 
+## Errors and exceptions
+
+The classes are in `CrazyGoat\ScanMePHP\Exception`. They have no common base class.
+
+| Exception | When | What to do |
+|---|---|---|
+| `InvalidDataException` | The data is empty (`new QRCode()`, `encode()`), or the forced mode cannot encode it. | Check the input, or use Byte mode. See [Accepted input](#accepted-input). |
+| `DataTooLargeException` | The data does not fit in version 40, or in the fixed `version`. Thrown when the data is encoded (`render()`, `getMatrix()`, `encode()`, `getMinimumVersion()`), not by `new QRCode()`. | Use shorter data, a lower error correction level, or a larger or automatic `version`. |
+| `InvalidConfigurationException` | `version` or `size` is outside 0-40, the two differ, `margin` is negative, a `moduleSize` is below 1, or `FfiEncoder` gets a mode other than Byte. | Correct the argument. |
+| `InvalidConfigurationException` | `render()`: the image would be too large. The limit per side is 20000 pixels for `PngRenderer` and `GdRenderer` (WebP 16383), 10000 for `ImagickRenderer`, and 100000 for the SVG and HTML renderers. The ASCII and HTML renderers also accept at most 500 modules per side, with the margin. | Use a smaller `moduleSize` or `margin`. |
+| `RenderException` | `render()`: a colour is not `#RRGGBB` (the ASCII renderers do not check). | Correct the colour. |
+| `RenderException` | `render()`: `PngRenderer` gets a label; SVG and HTML get one over 4096 bytes; `GdRenderer` gets one that is not printable ASCII; `ImagickRenderer` gets one that is not one line of valid UTF-8, or a missing font file. | Change or remove the label, or use another renderer. |
+| `RenderException` | `render()`: `ext-gd`, `ext-imagick` or the image format is missing, or the image cannot be compressed or written. | Install the extension, or use another format or renderer. |
+| `FileWriteException` | `saveToFile()`: the directory does not exist or is not writable, or the write fails. | Create the directory or change its permissions. |
+| `\InvalidArgumentException` | `compressionLevel` of `PngRenderer` is outside 0-9, or `quality` of `GdRenderer` or `ImagickRenderer` is outside 0-100. | Correct the argument. |
+| `\RuntimeException` | `NativeEncoder` finds no native library. `new FfiEncoder()`: `ext-ffi` or the file is missing. `new FastEncoder()` on 32-bit PHP. | Install the native code, or use `Encoder`. |
+| `\FFI\Exception` | `new FfiEncoder()`: PHP does not allow FFI ([`ffi.enable`](#ffienable)), or the file is not a usable library. It is an `Error`, so `catch (\Exception)` does not catch it. | Set `ffi.enable`, or correct the path. |
+
+`validate()` does not render. It does not report a bad colour, a bad label or a too large image,
+so `render()` can still throw after `validate()` returned `true`. See
+[Output Methods](#output-methods).
+
 ## Custom Renderer
 
 Implement `RendererInterface`:
@@ -713,6 +735,18 @@ ScanMePHP includes four encoder implementations. `QRCode` auto-selects the faste
 | `FfiEncoder` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr` library | **5–8×** faster (a v10 code in ~8 µs) |
 | `FastEncoder` | v1–v27 | 64-bit PHP | baseline (bitset fast path) |
 | `Encoder` | v1–v40 | 64-bit PHP 8.4+ | baseline — same fast path for v1–v27, scalar pipeline for v28–v40 |
+
+`NativeEncoder` is the class that you use from PHP. The `scanmeqr` extension registers only
+`NativeEncoderCore`. When the extension is loaded, `NativeEncoder` extends `NativeEncoderCore`.
+Without the extension, `NativeEncoder` uses the FFI library.
+
+**`NativeEncoder` has no pure-PHP fallback.** `QRCode` picks an available encoder and ends at pure
+PHP. `NativeEncoder` requires native code. Without the `scanmeqr` extension and without a usable
+library in the [search paths](#ffi-library-search-paths), `encode()` throws `\RuntimeException`:
+
+```text
+No native ScanMePHP library available: build the FFI library (cmake -S clib -B clib/build && cmake --build clib/build), check that other users cannot write to it (see the PHP error log), enable the ext-ffi extension and allow it with ffi.enable, or install the scanmeqr PHP extension.
+```
 
 ### Capacity (Byte Mode)
 

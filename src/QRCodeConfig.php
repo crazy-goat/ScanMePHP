@@ -16,7 +16,18 @@ class QRCodeConfig
     public readonly int $size;
 
     /**
-     * @param int $size Deprecated alias of $version.
+     * @param string|null $label Caption under the symbol. See RenderOptions for the limits.
+     * @param int $size Deprecated alias of $version. It is not a size in pixels.
+     * @param int $margin Quiet zone in modules, not pixels, 0 or greater. An ASCII renderer with
+     *     its own sideMargin applies it above and below only.
+     * @param string $foregroundColor #RRGGBB. The ASCII renderers ignore it.
+     * @param string $backgroundColor #RRGGBB. The ASCII renderers ignore it.
+     * @param ModuleStyle $moduleStyle Used by SvgRenderer only.
+     * @param bool $invert Draws light modules on a dark background.
+     * @param int $version QR version 1-40, 0 = auto. A higher version gives a larger symbol.
+     *
+     * @throws InvalidConfigurationException when $margin is negative, a version is outside 0-40,
+     *     or $version and $size differ
      */
     public function __construct(
         public readonly RendererInterface $engine = new FullBlocksRenderer(),

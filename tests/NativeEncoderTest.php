@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use CrazyGoat\ScanMePHP\FastEncoder;
 use CrazyGoat\ScanMePHP\NativeEncoder;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,6 +30,13 @@ class NativeEncoderTest extends TestCase
         }
 
         self::markTestSkipped('The scanmeqr extension is not loaded');
+    }
+
+    public function testEmptyDataThrowsInvalidDataException(): void
+    {
+        $this->expectException(InvalidDataException::class);
+
+        (new NativeEncoder())->encode('', ErrorCorrectionLevel::Medium);
     }
 
     /**

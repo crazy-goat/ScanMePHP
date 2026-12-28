@@ -34,6 +34,9 @@ class GdRenderer implements RendererInterface
      * @param int $moduleSize Pixels per module
      * @param int|null $quality 0-100 for JPEG, WebP and AVIF, null for the GD default.
      *        PNG and GIF ignore it.
+     *
+     * @throws InvalidConfigurationException when $moduleSize is below 1
+     * @throws \InvalidArgumentException when $quality is outside 0-100
      */
     public function __construct(
         private readonly GdFormat $format = GdFormat::Png,
@@ -53,6 +56,11 @@ class GdRenderer implements RendererInterface
         return $this->format->contentType();
     }
 
+    /**
+     * @throws RenderException when ext-gd or the format is missing, the label is not printable
+     *     ASCII, a colour is not #RRGGBB or GD fails
+     * @throws InvalidConfigurationException when a side would be over 20000 pixels (WebP: 16383)
+     */
     public function render(Matrix $matrix, RenderOptions $options): string
     {
         $this->assertFormatSupported();

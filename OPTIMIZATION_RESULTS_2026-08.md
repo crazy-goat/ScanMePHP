@@ -1,5 +1,7 @@
 # Performance pass 2026-08 — before / after
 
+Note: the class that this record calls `NativeEncoderExt` is called `NativeEncoder` now.
+
 Branch `perf/2026-08-speed-pass` (4 commits: `perf(clib)`, `perf(php)`,
 `perf(native)`, `perf(render)`) measured against its base `9ca32d5` (`main`).
 Both trees were benchmarked with the same script on the same machine, one
