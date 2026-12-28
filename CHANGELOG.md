@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
   work, also as the fourth positional argument (#77).
 
+### Removed
+
+- Dead code in `clib/`: the SIMD headers `row3_sse2.hpp`, `row3_avx2.hpp`, `row3_neon.hpp` and
+  `cpuid.hpp`, which nothing included, and the `shr()`/`shl()` helpers, which shifted by 64 for a
+  zero shift. The SIMD mask kernels do not change. Wrong comments about the alignment table are
+  fixed (#98).
+
 ### Fixed
 
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
