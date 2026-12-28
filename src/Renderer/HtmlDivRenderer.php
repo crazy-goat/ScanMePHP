@@ -11,6 +11,8 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class HtmlDivRenderer implements RendererInterface
 {
+    use ValidatesColor;
+
     public function __construct(
         private readonly int $moduleSize = 10,
         private readonly bool $fullHtml = false,
@@ -33,8 +35,8 @@ class HtmlDivRenderer implements RendererInterface
         $bgColor = $options->getEffectiveBackgroundColor();
         $mod = $this->moduleSize;
         $totalModules = $size + (2 * $margin);
-        $escBg = $this->esc($bgColor);
-        $escFg = $this->esc($fgColor);
+        $escBg = $this->validColor($bgColor);
+        $escFg = $this->validColor($fgColor);
 
         $html = '<div style="display:inline-block;background:' . $escBg . ';padding:0;line-height:0">';
 
@@ -62,13 +64,5 @@ class HtmlDivRenderer implements RendererInterface
         }
 
         return $html;
-    }
-
-    private function esc(string $color): string
-    {
-        if (preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
-            return $color;
-        }
-        return '#000000';
     }
 }
