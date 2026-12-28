@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   write the image, `render()` throws a `RenderException` (#8).
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
   and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
+- Golden file tests for the SVG, HTML and ASCII renderers, and a CRC and zlib test for
+  `PngEncoder` (#135).
 
 ### Changed
 
