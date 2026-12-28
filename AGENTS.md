@@ -122,7 +122,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - Test file naming: `ClassNameTest.php`
 
 ### Zero Dependencies Principle
-- **NO external runtime dependencies** (except PHPUnit for dev)
+- **NO runtime libraries**: `require` holds only `php` and `composer-plugin-api` (for the installer
+  plugin). Dev tools are in `require-dev`: PHPUnit, paratest, PHPStan, PHP-CS-Fixer, Rector, Composer
 - **NO PHP extensions required** (except ext-gd for dev/testing)
 - Implement everything in pure PHP
 - All renderers (PNG, SVG, HTML, ASCII) are pure PHP implementations
