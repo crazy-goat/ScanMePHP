@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
 - The README says how `NativeEncoder` relates to the extension class `NativeEncoderCore`, and the
   benchmark scripts and C comments use these names, not `NativeEncoderExt` (#152).
+- Tests: the `scanmeqr` extension is checked against the QR reference fixtures; the download
+  integration test now uses a local HTTP server; behaviour is asserted where tests asserted only a
+  type, source text or nothing (#134, #137, #139, #141, #142, #268).
 
 ### Changed
 
@@ -109,6 +112,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   change (#117).
 - The capacity and ECC tables of `Encoder` and `ReedSolomon` are class constants. The output does
   not change (#116).
+- Composer now requires 64-bit PHP (`php-64bit`). On 32-bit PHP the default `QRCode` and
+  `PngRenderer` failed; only `Encoder` with mode other than Byte or with version 28-40 worked (#342).
 
 ### Deprecated
 

@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\Renderer\PngEncoder;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class PngEncoderTest extends TestCase

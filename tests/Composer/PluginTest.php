@@ -85,6 +85,21 @@ class PluginTest extends TestCase
         $this->assertFileDoesNotExist($binaryDir . '/' . $binaryName);
     }
 
+    public function testPackageInstallSeesTheLoadedExtension(): void
+    {
+        if (!extension_loaded('scanmeqr')) {
+            if (getenv('SCANME_REQUIRE_EXTENSION') === '1') {
+                self::fail('The scanmeqr extension is not loaded');
+            }
+
+            $this->markTestSkipped('The scanmeqr extension is not loaded');
+        }
+
+        $output = $this->runPackageInstall($this->pinnedComposerJson());
+
+        $this->assertContains('✓ PHP extension scanmeqr is already loaded', $output);
+    }
+
     /** @return iterable<string, array{string, string, bool, string}> */
     public static function unknownPlatformInstalls(): iterable
     {

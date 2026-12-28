@@ -2,64 +2,22 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\EncoderInterface;
 use CrazyGoat\ScanMePHP\FfiEncoder;
 use CrazyGoat\ScanMePHP\NativeEncoder;
 use CrazyGoat\ScanMePHP\QRCode;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
+/**
+ * The extension name itself is checked by behaviour: see NativeEncoderTest, PluginTest and
+ * php-ext/tests/001-load.phpt.
+ */
 class ExtensionNameConsistencyTest extends TestCase
 {
     private const EXTENSION_NAME = 'scanmeqr';
-
-    public function testAllEncoderSelectionPathsUseTheSameExtensionName(): void
-    {
-        $expected = sprintf("extension_loaded('%s')", self::EXTENSION_NAME);
-        $wrong = "extension_loaded('scanme_qr')";
-        $files = [
-            'src/QRCode.php',
-            'src/NativeEncoder.php',
-            'src/Composer/Plugin.php',
-        ];
-
-        foreach ($files as $file) {
-            $source = (string) file_get_contents(dirname(__DIR__) . '/' . $file);
-
-            $this->assertStringContainsString(
-                $expected,
-                $source,
-                sprintf('%s must reference the same extension name as the other encoder selection paths', $file)
-            );
-            $this->assertStringNotContainsString(
-                $wrong,
-                $source,
-                sprintf('%s must not reference the misspelled extension name', $file)
-            );
-        }
-    }
-
-    /**
-     * Pin the C-side zend_module_entry name, which is the source of truth for
-     * what PHP actually registers. A naive substring check for "scanme_qr"
-     * would false-fail on includes like "scanme_qr.h", so we match the
-     * module-entry block instead. See GitHub issue #44.
-     */
-    public function testCExtensionModuleNameMatchesPhpExtensionName(): void
-    {
-        $file = 'php-ext/scanme_qr.c';
-        $source = (string) file_get_contents(dirname(__DIR__) . '/' . $file);
-
-        $this->assertMatchesRegularExpression(
-            '/zend_module_entry\s+\w+\s*=\s*\{[^}]*"scanmeqr"/s',
-            $source,
-            'php-ext/scanme_qr.c zend_module_entry name must be "scanmeqr"'
-        );
-        $this->assertDoesNotMatchRegularExpression(
-            '/zend_module_entry\s+\w+\s*=\s*\{[^}]*"scanme_qr"/s',
-            $source,
-            'php-ext/scanme_qr.c must not register zend_module_entry name "scanme_qr"'
-        );
-    }
 
     /**
      * R1-1 guard: FFI library path resolution must be a single source of truth.
@@ -101,10 +59,6 @@ class ExtensionNameConsistencyTest extends TestCase
         );
     }
 
-    // NOTE: this is a future-guard, NOT the #39 regression test. It passes both
-    // before and after the fix (the misspelled 'scanme_qr' also evaluated to
-    // false). The actual regression guard for #39 is
-    // testAllEncoderSelectionPathsUseTheSameExtensionName above.
     public function testDefaultEncoderIsNotNativeEncoderWhenExtensionIsMissing(): void
     {
         if (extension_loaded(self::EXTENSION_NAME)) {
