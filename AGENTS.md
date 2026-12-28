@@ -76,7 +76,7 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - **Methods/Properties**: camelCase (e.g., `render()`, `errorCorrectionLevel`)
 - **Enum Cases**: PascalCase (e.g., `ErrorCorrectionLevel::Medium`)
 - **Constants**: No constants used - prefer enums
-- **Namespaces**: `ScanMePHP\` for src, `ScanMePHP\Tests\` for tests
+- **Namespaces**: `CrazyGoat\ScanMePHP\` for src, `CrazyGoat\ScanMePHP\Tests\` for tests
 
 ### Imports & Organization
 - Group use statements together (no blank lines between)
@@ -84,9 +84,9 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - No unused imports
 - Example:
   ```php
-  use ScanMePHP\Encoding\Mode;
-  use ScanMePHP\Exception\FileWriteException;
-  use ScanMePHP\Exception\InvalidDataException;
+  use CrazyGoat\ScanMePHP\Encoding\Mode;
+  use CrazyGoat\ScanMePHP\Exception\FileWriteException;
+  use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
   ```
 
 ### Type Declarations

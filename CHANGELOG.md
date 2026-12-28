@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `AGENTS.md` names the real namespace, `CrazyGoat\ScanMePHP\` (#153).
 - `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
   no longer reports this as a failed download (#183).
 - `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
