@@ -52,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not match `clib/include/scanme_qr.h` (#250).
 - `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
   job installs clang-tidy 23.1.8 (#247).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
 
 ### Changed
 
@@ -81,6 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
 - `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
   printed `N/A` for FFI and measured nothing (#119).
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 
 ### Deprecated
 

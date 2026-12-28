@@ -82,14 +82,18 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $version = ltrim($package->getPrettyVersion(), 'v');
         $isRelease = preg_match('/^\d+\.\d+\.\d+$/', $version) === 1;
 
-        // Checksums are pinned by the root project's composer.json (extra.scanmephp.checksums)
-        $checksumManager = ChecksumManager::fromExtra($this->composer->getPackage()->getExtra());
+        // The root project's composer.json turns the download on: extra.scanmephp.native-binaries
+        // uses checksums.json of the package, extra.scanmephp.checksums pins digests and wins
+        $checksumManager = ChecksumManager::fromExtra($this->composer->getPackage()->getExtra(), $installPath);
 
         if ($isRelease) {
             // Same reading of the variable as Composer's HttpDownloader
             $skipReason = match (true) {
-                !$checksumManager->hasPinForVersion($version) => 'ScanMePHP: native binaries are off, '
-                    . 'no SHA-256 checksum is pinned for ' . $version . '. To enable them: ' . self::OPT_IN_URL,
+                !$checksumManager->hasChecksumForVersion($version) => $checksumManager->hasNativeBinariesSetting()
+                    ? 'ScanMePHP: no SHA-256 checksum for ' . $version . ' in this package, no native binary is '
+                        . 'downloaded. To pin one: ' . self::OPT_IN_URL
+                    : 'ScanMePHP: native binaries are off, no SHA-256 checksum is pinned for ' . $version
+                        . '. To enable them, set extra.scanmephp.native-binaries to true: ' . self::OPT_IN_URL,
                 (bool) Platform::getEnv('COMPOSER_DISABLE_NETWORK') => 'ScanMePHP: COMPOSER_DISABLE_NETWORK '
                     . 'is set, no native binary is downloaded.',
                 default => null,
@@ -202,8 +206,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         // A pin for another binary of this version does not allow this download
         if (!$checksumManager->hasChecksum($version, $binaryName)) {
-            $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
-            $this->io->write('   Verified native extension install is disabled until a checksum is configured.');
+            $this->writeMissingChecksum($version, $binaryName, $checksumManager, 'extension');
             $this->io->write('   The pure PHP encoder will be used instead.');
             return false;
         }
@@ -230,6 +233,18 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   Falling back to FFI encoder.');
             return false;
         }
+    }
+
+    private function writeMissingChecksum(string $version, string $binaryName, ChecksumManager $checksumManager, string $kind): void
+    {
+        // The package lists every binary of its release, so a pin cannot help with one that it lacks
+        if ($checksumManager->hasPackageChecksums($version)) {
+            $this->io->write('⛔ The release has no binary ' . $binaryName . ' for this platform and PHP version.');
+            return;
+        }
+
+        $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
+        $this->io->write('   Verified native ' . $kind . ' install is disabled until a checksum is configured.');
     }
 
     /**
@@ -294,8 +309,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         // A pin for another binary of this version does not allow this download
         if (!$checksumManager->hasChecksum($version, $binaryName)) {
-            $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
-            $this->io->write('   Verified native FFI library install is disabled until a checksum is configured.');
+            $this->writeMissingChecksum($version, $binaryName, $checksumManager, 'FFI library');
             $this->io->write('   The pure PHP encoder will be used instead.');
             return;
         }
