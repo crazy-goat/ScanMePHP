@@ -36,7 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `QRCode::validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`.
   Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
-  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented (#85).
+  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
+  encoder must throw one of these two exceptions for data that it cannot encode (#85).
 - PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
   `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
   classes does not change (#41).

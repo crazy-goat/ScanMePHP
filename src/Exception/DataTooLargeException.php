@@ -21,8 +21,8 @@ class DataTooLargeException extends Exception
     }
 
     /**
-     * Symbology-neutral variant, for the codeword-counting symbologies whose
-     * capacity is a symbol size rather than a version plus a correction level.
+     * For a caller that knows the capacity of the symbol, not the version and the
+     * correction level.
      */
     public static function forSymbolSize(
         int $needed,
