@@ -13,6 +13,7 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 class SvgRenderer implements RendererInterface
 {
     use EscapesLabel;
+    use LimitsSize;
     use ValidatesColor;
 
     public function __construct(
@@ -32,8 +33,7 @@ class SvgRenderer implements RendererInterface
     {
         $size = $matrix->getSize();
         $margin = $options->margin;
-        $totalModules = $size + (2 * $margin);
-        $totalSize = $totalModules * $this->moduleSize;
+        $totalSize = $this->limitWidth($size, $margin, $this->moduleSize, 100000);
 
         // invert is applied by the colours alone: getEffectiveForegroundColor()
         // and getEffectiveBackgroundColor() already swap them, and the dark

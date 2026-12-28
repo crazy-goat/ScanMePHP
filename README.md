@@ -395,12 +395,22 @@ The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `modu
 `PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
 (`(modules + 2 × margin) × moduleSize`).
 
+A too large output is refused by `render()` with `InvalidConfigurationException`:
+
+- ASCII and HTML renderers: at most 500 modules per side (`modules + 2 × margin`, also with
+  `sideMargin` for the ASCII renderers).
+- SVG and HTML renderers: at most 100000 pixels wide (`(modules + 2 × margin) × moduleSize`).
+
 The SVG, PNG and HTML renderers accept `foregroundColor` and `backgroundColor` only as `#RRGGBB` (six hex
 digits, upper or lower case). For any other value, for example `red` or `#FFF`, `render()` throws
 `RenderException`. The ASCII renderers do not use these two options and do not check them.
 
 The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
 left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
+
+The ASCII renderers print the label as one line without control characters: line breaks and tabs
+become a space, other control characters are removed, and bytes that are not valid UTF-8 become
+U+FFFD.
 
 ### ASCII — FullBlocksRenderer (default)
 

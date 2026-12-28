@@ -12,6 +12,7 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 class HtmlTableRenderer implements RendererInterface
 {
     use EscapesLabel;
+    use LimitsSize;
     use ValidatesColor;
 
     public function __construct(
@@ -35,6 +36,8 @@ class HtmlTableRenderer implements RendererInterface
         $fgColor = $options->getEffectiveForegroundColor();
         $bgColor = $options->getEffectiveBackgroundColor();
         $mod = $this->moduleSize;
+        $this->limitModules($size, $margin);
+        $this->limitWidth($size, $margin, $mod, 100000);
         $totalModules = $size + (2 * $margin);
         $escBg = $this->validColor($bgColor);
         $escFg = $this->validColor($fgColor);
