@@ -41,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
   below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
   An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
+- The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
+  matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
+  peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
+- CI retries the download of the build tools and stops that step after 5 minutes (#179).
 
 ### Deprecated
 
@@ -131,6 +135,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
   version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
   downloads nothing when the version is unknown or is not a release version (#81, #50).
+- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
+  the pins (#68).
+- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
+  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
+- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
+  (#59).
 
 ## [0.6.0] - 2026-12-28
 
