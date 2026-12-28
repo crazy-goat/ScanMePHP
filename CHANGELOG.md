@@ -7,28 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+
 ### Deprecated
 
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
   work, also as the fourth positional argument (#77).
-
-### Security
-## [0.6.0] - 2026-12-28
-
-### Added
-
-- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
-- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
-  directory that is not writable, a pinned checksum passed to `download()` and
-  `downloadForCurrentPlatform()` (#123).
-- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
-  patterns, format and version information, mode indicators, data analysis and hand-counted
-  mask penalties (#124).
-- With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
-  library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
-  the skip message says how to build it (#125).
-- A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
-  library (#178).
 
 ### Fixed
 
@@ -44,12 +30,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
-- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
-  no longer reports this as a failed download (#183).
-- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
-  read (#175).
-- When `BinaryDownloader` cannot create a file in the target directory, the exception message
-  now names that directory (#123).
+
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
+  directory that is not writable, a pinned checksum passed to `download()` and
+  `downloadForCurrentPlatform()` (#123).
+- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
+  patterns, format and version information, mode indicators, data analysis and hand-counted
+  mask penalties (#124).
+- With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
+  library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
+  the skip message says how to build it (#125).
+- A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
+  library (#178).
 
 ### Changed
 
