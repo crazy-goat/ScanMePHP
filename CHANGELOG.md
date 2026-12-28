@@ -80,9 +80,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   polarity (dark modules drawn as `'█'` when inverted, and the SVG path covering the *light*
   modules), so they locked the defect in. They assert the polarity of the matrix now, and
   `SimpleRenderer` has the reference test it never had.
-- The SVG label uses the effective foreground colour instead of always black, so it stays visible
-  when `invert: true` is set. A labelled SVG with a custom `foregroundColor` now draws its label in
-  that colour too (#32).
 - `Encoder::encode()` no longer rejects the payload `"0"` as empty data. Emptiness was
   checked with `empty($data)`, and `empty("0")` is `true` in PHP, so a perfectly valid
   one-character payload threw `InvalidDataException: Data cannot be empty` while

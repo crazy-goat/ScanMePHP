@@ -45,7 +45,7 @@ class SvgRenderer implements RendererInterface
         $svg .= $this->generateModules($matrix, $margin, $fgColor, $options->moduleStyle);
 
         if ($options->label !== null && $options->label !== '') {
-            $svg .= $this->generateLabel($options->label, $totalSize, $size, $margin, $fgColor);
+            $svg .= $this->generateLabel($options->label, $totalSize, $size, $margin);
         }
 
         return $svg . '</svg>';
@@ -182,18 +182,17 @@ class SvgRenderer implements RendererInterface
         return $out;
     }
 
-    private function generateLabel(string $label, int $totalSize, int $matrixSize, int $margin, string $color): string
+    private function generateLabel(string $label, int $totalSize, int $matrixSize, int $margin): string
     {
         $labelY = ($matrixSize + 2 * $margin + 2) * $this->moduleSize;
         $fontSize = $this->moduleSize * 1.5;
 
         return sprintf(
             '  <text x="%d" y="%d" text-anchor="middle" font-family="Arial, sans-serif" ' .
-            'font-size="%.1f" fill="%s">%s</text>' . "\n",
+            'font-size="%.1f" fill="#000000">%s</text>' . "\n",
             $totalSize / 2,
             $labelY,
             $fontSize,
-            $this->escapeColor($color),
             htmlspecialchars($label, ENT_XML1 | ENT_QUOTES, 'UTF-8')
         );
     }

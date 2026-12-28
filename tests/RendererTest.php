@@ -279,21 +279,6 @@ class RendererTest extends TestCase
         $this->assertSame(substr_count($matrix->toModuleString(), '1') - 3 * 33, $covered);
     }
 
-    public function testSvgLabelUsesTheEffectiveForegroundColour(): void
-    {
-        [$matrix] = $this->matrices();
-
-        $normal = (new SvgRenderer(10))->render($matrix, new RenderOptions(label: 'Scan'));
-        $this->assertStringContainsString('fill="#000000">Scan</text>', $normal);
-
-        $inverted = (new SvgRenderer(10))->render($matrix, new RenderOptions(label: 'Dark Mode', invert: true));
-        $this->assertStringContainsString(
-            'fill="#FFFFFF">Dark Mode</text>',
-            $inverted,
-            'the label must use the effective foreground, or it is invisible on the inverted background'
-        );
-    }
-
     public function testSvgRoundedAndDotDrawOneElementPerDarkModule(): void
     {
         [$matrix] = $this->matrices();

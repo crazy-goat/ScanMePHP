@@ -395,17 +395,17 @@ $config = new QRCodeConfig(
 );
 ```
 
-Use a custom palette by setting the colours yourself — `foregroundColor` and `backgroundColor` are
-swapped too, so `invert: true` **together with** `foregroundColor: '#FFFFFF'` and
-`backgroundColor: '#000000'` cancels itself out and renders the normal dark-on-light symbol. Pick the
-pair for the palette you want *after* the swap:
+Use a custom palette by setting the normal (not inverted) colours. `invert: true` then swaps
+`foregroundColor` and `backgroundColor`. Do not set them already swapped: `invert: true` with
+`foregroundColor: '#FFFFFF'` and `backgroundColor: '#000000'` renders the normal dark-on-light symbol.
+This example draws gold modules on a near-black background:
 
 ```php
 $config = new QRCodeConfig(
     engine: new SvgRenderer(),
     invert: true,
-    foregroundColor: '#FFD700',   // becomes the background when inverted
-    backgroundColor: '#101010',   // becomes the module colour when inverted
+    foregroundColor: '#101010',   // becomes the background when inverted
+    backgroundColor: '#FFD700',   // becomes the module colour when inverted
 );
 ```
 
