@@ -1,9 +1,13 @@
 {
     "name": "crazy-goat/scanmephp",
-    "description": "Pure PHP QR code generator with zero dependencies",
+    "description": "Pure PHP QR code generator with zero dependencies and optional native C++ acceleration (FFI or PHP extension)",
     "type": "composer-plugin",
-    "keywords": ["qr", "qrcode", "barcode", "generator", "php"],
+    "keywords": ["qr", "qrcode", "qr-code", "barcode", "generator", "svg", "png", "ffi", "php"],
     "homepage": "https://github.com/crazy-goat/ScanMePHP",
+    "support": {
+        "issues": "https://github.com/crazy-goat/ScanMePHP/issues",
+        "source": "https://github.com/crazy-goat/ScanMePHP"
+    },
     "license": "MIT",
     "authors": [
         {
