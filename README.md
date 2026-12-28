@@ -621,6 +621,8 @@ php bench/benchmark_encoder.php 500    # 500 iterations
 php -d extension=php-ext/modules/scanmeqr.so bench/benchmark_all.php 500   # incl. the extension
 ```
 
+`benchmark_encoder.php` needs the [C++ library](#building-the-c-library-optional) and fails without it.
+
 See [BENCHMARK.md](BENCHMARK.md) for full results, the C++-only benchmark and
 a description of the SIMD mask-selection kernel.
 

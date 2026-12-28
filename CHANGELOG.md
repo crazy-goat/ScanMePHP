@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
   An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
 - The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
+- `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
+  printed `N/A` for FFI and measured nothing (#119).
 
 ### Deprecated
 
