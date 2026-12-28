@@ -51,6 +51,8 @@ class FfiEncoder implements EncoderInterface
     }
 
     /**
+     * @param int $requestedVersion Unused and deprecated: the version is always automatic. Use Encoder.
+     * @param Mode|null $forcedMode Unused and deprecated: the data is always encoded in Byte mode.
      * @throws InvalidDataException
      * @throws Exception\DataTooLargeException
      * @throws \RuntimeException when the library fails for another reason

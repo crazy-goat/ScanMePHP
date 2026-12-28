@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
+- `FfiEncoder::encode()`: the `$requestedVersion` and `$forcedMode` parameters have no effect and
+  are deprecated. Use `Encoder` for a fixed version (#156).
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
   work, also as the fourth positional argument (#77).
 
@@ -39,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
+- `EncoderInterface` documents its contract: extra optional parameters are not part of it (#156).
 - README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target

@@ -78,6 +78,8 @@ class Encoder implements EncoderInterface
     }
 
     /**
+     * @param int $requestedVersion 1-40, or 0 for the smallest version that fits. Not part of EncoderInterface.
+     * @param Mode|null $forcedMode Ignored: the data is always encoded in Byte mode.
      * @throws InvalidDataException
      * @throws DataTooLargeException
      * @throws InvalidConfigurationException when $requestedVersion is outside 0-40
