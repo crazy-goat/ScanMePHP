@@ -76,7 +76,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     {
         // Get installation path
         $installManager = $this->composer->getInstallationManager();
-        $installPath = $installManager->getInstallPath($package);
+        // Null only for a metapackage, and this package is a plugin
+        $installPath = $installManager->getInstallPath($package)
+            ?? throw new \RuntimeException('Composer reports no install path for ' . self::PACKAGE_NAME);
 
         // Get version - skip download for dev versions
         $isRelease = BinaryDownloader::isReleaseVersion($package->getPrettyVersion());

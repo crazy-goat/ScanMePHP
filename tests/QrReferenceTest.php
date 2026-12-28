@@ -70,6 +70,7 @@ class QrReferenceTest extends TestCase
         self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
+            self::assertIsString($row[0]);
             $payload = base64_decode($row[0], true);
             self::assertNotFalse($payload);
             $label = sprintf('version %d ECL=%s %d bytes', $row[2], $row[1], strlen($payload));
@@ -92,6 +93,7 @@ class QrReferenceTest extends TestCase
             if (count($row) < 5) {
                 continue;
             }
+            self::assertIsString($row[0]);
             $label = sprintf('%s ECL=%s', substr($row[0], 0, 60), $row[1]);
             yield $label => [$row[0], $row[1], (int)$row[2], (int)$row[3], $row[4]];
         }
