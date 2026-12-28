@@ -106,8 +106,8 @@ When you install or update the package via Composer, and you have
 3. Fall back to FFI library if extension is not available — **90–130× faster**
 4. Use pure PHP encoder as final fallback — works everywhere
 
-If no binary matches your platform — arm64 Linux, an unusual PHP build — the extension can be
-compiled on the spot with [PIE](https://github.com/php/pie): `pie install crazy-goat/qrcode-ext`.
+If no binary matches your platform, the extension can be installed with
+[PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`.
 
 #### Checksum Verification
 
@@ -244,9 +244,25 @@ pie install crazy-goat/qrcode-ext
 ```
 
 Both halves are needed: the extension builds a `CrazyGoat\ScanMePHP\Matrix` and can only throw
-without the library loaded. Building needs a C++20 compiler and takes a few seconds; there is
-nothing else to install, since the C++ core is compiled into the extension rather than linked
-against `libscanme_qr`.
+without the library loaded.
+
+PIE 1.4.0 or newer downloads a prebuilt binary when there is one for your PHP:
+
+| | Prebuilt |
+|---|---|
+| Linux, glibc (built on Ubuntu 22.04 LTS; needs glibc 2.34 or newer) | x86_64, arm64 |
+| Linux, musl (Alpine) | x86_64, arm64 |
+| PHP | 8.4 and 8.5, non-thread-safe (NTS), non-debug |
+
+On every other system PIE compiles the extension. This needs a C++20 compiler and takes a few
+seconds; there is nothing else to install, since the C++ core is compiled into the extension rather
+than linked against `libscanme_qr`.
+
+PIE chooses a binary by libc, not by distribution. On a system with glibc older than 2.34 (for
+example Debian 11 or RHEL 8) the prebuilt binary does not load; compile there with
+`pie install crazy-goat/qrcode-ext --suppress-download-url-method=pre-packaged-binary` (PIE 1.5.0 or
+newer). PIE 1.3.8 to 1.3.13 always compiles. PIE 1.3.7 and older cannot install a release with
+prebuilt binaries: update PIE.
 
 [crazy-goat/qrcode-ext](https://github.com/crazy-goat/qrcode-ext) is generated from `php-ext/`
 and `clib/` by `bin/build-ext-mirror.sh` — issues and pull requests belong in this repository.

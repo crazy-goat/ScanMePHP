@@ -13,14 +13,15 @@ tag="$1" dir="$2"
 version="$(jq -er .version checksums.json)" || die "checksums.json has no version"
 [ "v$version" = "$tag" ] || die "checksums.json is for version $version, not for the tag $tag"
 run="$(jq -er '.run | numbers' checksums.json)" || die "checksums.json has no run id"
+add_pie_assets "$version"
 sha="$(run_commit "$run")"
 
 # The commit of the run may be on a release branch that was squash merged and deleted
 git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$sha" \
     || die "cannot fetch commit $sha of run $run"
 # The workflow file is the build recipe: its flags, containers and steps make the binaries too
-git diff --quiet "$sha" HEAD -- clib php-ext src/ffi .github/workflows/release-build.yml \
-    || die "clib/, php-ext/, src/ffi or release-build.yml changed since run $run; build again"
+git diff --quiet "$sha" HEAD -- clib php-ext src/ffi .github/workflows/release-build.yml bin/build-ext-binary.sh \
+    || die "clib/, php-ext/, src/ffi, release-build.yml or build-ext-binary.sh changed since run $run; build again"
 
 download_assets "$run" "$dir"
 

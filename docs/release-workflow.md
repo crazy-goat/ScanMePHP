@@ -97,7 +97,8 @@ Then do these steps in order. `X.Y.Z` is the new version.
    git fetch origin && git merge origin/main && git push
    ```
 
-   If this merge changes `clib/`, `php-ext/`, `src/ffi` or `.github/workflows/release-build.yml`,
+   If this merge changes `clib/`, `php-ext/`, `src/ffi`, `.github/workflows/release-build.yml` or
+   `bin/build-ext-binary.sh`,
    do steps 3 to 6 again after the push. Then wait for `ci-ok` again.
 
    ```bash
@@ -152,6 +153,7 @@ names:
 | `libscanme_qr-macos-x86_64.dylib`, `libscanme_qr-macos-arm64.dylib` | FFI library, macOS |
 | `php-ext-linux-{glibc,musl}-x86_64-php8.4.so` | PHP extension, Linux (2 files) |
 | `php-ext-macos-{x86_64,arm64}-php8.4.so` | PHP extension, macOS (2 files) |
+| `php_scanmeqr-vX.Y.Z_php{8.4,8.5}-{x86_64,arm64}-linux-{glibc,musl}-nts.zip` | Prebuilt PIE binaries, NTS (8 files) |
 | `checksums.txt` | SHA-256 of every asset above, in `sha256sum` format |
 
 `bin/verify-release.sh` downloads them and fails the release when:
@@ -159,7 +161,7 @@ names:
 - `checksums.json` is missing or its version is not the tag,
 - the run is not a successful manual run of `release-build.yml`,
 - a file is missing, is extra, or has another SHA-256,
-- `clib/`, `php-ext/`, `src/ffi` or `.github/workflows/release-build.yml` differ between the commit of the run and the tag.
+- `clib/`, `php-ext/`, `src/ffi`, `.github/workflows/release-build.yml` or `bin/build-ext-binary.sh` differ between the commit of the run and the tag.
 
 The job then extracts the notes of the matching `CHANGELOG.md` section (cut at 120000 characters,
 below the GitHub limit of 125000), writes `checksums.txt` and runs `gh release create --verify-tag`
@@ -196,6 +198,11 @@ Make sure the next milestone `vX.Y.(Z+1)` (or the next minor) exists.
   git switch --detach vX.Y.Z
   bash bin/build-ext-mirror.sh --push vX.Y.Z
   ```
+
+  Do this after the GitHub Release of section 5 exists (needs `gh` and `jq`). The script downloads
+  the PIE zips of that release and checks them against `checksums.json`. It stops before it pushes
+  anything when a zip is missing or differs. Then it pushes the tag and creates the release of the
+  mirror with the zips. If the last step fails, run the command again.
 
 - Check that install instructions work with the new version (`composer require
   crazy-goat/scanmephp`, `pie install crazy-goat/qrcode-ext`). In a clean project with
