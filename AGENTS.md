@@ -118,6 +118,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - No docblocks unless complex logic requires explanation
 
 ### Testing
+- `phpunit.xml` is strict: a deprecation, warning, notice, risky test or test output fails the run.
+  Skipped tests do not. Use PHPUnit attributes, not doc-comment metadata
 - Tests extend `PHPUnit\Framework\TestCase`
 - Test methods: `testDescriptiveName(): void`
 - Use try/finally for temp file cleanup
