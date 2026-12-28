@@ -47,6 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not tested (#133).
 - A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
   skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
+- Tests: the `scanmeqr` extension is checked against the QR reference fixtures; the download
+  integration test now uses a local HTTP server; behaviour is asserted where tests asserted only a
+  type, source text or nothing (#134, #137, #139, #141, #142, #268).
 
 ### Changed
 
