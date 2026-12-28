@@ -14,6 +14,7 @@ use Composer\IO\IOInterface;
 use Composer\Package\PackageInterface;
 use Composer\Package\RootPackageInterface;
 use Composer\Repository\RepositoryInterface;
+use Composer\Util\Platform;
 use CrazyGoat\ScanMePHP\BinaryDownloader;
 use CrazyGoat\ScanMePHP\ChecksumManager;
 use CrazyGoat\ScanMePHP\Composer\Plugin;
@@ -43,15 +44,127 @@ class PluginTest extends TestCase
     {
         $output = $this->runPackageInstall(['name' => 'test/project']);
 
-        if (!extension_loaded('scanmeqr')) {
-            $output = implode("\n", $output);
-            $this->assertStringContainsString('refused', $output);
-            $this->assertStringContainsString('extra.scanmephp.checksums', $output);
+        $this->assertCount(1, $output);
+        $this->assertStringContainsString('https://github.com/crazy-goat/ScanMePHP#checksum-verification', $output[0]);
+        $this->assertDirectoryDoesNotExist($this->installPath);
+    }
+
+    public function testPackageInstallWithoutAPinForThisVersionCreatesNoDownloader(): void
+    {
+        $plugin = new UrlRecordingPlugin();
+
+        $output = $this->runPackageInstall([
+            'name' => 'test/project',
+            'extra' => ['scanmephp' => ['checksums' => [
+                '0.4.5' => [$this->extensionBinaryName() => hash('sha256', 'old')],
+            ]]],
+        ], $plugin);
+
+        $this->assertCount(1, $output);
+        $this->assertSame([], $plugin->urls);
+        $this->assertDirectoryDoesNotExist($this->installPath);
+    }
+
+    public function testPackageInstallDownloadsNothingWhenComposerNetworkIsDisabled(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
         }
 
-        foreach ([$this->installPath . '/ext-binaries', $this->installPath . '/ffi-binaries'] as $dir) {
-            $this->assertSame([], glob($dir . '/*') ?: []);
+        $plugin = new UrlRecordingPlugin();
+        Platform::putEnv('COMPOSER_DISABLE_NETWORK', '1');
+
+        try {
+            $output = $this->runPackageInstall($this->pinnedComposerJson(), $plugin);
+        } finally {
+            Platform::clearEnv('COMPOSER_DISABLE_NETWORK');
         }
+
+        $this->assertCount(1, $output);
+        $this->assertStringContainsString('COMPOSER_DISABLE_NETWORK', $output[0]);
+        $this->assertSame([], $plugin->urls);
+        $this->assertDirectoryDoesNotExist($this->installPath);
+    }
+
+    public function testPackageInstallDoesNotRequestABinaryWhenOnlyAnotherOneIsPinned(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $plugin = new UrlRecordingPlugin();
+
+        $output = implode("\n", $this->runPackageInstall([
+            'name' => 'test/project',
+            'extra' => ['scanmephp' => ['checksums' => [
+                '0.4.6' => ['another-binary' => hash('sha256', 'pinned')],
+            ]]],
+        ], $plugin));
+
+        $this->assertStringContainsString(
+            'No SHA-256 checksum configured for binary ' . $this->extensionBinaryName(),
+            $output
+        );
+        $this->assertSame([], $plugin->urls);
+        $this->assertDirectoryDoesNotExist($this->installPath);
+    }
+
+    public function testPackageInstallRemovesMismatchingBinaryWhenComposerNetworkIsDisabled(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $binaryDir = $this->installPath . '/ext-binaries';
+        mkdir($binaryDir, 0777, true);
+        $binaryPath = $binaryDir . '/' . $this->extensionBinaryName();
+        file_put_contents($binaryPath, 'tampered-binary-content');
+
+        $plugin = new UrlRecordingPlugin();
+        Platform::putEnv('COMPOSER_DISABLE_NETWORK', '1');
+
+        try {
+            $this->runPackageInstall($this->pinnedComposerJson(), $plugin);
+        } finally {
+            Platform::clearEnv('COMPOSER_DISABLE_NETWORK');
+        }
+
+        $this->assertFileDoesNotExist($binaryPath);
+        $this->assertSame([], $plugin->urls);
+    }
+
+    public function testPackageInstallAcceptsAVPrefixedVersionKeyAsTheOptIn(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $plugin = new UrlRecordingPlugin();
+
+        $this->runPackageInstall([
+            'name' => 'test/project',
+            'extra' => ['scanmephp' => ['checksums' => [
+                'v0.4.6' => [$this->extensionBinaryName() => hash('sha256', 'pinned')],
+            ]]],
+        ], $plugin);
+
+        $this->assertNotSame([], $plugin->urls);
+    }
+
+    public function testPackageInstallPrintsUrlAndTargetBeforeDownloading(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $binaryName = $this->extensionBinaryName();
+        $target = $this->installPath . '/ext-binaries/' . $binaryName;
+
+        $output = implode("\n", $this->runPackageInstall($this->pinnedComposerJson(), new UrlRecordingPlugin()));
+
+        $url = 'https://github.com/crazy-goat/scanmephp/releases/download/v0.4.6/' . $binaryName;
+        $this->assertStringContainsString('From: ' . $url . "\n   To:   " . $target, $output);
+        $this->assertLessThan(strpos($output, 'download failed'), strpos($output, $url));
     }
 
     /**
@@ -123,7 +236,7 @@ class PluginTest extends TestCase
         $this->assertSame([$binaryName], array_map(basename(...), glob($binaryDir . '/*') ?: []));
     }
 
-    public function testPackageInstallReplacesUnverifiedBinaryWhenNoChecksumIsPinned(): void
+    public function testPackageInstallRemovesUnverifiedBinaryWhenNoChecksumIsPinned(): void
     {
         if (extension_loaded('scanmeqr')) {
             $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
@@ -144,7 +257,7 @@ class PluginTest extends TestCase
         $this->assertStringContainsString('cannot be verified', $output);
         $this->assertStringNotContainsString('already exists', $output);
         $this->assertFileDoesNotExist($binaryPath, 'an unverifiable binary must not stay where the loader can pick it up');
-        $this->assertSame(1, $extDownloader->downloadCalls, 'the verified download path must be attempted once');
+        $this->assertSame(0, $extDownloader->downloadCalls, 'nothing is downloaded without a pin');
     }
 
     public function testPackageInstallSurvivesAnUnreadableComposerJson(): void
@@ -160,14 +273,10 @@ class PluginTest extends TestCase
         file_put_contents($this->tempDir . '/composer.json', '{"name":"test/project"}');
         chmod($this->tempDir . '/composer.json', 0000);
 
-        // No stub downloader: the real one refuses before it opens a connection.
+        // No stub downloader: without a pin the plugin returns before it creates one.
         $output = implode("\n", $this->runPackageInstall(null));
 
-        $this->assertStringContainsString(
-            'No SHA-256 checksum configured for binary ' . $this->extensionBinaryName(),
-            $output
-        );
-        $this->assertStringContainsString('pure PHP encoder', $output);
+        $this->assertStringContainsString('no SHA-256 checksum is pinned', $output);
     }
 
     public function testPackageInstallSurvivesANonStringPin(): void
@@ -201,7 +310,7 @@ class PluginTest extends TestCase
         $output = implode("\n", $output);
         $this->assertStringContainsString('cannot be verified', $output);
         $this->assertFileDoesNotExist($binaryPath);
-        $this->assertSame(1, $extDownloader->downloadCalls);
+        $this->assertSame(0, $extDownloader->downloadCalls);
     }
 
     public function testPackageInstallSurvivesANonStringChecksumSection(): void
@@ -230,7 +339,7 @@ class PluginTest extends TestCase
         $output = implode("\n", $output);
         $this->assertStringContainsString('cannot be verified', $output);
         $this->assertFileDoesNotExist($binaryPath);
-        $this->assertSame(1, $extDownloader->downloadCalls);
+        $this->assertSame(0, $extDownloader->downloadCalls);
     }
 
     public function testPackageInstallRefusesAWholeSha256SumLineBeforeDownloading(): void
@@ -243,10 +352,8 @@ class PluginTest extends TestCase
         $digest = hash('sha256', 'verified-binary-content');
 
         // The mistake the README warns about: the whole checksums.txt line as
-        // the value. No stub downloader here on purpose — the real one refuses
-        // a download without a usable digest before it opens a connection, so
-        // "refused" in the output is the pre-download refusal and nothing was
-        // fetched.
+        // the value. No stub downloader: without a usable digest the plugin
+        // returns before it creates one.
         $output = $this->runPackageInstall([
             'name' => 'test/project',
             'extra' => [
@@ -257,9 +364,8 @@ class PluginTest extends TestCase
         ]);
 
         $output = implode("\n", $output);
-        // Name the binary: the FFI branch has no pin either way and would print
-        // "refused" on its own, so the generic words prove nothing here.
-        $this->assertStringContainsString('No SHA-256 checksum configured for binary ' . $binaryName, $output);
+        // A whole line is not a digest, so there is no pin for this version at all.
+        $this->assertStringContainsString('no SHA-256 checksum is pinned', $output);
         $this->assertStringNotContainsString('downloaded successfully', $output);
     }
 
@@ -425,7 +531,7 @@ class PluginTest extends TestCase
 
         $plugin = new UrlRecordingPlugin();
 
-        $this->runPackageInstall(['name' => 'test/project'], $plugin);
+        $this->runPackageInstall($this->pinnedComposerJson(), $plugin);
 
         $this->assertNotSame([], $plugin->urls, 'the plugin must create at least one downloader');
         foreach ($plugin->urls as $url) {
@@ -553,6 +659,19 @@ class PluginTest extends TestCase
         $plugin->onPackageInstall($event);
 
         return $output;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pinnedComposerJson(): array
+    {
+        return [
+            'name' => 'test/project',
+            'extra' => ['scanmephp' => ['checksums' => [
+                '0.4.6' => [$this->extensionBinaryName() => hash('sha256', 'pinned')],
+            ]]],
+        ];
     }
 
     /**

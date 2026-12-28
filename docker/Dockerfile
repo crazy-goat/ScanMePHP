@@ -1,11 +1,13 @@
 # Dev/test image for ScanMePHP on a supported PHP version.
+# For development and CI only: do not use it to run an application in production. It runs as
+# a non-root user. On Linux, pass your own user ID so that it can write to the mounted tree.
 # Matches the CI environment: PHP + ffi/gd extensions + composer + build tools
 # for the C++ FFI library in clib/.
 #
 # Build:  docker build -t scanmephp-test --build-arg PHP_VERSION=8.4 docker
-# Run:    docker run --rm -v "$PWD":/app scanmephp-test
-#         docker run --rm -v "$PWD":/app scanmephp-test composer test
-#         docker run --rm -it -v "$PWD":/app scanmephp-test bash
+# Run:    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app scanmephp-test
+#         docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app scanmephp-test composer test
+#         docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD":/app scanmephp-test bash
 
 ARG PHP_VERSION=8.4
 FROM php:${PHP_VERSION}-cli
@@ -16,7 +18,7 @@ FROM php:${PHP_VERSION}-cli
 # on the next point release.
 # hadolint ignore=DL3008
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends cmake g++ make git libpng-dev libffi-dev \
+    && apt-get install -y --no-install-recommends cmake g++ make git unzip libpng-dev libffi-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # PHP extensions used by the project and its tests.
@@ -25,6 +27,12 @@ RUN docker-php-ext-install gd ffi
 
 # Composer (cached layer; pinned to v2 for reproducibility).
 COPY --from=composer/composer:2-bin /composer /usr/bin/composer
+
+# The container runs code from the mounted working tree, so it must not be root (#58).
+# COMPOSER_HOME is writable for any user ID given with --user.
+RUN useradd --create-home --uid 1000 dev
+ENV COMPOSER_HOME=/tmp/composer
+USER 1000:1000
 
 WORKDIR /app
 
