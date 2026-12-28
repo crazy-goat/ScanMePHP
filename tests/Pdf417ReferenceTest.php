@@ -211,6 +211,6 @@ class Pdf417ReferenceTest extends TestCase
             array_pop($region);
         }
 
-        return array_values($region);
+        return $region;
     }
 }

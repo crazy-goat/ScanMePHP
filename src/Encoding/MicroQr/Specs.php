@@ -176,10 +176,10 @@ final class Specs
             return [];
         }
 
-        return array_values(array_map(
+        return array_map(
             static fn (int|string $value): ErrorCorrectionLevel => ErrorCorrectionLevel::from((int) $value),
             array_keys(self::DATA_CODEWORDS[$version]),
-        ));
+        );
     }
 
     public static function dataCodewords(int $version, ?ErrorCorrectionLevel $level): int
@@ -241,10 +241,10 @@ final class Specs
      */
     public static function modes(int $version): array
     {
-        return array_values(array_map(
+        return array_map(
             Mode::from(...),
             array_keys(self::COUNT_BITS[$version]),
-        ));
+        );
     }
 
     public static function terminatorBits(int $version): int

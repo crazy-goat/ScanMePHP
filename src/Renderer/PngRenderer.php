@@ -282,7 +282,7 @@ final class PngRenderer implements RendererInterface
      * columns, rasterised into the same seven glyph rows.
      *
      * @param list<array{string, int}> $band Text, and the module column to centre it on
-     * @param array<string, string> $pixels
+     * @param array<int, string> $pixels
      */
     private function band(
         array $band,
@@ -364,7 +364,7 @@ final class PngRenderer implements RendererInterface
      * One module row as PNG scanlines: a real one, then "same as above"
      * repeats for the remaining pixel rows.
      *
-     * @param array<string, string> $pixels
+     * @param array<int, string> $pixels
      */
     private function scanlines(
         string $moduleRow,

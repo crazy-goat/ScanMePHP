@@ -38,7 +38,7 @@ final class Symbol
     /**
      * @param list<bool|int>|string $modules Flat width*height grid indexed as
      *        [y * width + x]; truthiness (or the byte '1') marks a dark module.
-     * @param list<int>|null $rowHeights Relative height of each module row, in
+     * @param array<int>|null $rowHeights Relative height of each module row, in
      *        module units — see getRowHeights(). Null means every row is one
      *        module tall, which is what every matrix symbology wants.
      * @param string|null $text Human-readable interpretation to print beneath

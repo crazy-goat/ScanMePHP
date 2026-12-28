@@ -361,7 +361,7 @@ class MicroQrTest extends TestCase
                 sprintf(
                     '%s at %s',
                     addcslashes($data, "\0..\37\177..\377"),
-                    $version === null ? 'any version' : $version->name,
+                    $version->name ?? 'any version',
                 ),
             );
         }

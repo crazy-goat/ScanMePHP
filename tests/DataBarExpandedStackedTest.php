@@ -194,7 +194,7 @@ class DataBarExpandedStackedTest extends TestCase
                     continue;
                 }
 
-                if (substr($row, 0, 4) !== '0000' || substr($row, -4) !== '0000') {
+                if (!str_starts_with($row, '0000') || !str_ends_with($row, '0000')) {
                     $offenders[] = "{$data} row {$index}";
                 }
             }
