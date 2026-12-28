@@ -1412,12 +1412,12 @@ The classes are in `CrazyGoat\ScanMePHP\Exception`. They have no common base cla
 | `UnknownGeneratorException`, `UnknownRendererException` | No generator or renderer has this name. |
 | `UnsupportedDataException` | The symbology cannot encode the data. |
 | `InvalidDataException` | A direct encoder gets empty data, or the forced mode cannot encode the data. |
-| `DataTooLargeException` | The data does not fit in the symbol, or in the pinned version or size. |
+| `DataTooLargeException` | The data is longer than the symbology reads at all, or does not fit in the pinned version or size. |
 | `IncompatibleRendererException` | The renderer cannot draw this symbol, for example its module shape or its text. |
 | `UnsupportedOptionsException` | No component takes an option bag, or two bags take the same slot. |
 | `InvalidConfigurationException` | A version or a module size is out of range, or the output would be too large (see below). |
 | `RenderException` | A colour is not `#RRGGBB`, a label cannot be drawn (SVG and HTML: more than 4096 bytes; PNG and GD: a character without a glyph), an extension or image format is missing, or the image cannot be written. |
-| `NoBackendAvailableException` | No encoder backend can do the job, for example a pinned version and mask together. |
+| `NoBackendAvailableException` | No encoder backend of the generator can do the job, for example in a custom `BackendSelector` without the portable QR backend. |
 | `FileWriteException` | `toFile()`: the directory is not writable, or the write fails. |
 | `\InvalidArgumentException` | A negative quiet zone or side margin, a bar height below 1, or a compression level or quality out of range. |
 

@@ -836,6 +836,14 @@ number is worse than a compile error.
 
 ### Fixed
 
+- Very long input is refused before any encoding work, with a `DataTooLargeException`. Before,
+  200000 bytes stopped PHP in the `aztec` generator and took up to 55 seconds in others (#362).
+  Each generator has a limit that is not below its capacity; a linear symbology takes at most
+  40000 bytes. `GeneratorCapabilities::$maxDataBytes` shows the limit.
+- A pinned QR version that is too small for the data throws `DataTooLargeException` for every
+  version, not only for versions 28 to 40.
+- `GdRenderer` and `ImagickRenderer` refuse a symbol with hexagonal modules in a direct
+  `render()` call.
 - The encoder, FFI and benchmark fixes of 0.6.0 and 0.7.0 apply to the v2 code too:
   `Encoder::encodeAtMask()` and `encodeGs1AtMask()` refuse a version outside 1 to 40 (#76),
   the benchmark scripts stop with a message when the FFI library is missing (#119, #152), and a
