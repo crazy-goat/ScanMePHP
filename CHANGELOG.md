@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DownloadException` (#184).
 - `PlatformDetector::getExtensionBinaryName()` returns the name of a prebuilt extension. The
   Composer plugin and the tests use it (#194).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
 
 ### Changed
 
