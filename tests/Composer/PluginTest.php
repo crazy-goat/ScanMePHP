@@ -315,7 +315,6 @@ class PluginTest extends TestCase
         $workflow = (string) file_get_contents(__DIR__ . '/../../.github/workflows/release-build.yml');
         $plugin = new Plugin();
         $phpVersion = (new \ReflectionMethod($plugin, 'getPhpVersion'))->invoke($plugin);
-        $binaryName = new \ReflectionMethod($plugin, 'getExtensionBinaryName');
         // The workflow's matrix writes the PHP version as major.minor, for example '8.4'.
         $matrixPhpVersion = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
 
@@ -340,7 +339,7 @@ class PluginTest extends TestCase
                     '${{ matrix.php-version }}' => $matrixPhpVersion,
                 ]);
 
-                $this->assertSame($published, $binaryName->invoke($plugin, $os, $variant, $arch, $phpVersion));
+                $this->assertSame($published, PlatformDetector::getExtensionBinaryName($os, $variant, $arch, $phpVersion));
             }
         }
     }
@@ -954,28 +953,13 @@ class PluginTest extends TestCase
         ];
     }
 
-    /**
-     * Mirrors Plugin::getExtensionBinaryName() on purpose: if the plugin's
-     * naming ever changes, these tests fail loudly instead of silently
-     * testing a stale file path.
-     */
     private function extensionBinaryName(): string
     {
         $os = PlatformDetector::getOperatingSystem();
         $arch = PlatformDetector::getArchitecture();
         $variant = $os === 'linux' ? PlatformDetector::getLinuxVariant() : null;
 
-        if (!preg_match('/^(\d+\.\d+)/', PHP_VERSION, $matches)) {
-            $this->fail('Could not determine PHP version');
-        }
-        $phpVersion = $matches[1];
-
-        return match ($os) {
-            'linux' => sprintf('php-ext-linux-%s-%s-php%s.so', $variant ?? 'glibc', $arch, $phpVersion),
-            'macos' => sprintf('php-ext-macos-%s-php%s.so', $arch, $phpVersion),
-            'windows' => sprintf('php-ext-windows-%s-php%s.dll', $arch, $phpVersion),
-            default => $this->fail('Unsupported OS: ' . $os),
-        };
+        return PlatformDetector::getExtensionBinaryName($os, $variant, $arch, PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION);
     }
 
     /**

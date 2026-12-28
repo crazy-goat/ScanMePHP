@@ -76,6 +76,35 @@ class BuilderTest extends TestCase
         $builder->build();
     }
 
+    public function testBuildNamesTheDirectoryItCannotCreate(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('The fake build tools are shell scripts');
+        }
+
+        // Stand-ins that only have to be found on PATH: build() stops before it runs them
+        mkdir($this->tempDir . '/bin');
+        foreach (['cmake', 'g++'] as $tool) {
+            file_put_contents($this->tempDir . '/bin/' . $tool, "#!/bin/sh\nexit 1\n");
+            chmod($this->tempDir . '/bin/' . $tool, 0755);
+        }
+        // A file where the directory must go, so that mkdir() fails also for root
+        mkdir($this->tempDir . '/clib');
+        file_put_contents($this->tempDir . '/clib/build', '');
+
+        $path = (string) getenv('PATH');
+        putenv('PATH=' . $this->tempDir . '/bin:' . $path);
+
+        try {
+            $this->expectException(BuildException::class);
+            $this->expectExceptionMessage('Failed to create the build directory ' . $this->tempDir . '/clib/build');
+
+            (new Builder($this->tempDir))->build();
+        } finally {
+            putenv('PATH=' . $path);
+        }
+    }
+
     /**
      * Exception messages must not leak raw command output / local paths.
      * The factory message for a failed step is static and contains only
