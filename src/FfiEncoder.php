@@ -131,8 +131,13 @@ class FfiEncoder implements EncoderInterface
 
     private static function findLibraryPath(): ?string
     {
-        $vendorBinary = dirname(__DIR__) . '/../../crazy-goat/scanmephp/ffi-binaries/' . PlatformDetector::getCurrentPlatformBinaryName();
-        if (self::isLoadable($vendorBinary)) {
+        try {
+            $vendorBinary = dirname(__DIR__) . '/../../crazy-goat/scanmephp/ffi-binaries/' . PlatformDetector::getCurrentPlatformBinaryName();
+        } catch (\RuntimeException) {
+            // An unknown system or processor has no prebuilt binary; a local build can still work (#350)
+            $vendorBinary = null;
+        }
+        if ($vendorBinary !== null && self::isLoadable($vendorBinary)) {
             return $vendorBinary;
         }
 
