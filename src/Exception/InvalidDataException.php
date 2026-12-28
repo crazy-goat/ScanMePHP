@@ -13,6 +13,7 @@ class InvalidDataException extends Exception
         return new self('Data cannot be empty');
     }
 
+    /** @deprecated ScanMePHP does not throw this any more: QRCode accepts any non-empty data (#54). */
     public static function invalidUrl(string $url): self
     {
         return new self(sprintf('Invalid URL provided: "%s"', $url));

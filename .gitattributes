@@ -2,6 +2,7 @@
 /bench/ export-ignore
 /clib/build/ export-ignore
 /tests/ export-ignore
+/tests/fixtures/golden/* -text
 /tools/ export-ignore
 /.github/ export-ignore
 /.phpunit.cache/ export-ignore
@@ -11,6 +12,5 @@
 /.php-cs-fixer.php export-ignore
 /rector.php export-ignore
 BENCHMARK.md export-ignore
-OPTIMIZATION_RESULTS.md export-ignore
 /docs/ export-ignore
 /.clang-format export-ignore

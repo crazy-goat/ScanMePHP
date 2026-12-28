@@ -5,19 +5,16 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 /**
- * The contract is encode($url, $errorCorrectionLevel): an implementation chooses the smallest
- * QR version that holds the data.
+ * The interface has no mode parameter. An implementation encodes in Byte mode unless it offers
+ * more, as Encoder does with its own `$forcedMode` argument. FastEncoder and NativeEncoder have
+ * no such argument. FfiEncoder has one and throws InvalidConfigurationException for any mode
+ * but Byte.
  *
- * Extra optional parameters are not part of the contract. Only Encoder honours a requested
- * version, so QRCode uses Encoder when QRCodeConfig has a fixed version. PHP accepts extra
- * arguments without an error, so another implementation ignores a requested version silently.
+ * The interface has no version parameter either. Encoder and FfiEncoder honour their
+ * `$requestedVersion` argument; FfiEncoder uses Encoder for it.
  */
 interface EncoderInterface
 {
-    /**
-     * @throws Exception\InvalidDataException when $url is empty
-     * @throws Exception\DataTooLargeException when $url does not fit in version 40
-     */
     public function encode(
         string $url,
         ErrorCorrectionLevel $errorCorrectionLevel,

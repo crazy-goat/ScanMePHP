@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP;
 
+use CrazyGoat\ScanMePHP\Encoding\DataAnalyzer;
 use CrazyGoat\ScanMePHP\Encoding\DataEncoder;
 use CrazyGoat\ScanMePHP\Encoding\MaskSelector;
 use CrazyGoat\ScanMePHP\Encoding\MatrixBuilder;
@@ -15,6 +16,7 @@ use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 class Encoder implements EncoderInterface
 {
+    private readonly DataAnalyzer $dataAnalyzer;
     private readonly DataEncoder $dataEncoder;
     private readonly ReedSolomon $reedSolomon;
     private readonly MatrixBuilder $matrixBuilder;
@@ -24,7 +26,7 @@ class Encoder implements EncoderInterface
     // [version-1][errorCorrectionLevel][mode] = capacity
     // Modes: 0=Numeric, 1=Alphanumeric, 2=Byte, 3=Kanji
     // Source: ISO/IEC 18004:2015 Table 7
-    private array $capacityTable = [
+    private const CAPACITY_TABLE = [
         [[41, 25, 17, 10], [34, 20, 14, 8], [27, 16, 11, 7], [17, 10, 7, 4]],           // v1
         [[77, 47, 32, 20], [63, 38, 26, 16], [48, 29, 20, 12], [34, 20, 14, 8]],         // v2
         [[127, 77, 53, 32], [101, 61, 42, 26], [77, 47, 32, 20], [58, 35, 24, 15]],      // v3
@@ -71,19 +73,13 @@ class Encoder implements EncoderInterface
 
     public function __construct()
     {
+        $this->dataAnalyzer = new DataAnalyzer();
         $this->dataEncoder = new DataEncoder();
         $this->reedSolomon = new ReedSolomon();
         $this->matrixBuilder = new MatrixBuilder();
         $this->maskSelector = new MaskSelector();
     }
 
-    /**
-     * @param int $requestedVersion 1-40, or 0 for the smallest version that fits. Not part of EncoderInterface.
-     * @param Mode|null $forcedMode Ignored: the data is always encoded in Byte mode.
-     * @throws InvalidDataException
-     * @throws DataTooLargeException
-     * @throws InvalidConfigurationException when $requestedVersion is outside 0-40
-     */
     public function encode(
         string $url,
         ErrorCorrectionLevel $errorCorrectionLevel,
@@ -101,26 +97,28 @@ class Encoder implements EncoderInterface
             throw InvalidConfigurationException::invalidVersion($requestedVersion);
         }
 
-        $mode = Mode::Byte;
+        $mode = $forcedMode ?? Mode::Byte;
 
         // Determine version
-        $version = $this->determineVersion($data, $errorCorrectionLevel, $requestedVersion);
+        $version = $this->determineVersion($data, $errorCorrectionLevel, $requestedVersion, $mode);
 
         // Byte-mode symbols up to v27 take the bitset fast path (identical output);
         // the readable pipeline below stays for v28-v40.
-        if ($version <= FastEncoder::MAX_VERSION) {
+        if ($mode === Mode::Byte && $version <= FastEncoder::MAX_VERSION) {
             $this->fastEncoder ??= new FastEncoder();
             return $this->fastEncoder->encodeVersion($data, $errorCorrectionLevel, $version);
         }
 
-        // Encode data
-        $encodedData = $this->dataEncoder->encode($data, $mode, $version);
-
         // Calculate total capacity
         $totalCapacity = $this->getTotalDataCodewords($version, $errorCorrectionLevel);
 
-        // Add terminator and padding
-        $encodedData = $this->dataEncoder->addTerminatorAndPadding($encodedData, $totalCapacity);
+        // Encode data, add terminator and padding
+        $encodedData = $mode === Mode::Byte
+            ? $this->dataEncoder->encodeByteCodewords($data, $version, $totalCapacity)
+            : $this->dataEncoder->addTerminatorAndPadding(
+                $this->dataEncoder->encode($data, $mode, $version),
+                $totalCapacity
+            );
 
         // Generate ECC per block and interleave all codewords
         $allCodewords = $this->reedSolomon->encodeWithInterleaving(
@@ -135,24 +133,35 @@ class Encoder implements EncoderInterface
 
         $this->matrixBuilder->applyMaskAndFormatInfo($matrix, $errorCorrectionLevel, $maskPattern);
 
-        return $matrix;
+        // A fresh matrix drops the reserved bitmap (one array element per
+        // module) that the pipeline cached on the working one.
+        return Matrix::fromModuleString($version, $matrix->toModuleString());
     }
 
     /**
-     * @param Mode|null $forcedMode Ignored: the capacity is always that of Byte mode.
-     * @throws DataTooLargeException
+     * The smallest version that holds $data in $forcedMode (Byte when null).
+     *
+     * @throws InvalidDataException when $data has characters that $forcedMode cannot encode
+     * @throws DataTooLargeException when $data does not fit in version 40
      */
     public function getMinimumVersion(
         string $data,
         ErrorCorrectionLevel $errorCorrectionLevel,
         ?Mode $forcedMode = null
     ): int {
-        $modeIndex = 2;
-        $dataLength = strlen($data);
+        $mode = $forcedMode ?? Mode::Byte;
+        $this->assertFitsMode($data, $mode);
+        $modeIndex = match ($mode) {
+            Mode::Numeric => 0,
+            Mode::Alphanumeric => 1,
+            Mode::Byte => 2,
+            Mode::Kanji => 3,
+        };
+        $dataLength = $this->dataAnalyzer->getDataLength($data, $mode);
         $eccIndex = $errorCorrectionLevel->value;
 
         for ($version = 1; $version <= 40; $version++) {
-            $capacity = $this->capacityTable[$version - 1][$eccIndex][$modeIndex];
+            $capacity = self::CAPACITY_TABLE[$version - 1][$eccIndex][$modeIndex];
             if ($dataLength <= $capacity) {
                 return $version;
             }
@@ -164,9 +173,6 @@ class Encoder implements EncoderInterface
         );
     }
 
-    /**
-     * @param Mode|null $forcedMode Ignored: the capacity is always that of Byte mode.
-     */
     public function validateDataFits(
         string $data,
         int $version,
@@ -184,9 +190,10 @@ class Encoder implements EncoderInterface
     private function determineVersion(
         string $data,
         ErrorCorrectionLevel $errorCorrectionLevel,
-        int $requestedVersion
+        int $requestedVersion,
+        Mode $mode
     ): int {
-        $minimumVersion = $this->getMinimumVersion($data, $errorCorrectionLevel);
+        $minimumVersion = $this->getMinimumVersion($data, $errorCorrectionLevel, $mode);
 
         if ($requestedVersion === 0) {
             // Auto-detect version
@@ -203,6 +210,20 @@ class Encoder implements EncoderInterface
         }
 
         return $requestedVersion;
+    }
+
+    private function assertFitsMode(string $data, Mode $mode): void
+    {
+        $fits = $data === '' || match ($mode) {
+            Mode::Numeric => $this->dataAnalyzer->isNumeric($data),
+            Mode::Alphanumeric => $this->dataAnalyzer->isAlphanumeric($data),
+            Mode::Kanji => $this->dataAnalyzer->isKanji($data),
+            Mode::Byte => true,
+        };
+
+        if (!$fits) {
+            throw InvalidDataException::incompatibleMode($mode->name, $data);
+        }
     }
 
     private const TOTAL_CODEWORDS = [

@@ -1,6 +1,6 @@
 /*
   +----------------------------------------------------------------------+
-  | PHP Version 8.1+                                                     |
+  | PHP Version 8.4+                                                     |
   +----------------------------------------------------------------------+
   | Copyright (c) 2024 Crazy Goat                                        |
   +----------------------------------------------------------------------+
@@ -22,7 +22,7 @@
 extern zend_module_entry scanme_qr_module_entry;
 #define phpext_scanme_qr_ptr &scanme_qr_module_entry
 
-#define PHP_SCANME_QR_VERSION "0.5.3"
+#define PHP_SCANME_QR_VERSION "0.6.0"
 
 #if defined(ZTS) && defined(COMPILE_DL_SCANME_QR)
 ZEND_TSRMLS_CACHE_EXTERN()

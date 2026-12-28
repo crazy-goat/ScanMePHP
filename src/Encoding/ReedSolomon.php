@@ -6,12 +6,13 @@ namespace CrazyGoat\ScanMePHP\Encoding;
 
 class ReedSolomon
 {
-    private int $primitive = 0x11d;
-    private array $expTable;
-    private array $logTable;
+    private const PRIMITIVE = 0x11d;
+
+    private static array $expTable = [];
+    private static array $logTable = [];
 
     /** @var array<int, array> Cached generator polynomials keyed by degree */
-    private array $generatorCache = [];
+    private static array $generatorCache = [];
 
     /**
      * Cached transposed factor tables keyed by eccCount.
@@ -19,7 +20,7 @@ class ReedSolomon
      * Eliminates per-byte log lookups in the inner encode loop.
      * @var array<int, array<int, int[]>>
      */
-    private array $factorTableCache = [];
+    private static array $factorTableCache = [];
 
     // [version-1][ecl] = [g1_blocks, g1_data, ecc_per_block, g2_blocks, g2_data]
     private const EC_BLOCKS = [
@@ -65,29 +66,72 @@ class ReedSolomon
         [[19,118,30,6,119],[18,47,28,31,48],[34,24,30,34,25],[20,15,30,61,16]], // v40
     ];
 
+    // [version-1][ecl] = ECC codewords of the whole symbol
+    private const ECC_COUNTS = [
+        [7, 10, 13, 17],
+        [10, 16, 22, 28],
+        [15, 26, 36, 44],
+        [20, 36, 52, 64],
+        [26, 48, 72, 88],
+        [36, 64, 96, 112],
+        [40, 72, 108, 130],
+        [48, 88, 132, 156],
+        [60, 110, 160, 192],
+        [72, 130, 192, 224],
+        [80, 150, 224, 264],
+        [96, 176, 260, 308],
+        [104, 198, 288, 352],
+        [120, 216, 320, 384],
+        [132, 240, 360, 432],
+        [144, 280, 408, 480],
+        [168, 308, 448, 532],
+        [180, 338, 504, 588],
+        [196, 364, 546, 650],
+        [224, 416, 600, 700],
+        [224, 442, 644, 750],
+        [252, 476, 690, 816],
+        [270, 504, 750, 900],
+        [300, 560, 810, 960],
+        [312, 588, 870, 1050],
+        [336, 644, 952, 1110],
+        [360, 700, 1020, 1200],
+        [390, 728, 1050, 1260],
+        [420, 784, 1140, 1350],
+        [450, 812, 1200, 1440],
+        [480, 868, 1290, 1530],
+        [510, 924, 1350, 1620],
+        [540, 980, 1440, 1710],
+        [570, 1036, 1530, 1800],
+        [570, 1064, 1590, 1890],
+        [600, 1120, 1680, 1980],
+        [630, 1204, 1770, 2100],
+        [660, 1260, 1860, 2220],
+        [720, 1316, 1950, 2310],
+        [750, 1372, 2040, 2430],
+    ];
+
     public function __construct()
     {
-        $this->initGaloisField();
+        if (self::$expTable === []) {
+            $this->initGaloisField();
+        }
     }
 
     private function initGaloisField(): void
     {
-        $this->expTable = [];
-        $this->logTable = [];
-
         $x = 1;
         for ($i = 0; $i < 255; $i++) {
-            $this->expTable[$i] = $x;
-            $this->logTable[$x] = $i;
+            self::$expTable[$i] = $x;
+            self::$logTable[$x] = $i;
             $x <<= 1;
             if ($x & 0x100) {
-                $x ^= $this->primitive;
+                $x ^= self::PRIMITIVE;
             }
         }
-        $this->expTable[255] = $this->expTable[0];
+        self::$expTable[255] = self::$expTable[0];
 
         for ($i = 256; $i < 512; $i++) {
-            $this->expTable[$i] = $this->expTable[$i - 255];
+            self::$expTable[$i] = self::$expTable[$i - 255];
         }
     }
 
@@ -167,13 +211,13 @@ class ReedSolomon
      */
     private function getFactorTable(int $eccCount): array
     {
-        if (isset($this->factorTableCache[$eccCount])) {
-            return $this->factorTableCache[$eccCount];
+        if (isset(self::$factorTableCache[$eccCount])) {
+            return self::$factorTableCache[$eccCount];
         }
 
         $generator = $this->getGeneratorPolynomial($eccCount);
-        $expTable = $this->expTable;
-        $logTable = $this->logTable;
+        $expTable = self::$expTable;
+        $logTable = self::$logTable;
 
         // Pre-compute log of each generator coefficient.
         // Most coefficients are non-zero, but intermediate coefficients CAN be zero
@@ -198,7 +242,7 @@ class ReedSolomon
             $factorTable[$f] = $row;
         }
 
-        $this->factorTableCache[$eccCount] = $factorTable;
+        self::$factorTableCache[$eccCount] = $factorTable;
         return $factorTable;
     }
 
@@ -207,19 +251,19 @@ class ReedSolomon
      */
     private function getGeneratorPolynomial(int $degree): array
     {
-        if (isset($this->generatorCache[$degree])) {
-            return $this->generatorCache[$degree];
+        if (isset(self::$generatorCache[$degree])) {
+            return self::$generatorCache[$degree];
         }
 
         $poly = $this->buildGeneratorPolynomial($degree);
-        $this->generatorCache[$degree] = $poly;
+        self::$generatorCache[$degree] = $poly;
         return $poly;
     }
 
     private function buildGeneratorPolynomial(int $degree): array
     {
-        $expTable = $this->expTable;
-        $logTable = $this->logTable;
+        $expTable = self::$expTable;
+        $logTable = self::$logTable;
 
         $gen = array_fill(0, $degree + 1, 0);
         $gen[0] = 1;
@@ -236,54 +280,11 @@ class ReedSolomon
 
     public function getEccCount(int $version, int $errorCorrectionLevel): int
     {
-        $eccTable = [
-            [7, 10, 13, 17],
-            [10, 16, 22, 28],
-            [15, 26, 36, 44],
-            [20, 36, 52, 64],
-            [26, 48, 72, 88],
-            [36, 64, 96, 112],
-            [40, 72, 108, 130],
-            [48, 88, 132, 156],
-            [60, 110, 160, 192],
-            [72, 130, 192, 224],
-            [80, 150, 224, 264],
-            [96, 176, 260, 308],
-            [104, 198, 288, 352],
-            [120, 216, 320, 384],
-            [132, 240, 360, 432],
-            [144, 280, 408, 480],
-            [168, 308, 448, 532],
-            [180, 338, 504, 588],
-            [196, 364, 546, 650],
-            [224, 416, 600, 700],
-            [224, 442, 644, 750],
-            [252, 476, 690, 816],
-            [270, 504, 750, 900],
-            [300, 560, 810, 960],
-            [312, 588, 870, 1050],
-            [336, 644, 952, 1110],
-            [360, 700, 1020, 1200],
-            [390, 728, 1050, 1260],
-            [420, 784, 1140, 1350],
-            [450, 812, 1200, 1440],
-            [480, 868, 1290, 1530],
-            [510, 924, 1350, 1620],
-            [540, 980, 1440, 1710],
-            [570, 1036, 1530, 1800],
-            [570, 1064, 1590, 1890],
-            [600, 1120, 1680, 1980],
-            [630, 1204, 1770, 2100],
-            [660, 1260, 1860, 2220],
-            [720, 1316, 1950, 2310],
-            [750, 1372, 2040, 2430],
-        ];
-
         if ($version < 1 || $version > 40) {
             throw new \InvalidArgumentException("Invalid version: {$version}");
         }
 
-        return $eccTable[$version - 1][$errorCorrectionLevel];
+        return self::ECC_COUNTS[$version - 1][$errorCorrectionLevel];
     }
 
     public function getTotalDataCodewords(int $version, int $errorCorrectionLevel): int

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use FFI;
 
@@ -31,10 +32,6 @@ class FfiEncoder implements EncoderInterface
 
     private readonly FFI $ffi;
 
-    /**
-     * @throws \RuntimeException when ext-ffi is missing or the file does not exist
-     * @throws \FFI\Exception when FFI is not allowed or the file is not a usable library
-     */
     public function __construct(string $libraryPath)
     {
         if (!extension_loaded('ffi')) {
@@ -50,13 +47,6 @@ class FfiEncoder implements EncoderInterface
         $this->ffi = self::load($libraryPath);
     }
 
-    /**
-     * @param int $requestedVersion Unused and deprecated: the version is always automatic. Use Encoder.
-     * @param Mode|null $forcedMode Unused and deprecated: the data is always encoded in Byte mode.
-     * @throws InvalidDataException
-     * @throws Exception\DataTooLargeException
-     * @throws \RuntimeException when the library fails for another reason
-     */
     public function encode(
         string $data,
         ErrorCorrectionLevel $errorCorrectionLevel,
@@ -65,6 +55,15 @@ class FfiEncoder implements EncoderInterface
     ): Matrix {
         if ($data === '') {
             throw InvalidDataException::emptyData();
+        }
+
+        if ($forcedMode instanceof Mode && $forcedMode !== Mode::Byte) {
+            throw InvalidConfigurationException::unsupportedMode('FfiEncoder', $forcedMode);
+        }
+
+        // The C API cannot take a version. The PHP encoder honours it, as in QRCode.
+        if ($requestedVersion !== 0) {
+            return (new Encoder())->encode($data, $errorCorrectionLevel, $requestedVersion);
         }
 
         $out = $this->ffi->new('scanme_qr_result_t');
@@ -151,6 +150,11 @@ class FfiEncoder implements EncoderInterface
             self::load($libraryPath);
         } catch (\FFI\Exception) {
             return false;
+        } catch (\RuntimeException $e) {
+            // A broken installation: fall back, but do not hide why
+            error_log('ScanMePHP: ' . $e->getMessage());
+
+            return false;
         }
 
         return true;
@@ -190,10 +194,19 @@ class FfiEncoder implements EncoderInterface
 
     private static function load(string $libraryPath): FFI
     {
-        return self::$instances[$libraryPath] ??= FFI::cdef(
-            (string) file_get_contents(__DIR__ . '/ffi/scanme_qr.h'),
-            $libraryPath
-        );
+        return self::$instances[$libraryPath] ??= FFI::cdef(self::readHeader(), $libraryPath);
+    }
+
+    private static function readHeader(): string
+    {
+        $path = __DIR__ . '/ffi/scanme_qr.h';
+        // @: the exception below says it, and FFI::cdef() would accept an empty header
+        $header = @file_get_contents($path);
+        if ($header === false) {
+            throw new \RuntimeException(sprintf('FFI header file not found or not readable: %s', $path));
+        }
+
+        return $header;
     }
 
     /**

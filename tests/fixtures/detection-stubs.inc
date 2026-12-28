@@ -15,11 +15,21 @@ use CrazyGoat\ScanMePHP\Tests\DetectionProbes;
 
 const PHP_OS_FAMILY = 'Linux';
 
-function shell_exec(string $command): string
+function shell_exec(string $command): string|false|null
 {
     DetectionProbes::$shellExec++;
 
-    return 'ldd (GNU libc) 2.39';
+    return DetectionProbes::$lddOutput;
+}
+
+function function_exists(string $function): bool
+{
+    return $function === 'shell_exec' ? DetectionProbes::$shellAvailable : \function_exists($function);
+}
+
+function file_get_contents(string $filename): string|false
+{
+    return $filename === '/proc/self/maps' ? DetectionProbes::$maps : \file_get_contents($filename);
 }
 
 function file_exists(string $filename): bool

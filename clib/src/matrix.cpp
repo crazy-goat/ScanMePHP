@@ -12,13 +12,11 @@ static void place_finder(QRMatrix& m, int tx, int ty) {
             int x = tx + dx, y = ty + dy;
             if (x < 0 || x >= m.size || y < 0 || y >= m.size)
                 continue;
-            bool dark = false;
-            if (dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6) {
-                if (dx == 0 || dx == 6 || dy == 0 || dy == 6)
-                    dark = true;
-                else if (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4)
-                    dark = true;
-            }
+            // The outer ring and the 3x3 centre are dark, the rest and the separator are not.
+            const bool ring = (dx == 0 || dx == 6) && dy >= 0 && dy <= 6;
+            const bool edge = (dy == 0 || dy == 6) && dx >= 0 && dx <= 6;
+            const bool centre = dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4;
+            const bool dark = ring || edge || centre;
             m.set_function(x, y, dark);
         }
     }

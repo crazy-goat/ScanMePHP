@@ -1,6 +1,6 @@
 /*
   +----------------------------------------------------------------------+
-  | NativeEncoderCore class implementation                               |
+  | NativeEncoderExt class implementation                                |
   +----------------------------------------------------------------------+
 */
 
@@ -16,7 +16,7 @@
 #include "native_encoder.h"
 #include "scanme_qr.h"
 
-/* Object structure for NativeEncoderCore */
+/* Object structure for NativeEncoderExt */
 typedef struct {
     zend_object std;
 } scanme_qr_native_encoder_object;
@@ -123,7 +123,7 @@ static PHP_METHOD(NativeEncoderExt, encodeRaw) {
     zend_hash_real_init_packed(Z_ARRVAL(data_array));
 
     ZEND_HASH_FILL_PACKED(Z_ARRVAL(data_array)) {
-        zval module;
+        zval module = {0};
         for (uint32_t i = 0; i < total_modules; i++) {
             ZVAL_BOOL(&module, result.modules[i] != 0);
             ZEND_HASH_FILL_ADD(&module);
@@ -192,7 +192,7 @@ static PHP_METHOD(NativeEncoderExt, encodeMatrix) {
 }
 
 /*
- * Register the NativeEncoderCore class
+ * Register NativeEncoder class
  */
 void scanme_qr_register_native_encoder(zend_class_entry* parent_ce) {
     zend_class_entry ce;

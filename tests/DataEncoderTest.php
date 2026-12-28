@@ -6,6 +6,7 @@ namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\Encoding\DataEncoder;
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -36,6 +37,19 @@ final class DataEncoderTest extends TestCase
         $this->assertSame($expected, bin2hex(pack('C*', ...$codewords)));
     }
 
+    public function testPaddingAcceptsBitsThatFillTheCapacity(): void
+    {
+        $this->assertSame([0xff, 0xff], (new DataEncoder())->addTerminatorAndPadding(array_fill(0, 16, 1), 2));
+    }
+
+    public function testPaddingRejectsBitsAboveTheCapacity(): void
+    {
+        $this->expectException(DataTooLargeException::class);
+        $this->expectExceptionMessage('Data needs 17 bits but the symbol holds 16');
+
+        (new DataEncoder())->addTerminatorAndPadding(array_fill(0, 17, 1), 2);
+    }
+
     public function testKanjiEncodesValidPairs(): void
     {
         // 4 bits of mode, 8 bits of count, 13 bits per pair
@@ -45,6 +59,8 @@ final class DataEncoderTest extends TestCase
     #[TestWith(['AB'])]
     #[TestWith(["\x93\x5fAB"])]
     #[TestWith(["\x93\x5f\x93"])]
+    #[TestWith(["\x82\x00"])]
+    #[TestWith(["\x81\x7f"])]
     public function testKanjiRejectsInvalidBytePair(string $data): void
     {
         $this->expectException(InvalidDataException::class);

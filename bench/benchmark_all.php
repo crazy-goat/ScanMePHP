@@ -41,7 +41,7 @@ echo "=== Encoder benchmark — {$iterations} iterations per case ===\n";
 echo "PHP Encoder:      available\n";
 echo "FastEncoder:      " . ($fastAvailable ? "available (64-bit PHP)" : "NOT available (requires 64-bit PHP)") . "\n";
 echo "FfiEncoder:       " . ($ffiAvailable  ? "available ({$libraryPath})" : "NOT available (build clib first)") . "\n";
-echo "NativeEncoder: " . ($extAvailable  ? "available (php-ext loaded)" : "NOT available (load php-ext first)") . "\n";
+echo "NativeEncoderExt: " . ($extAvailable  ? "available (php-ext loaded)" : "NOT available (load php-ext first)") . "\n";
 echo "\n";
 
 $fmt = "%-22s  %10s  %10s  %10s  %10s  %8s  %8s  %8s\n";
@@ -79,11 +79,11 @@ echo str_repeat('-', 98) . "\n";
 
 if ($extAvailable) {
     echo "\n=== Speedup vs Pure PHP ===\n";
-    echo "NativeEncoder is ~" . number_format($phpMs / $extMs, 1) . "x faster than pure PHP encoder\n";
+    echo "NativeEncoderExt is ~" . number_format($phpMs / $extMs, 1) . "x faster than pure PHP encoder\n";
     if ($fastAvailable) {
-        echo "NativeEncoder is ~" . number_format($fastMs / $extMs, 1) . "x faster than FastEncoder\n";
+        echo "NativeEncoderExt is ~" . number_format($fastMs / $extMs, 1) . "x faster than FastEncoder\n";
     }
     if ($ffiAvailable) {
-        echo "NativeEncoder is ~" . number_format($ffiMs / $extMs, 1) . "x faster than FfiEncoder\n";
+        echo "NativeEncoderExt is ~" . number_format($ffiMs / $extMs, 1) . "x faster than FfiEncoder\n";
     }
 }

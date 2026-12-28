@@ -74,6 +74,25 @@ class EncoderTest extends TestCase
         (new Encoder())->encode('https://example.com', ErrorCorrectionLevel::Low, $version);
     }
 
+    public function testFastEncoderRejectsEmptyString(): void
+    {
+        $this->expectException(InvalidDataException::class);
+        $this->expectExceptionMessage('Data cannot be empty');
+
+        (new FastEncoder())->encode('', ErrorCorrectionLevel::Low);
+    }
+
+    /** Above v27 FastEncoder hands the data to Encoder. */
+    #[TestWith([ErrorCorrectionLevel::Low, 2953])]
+    #[TestWith([ErrorCorrectionLevel::High, 1273])]
+    public function testFastEncoderFillsVersion40(ErrorCorrectionLevel $level, int $bytes): void
+    {
+        $matrix = (new FastEncoder())->encode(str_repeat('A', $bytes), $level);
+
+        $this->assertSame(40, $matrix->getVersion());
+        $this->assertSame(177, $matrix->getSize());
+    }
+
     public function testPhpEncodersThrowTheSameExceptionForTooMuchData(): void
     {
         foreach (ErrorCorrectionLevel::cases() as $level) {
