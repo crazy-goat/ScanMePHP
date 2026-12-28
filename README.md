@@ -314,6 +314,28 @@ $qr = new QRCode('WIFI:T:WPA;S:MyNet;P:secret;;');
 
 ScanMePHP does not check what the data means. Validate untrusted input yourself.
 
+### Encoding mode
+
+`QRCode` encodes in Byte mode. The PHP `Encoder` also has Numeric, Alphanumeric and Kanji
+(Shift JIS) mode. A compact mode can give a smaller version:
+
+```php
+use CrazyGoat\ScanMePHP\Encoder;
+use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+
+// Version 2; version 3 in Byte mode.
+$matrix = (new Encoder())->encode(
+    str_repeat('1', 40),
+    ErrorCorrectionLevel::Medium,
+    forcedMode: Mode::Numeric,
+);
+```
+
+Data that the mode cannot encode throws `InvalidDataException`. `FfiEncoder` encodes only Byte
+mode and throws `InvalidConfigurationException` for another mode. `FastEncoder` and
+`NativeEncoder` have no mode argument.
+
 ## Renderers
 
 ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.

@@ -46,7 +46,7 @@ final class DataAnalyzerTest extends TestCase
         foreach (["\x81\x40", "\x9f\xfc", "\xe0\x40", "\xeb\xbf"] as $data) {
             $this->assertTrue($analyzer->isKanji($data), bin2hex($data));
         }
-        foreach (["\x81\x3f", "\x9f\xfd", "\xe0\x3f", "\xeb\xc0", "\x93", "\x93\x5f\x93"] as $data) {
+        foreach (["\x81\x3f", "\x82\x00", "\x81\x7f", "\x81\xfd", "\x9f\xfd", "\xe0\x3f", "\xeb\xc0", "\x93", "\x93\x5f\x93"] as $data) {
             $this->assertFalse($analyzer->isKanji($data), bin2hex($data));
         }
     }

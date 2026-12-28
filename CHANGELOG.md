@@ -20,6 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `InvalidDataException::invalidUrl()`: ScanMePHP does not throw it any more (#54).
 
+### Fixed
+
+- `Encoder` honours `$forcedMode` (Numeric, Alphanumeric, Kanji, Byte) in `encode()`,
+  `getMinimumVersion()` and `validateDataFits()`, and in `QRCode::getMinimumVersion()`. Before, it
+  was ignored. Data that does not fit the mode throws `InvalidDataException`. Without a mode the
+  output does not change (#84).
+- `DataAnalyzer` no longer accepts digits with a trailing newline as numeric, or a pair with a
+  byte that is not a Shift JIS trail byte as Kanji (#84).
+- `FfiEncoder` throws `InvalidConfigurationException` for a mode other than Byte. Before, it
+  ignored the mode (#84).
+
 ## [0.6.0] - 2026-12-28
 
 ### Deprecated

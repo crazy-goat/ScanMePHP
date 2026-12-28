@@ -28,7 +28,14 @@ The byte mode capacity of every version and level (ISO/IEC 18004 Table 7), taken
 from qrcodegen. It drives the `getMinimumVersion()` test and the `FastEncoder` and `FfiEncoder`
 capacity tests.
 
-The same script writes both files; the generated payloads use a fixed seed.
+## qr_reference_modes.csv
 
-All payloads are encoded in byte mode, digits and alphanumerics too: this library
-always uses byte mode ([#84](https://github.com/crazy-goat/ScanMePHP/issues/84)).
+Numeric, Alphanumeric and Kanji symbols at exact capacity, every version and level. The test
+rebuilds the payload from the alphabet and the character count, and compares the SHA-256 of the
+module string. qrcodegen has no Kanji factory, so the script packs the Kanji bits itself (ISO/IEC
+18004); `DecoderRoundTripTest` checks them with zxing-cpp.
+
+The same script writes all these files; the generated payloads use a fixed seed.
+
+The payloads of the other files are encoded in byte mode, digits and alphanumerics too, because
+this is the default of the library.

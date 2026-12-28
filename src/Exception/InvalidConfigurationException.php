@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Exception;
 
+use CrazyGoat\ScanMePHP\Encoding\Mode;
 use Exception;
 
 class InvalidConfigurationException extends Exception
 {
+    public static function unsupportedMode(string $encoder, Mode $mode): self
+    {
+        return new self(sprintf('%s encodes only Byte mode, got %s', $encoder, $mode->name));
+    }
+
     public static function invalidVersion(int $version): self
     {
         return new self(sprintf(

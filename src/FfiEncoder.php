@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use FFI;
 
@@ -54,6 +55,10 @@ class FfiEncoder implements EncoderInterface
     ): Matrix {
         if ($data === '') {
             throw InvalidDataException::emptyData();
+        }
+
+        if ($forcedMode instanceof Mode && $forcedMode !== Mode::Byte) {
+            throw InvalidConfigurationException::unsupportedMode('FfiEncoder', $forcedMode);
         }
 
         $out = $this->ffi->new('scanme_qr_result_t');
