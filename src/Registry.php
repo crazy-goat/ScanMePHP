@@ -87,7 +87,11 @@ final class Registry
         return isset($this->renderers[strtolower(Format::nameOf($format))]);
     }
 
-    /** Canonical names of every registered generator. @return list<string> */
+    /**
+     * Canonical names of every registered generator.
+     *
+     * @return list<string>
+     */
     public function generatorNames(): array
     {
         return array_map(

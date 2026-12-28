@@ -13,18 +13,37 @@ if (extension_loaded('scanmeqr')) {
     // This gives the speed of C and the type compatibility of PHP.
     final class NativeEncoder extends NativeEncoderCore implements EncoderInterface
     {
+        /**
+         * @throws Exception\InvalidDataException when $url is empty
+         * @throws Exception\DataTooLargeException
+         */
         public function encode(
             string $url,
             ErrorCorrectionLevel $errorCorrectionLevel,
         ): Matrix {
-            // Przekazujemy do metody z NativeEncoderCore (zdefiniowanej w C)
-            return parent::encodeMatrix($url, $errorCorrectionLevel);
+            if ($url === '') {
+                throw Exception\InvalidDataException::emptyData();
+            }
+
+            // Delegate to NativeEncoderCore (defined in C)
+            try {
+                return parent::encodeMatrix($url, $errorCorrectionLevel);
+            } catch (\Exception $e) {
+                // The extension gives no reason. This throws DataTooLargeException, as the PHP encoder does.
+                (new Encoder())->getMinimumVersion($url, $errorCorrectionLevel);
+                throw $e;
+            }
         }
     }
 } else {
-    // Fallback gdy brak extensionu
+    // Fallback when the extension is not loaded
     final class NativeEncoder implements EncoderInterface
     {
+        /**
+         * @throws Exception\InvalidDataException when $url is empty
+         * @throws Exception\DataTooLargeException
+         * @throws \RuntimeException when no native library is available
+         */
         public function encode(
             string $url,
             ErrorCorrectionLevel $errorCorrectionLevel,
@@ -33,7 +52,9 @@ if (extension_loaded('scanmeqr')) {
                 ?? throw new \RuntimeException(
                     'No native ScanMePHP library available: build the FFI library '
                     . '(cmake -S clib -B clib/build && cmake --build clib/build), '
-                    . 'enable the ext-ffi extension, or install the scanmeqr PHP extension.'
+                    . 'check that other users cannot write to it (see the PHP error log), '
+                    . 'enable the ext-ffi extension and allow it with ffi.enable, '
+                    . 'or install the scanmeqr PHP extension.'
                 );
 
             return (new FfiEncoder($libraryPath))->encode($url, $errorCorrectionLevel);

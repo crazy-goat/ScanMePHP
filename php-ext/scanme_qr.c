@@ -1,6 +1,6 @@
 /*
   +----------------------------------------------------------------------+
-  | PHP Version 8.1+                                                     |
+  | PHP Version 8.4+                                                     |
   +----------------------------------------------------------------------+
   | Copyright (c) 2024 Crazy Goat                                        |
   +----------------------------------------------------------------------+
@@ -14,7 +14,7 @@
 #include "ext/standard/info.h"
 #include "php_scanme_qr.h"
 #include "scanme_qr.h"
-#include "native_encoder.c"
+#include "native_encoder.h"
 
 /* {{{ scanmeqr_functions[] */
 

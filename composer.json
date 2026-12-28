@@ -1,34 +1,36 @@
 {
     "name": "crazy-goat/scanmephp",
-    "description": "Pure PHP QR code generator with zero dependencies",
+    "description": "Pure PHP barcode library with zero dependencies and optional native C++ acceleration for QR (FFI or PHP extension)",
     "type": "composer-plugin",
-    "keywords": [
-        "qr",
-        "qrcode",
-        "barcode",
-        "generator",
-        "php"
-    ],
+    "keywords": ["qr", "qrcode", "qr-code", "barcode", "generator", "svg", "png", "ffi", "php"],
     "homepage": "https://github.com/crazy-goat/ScanMePHP",
+    "support": {
+        "issues": "https://github.com/crazy-goat/ScanMePHP/issues",
+        "source": "https://github.com/crazy-goat/ScanMePHP"
+    },
     "license": "MIT",
     "authors": [
         {
-            "name": "Crazy Goat",
-            "email": "crazy@goat.com"
+            "name": "Crazy Goat"
         }
     ],
     "require": {
         "php": "^8.4",
+        "php-64bit": "^8.4",
         "composer-plugin-api": "^2.0"
     },
     "require-dev": {
         "ext-gd": "*",
         "brianium/paratest": "^7.6",
         "composer/composer": "^2",
-        "friendsofphp/php-cs-fixer": "^3",
-        "phpstan/phpstan": "^2",
+        "friendsofphp/php-cs-fixer": "3.95.33",
+        "phpstan/phpstan": "2.4.1",
         "phpunit/phpunit": "^13.5",
-        "rector/rector": "^2"
+        "rector/rector": "2.9.8"
+    },
+    "suggest": {
+        "ext-gd": "Needed by GdRenderer (PNG, JPEG, WebP, GIF, AVIF output)",
+        "ext-imagick": "Needed by ImagickRenderer (PNG, JPEG, WebP, GIF, PDF, TIFF, AVIF output)"
     },
     "autoload": {
         "psr-4": {

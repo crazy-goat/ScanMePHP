@@ -8,6 +8,7 @@ composer.lock
 *.so
 bench/benchmark_*.json
 /test-install/
+/examples/generated-assets/
 
 /.php-cs-fixer.cache
 /.phpstan-baseline.neon.tmp

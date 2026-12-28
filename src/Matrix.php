@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+
 /**
  * The QR encoders' mutable working grid.
  *
@@ -17,19 +19,19 @@ class Matrix
      * Flat size*size module storage indexed as [y * size + x]; truthiness of
      * an element marks a dark module. Three representations share the same
      * read path (`(bool) $this->data[$i]`):
-     *   - bool[]           — pure-PHP encoders, and after normalize();
-     *   - int[] of 0/1     — straight from unpack() (FastEncoder);
-     *   - string of '0'/'1' — native encoders (ext / FFI) hand in one byte per
-     *                        module, which avoids building size*size zvals
-     *                        (~3 µs of a 9 µs encode at v10, ~35 µs at v40).
-     * Any write goes through normalize() first, so mutation always sees bool[].
+     *   - string of '0'/'1' — all encoders: one byte per module instead of a
+     *                        16-byte zval per module;
+     *   - bool[]           — `new Matrix()`, and after normalize();
+     *   - int[] of 0/1     — accepted by the constructor.
+     * set() and fastSet() write into a string in place. The raw and nested
+     * accessors convert to bool[] first.
      *
-     * @var list<bool|int>|string
+     * @var array<int, bool|int>|string
      */
     private array|string $data;
-    private readonly int $version;
-    private readonly int $size;
-
+    private int $version;
+    /** @var int<1, max> */
+    private int $size;
     /** @var bool[]|null Lazily computed reserved bitmap (flat) */
     private ?array $reserved = null;
 
@@ -40,30 +42,57 @@ class Matrix
     private ?string $moduleString = null;
 
     /**
-     * @param list<bool|int>|null $data Prefilled flat module data (size*size
+     * @param array<int, bool|int>|null $data Prefilled flat module data (size*size
      *        entries, [y * size + x]); null allocates an all-light matrix.
      * @param bool $normalized Pass false when $data holds 0/1 ints instead of
      *        bools; the public raw getters then convert lazily on first use.
+     * @throws InvalidConfigurationException for a version outside 1-40
+     * @throws \InvalidArgumentException when $data does not hold size*size entries
      */
     public function __construct(int $version, ?array $data = null, bool $normalized = true)
     {
-        $this->version = $version;
-        $this->size = 17 + ($version * 4);
+        $this->setVersion($version);
+
+        if ($data !== null && \count($data) !== $this->size * $this->size) {
+            throw new \InvalidArgumentException(sprintf(
+                'Module data for version %d must hold %d entries, got %d',
+                $version,
+                $this->size * $this->size,
+                \count($data)
+            ));
+        }
+
+        if ($data !== null && !array_is_list($data)) {
+            ksort($data); // toModuleString() reads in insertion order
+        }
+
         $this->data = $data ?? array_fill(0, $this->size * $this->size, false);
         $this->normalized = $data === null || $normalized;
     }
 
+    private function setVersion(int $version): void
+    {
+        if ($version < 1 || $version > 40) {
+            throw InvalidConfigurationException::invalidMatrixVersion($version);
+        }
+
+        $this->version = $version;
+        $this->size = 17 + ($version * 4);
+    }
+
     /**
      * Build a matrix from one byte per module, '0' = light, '1' = dark,
-     * ordered [y * size + x]. This is the zero-copy entry point for the native
+     * ordered [y * size + x]. This is the zero-copy entry point for the
      * encoders: the string is stored as-is and only expanded to bool[] if a
-     * caller mutates the matrix or asks for the raw array.
+     * caller asks for the raw or nested array, or applies a mask.
      *
-     * @internal Used by NativeEncoder (php-ext) and FfiEncoder.
+     * @internal Used by the encoders.
      */
     public static function fromModuleString(int $version, string $modules): self
     {
-        $matrix = new self($version, [], normalized: false);
+        // Skips the constructor, which allocates or checks a module array that is not needed here.
+        $matrix = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
+        $matrix->setVersion($version);
         if (\strlen($modules) !== $matrix->size * $matrix->size) {
             throw new \InvalidArgumentException(sprintf(
                 'Module string for version %d must hold %d bytes, got %d',
@@ -73,14 +102,16 @@ class Matrix
             ));
         }
         $matrix->data = $modules;
+        $matrix->normalized = false;
 
         return $matrix;
     }
 
     /**
-     * Ensure $data is strictly bool[] before exposing or mutating it.
-     * Renderers only go through get()/fastGet() (which cast), so this runs at
-     * most once and only for matrices built from native modules.
+     * Ensure $data is strictly bool[] before exposing it as an array.
+     * Renderers only go through toModuleString()/get() so they never pay this.
+     *
+     * @phpstan-assert array<int, bool> $this->data
      */
     private function normalize(): void
     {
@@ -102,24 +133,23 @@ class Matrix
      * This is the form the renderers consume: a row is a substr(), a glyph or
      * markup mapping is a strtr(), dark runs are a preg_match_all() — all C
      * loops instead of one method call per module. Free for matrices built by
-     * the native encoders; one pack()+strtr() pass (~5 µs at v10) otherwise.
+     * the encoders; one pack()+strtr() pass (~5 µs at v10) for array data.
      */
     public function toModuleString(): string
     {
         if (\is_string($this->data)) {
             return $this->data;
         }
-        if ($this->moduleString === null) {
-            // int[] straight from unpack() implodes to '0'/'1' as-is (12 µs at
-            // v10); bool[] needs pack() first, since false implodes to ''.
-            $this->moduleString = $this->normalized
-                ? strtr(pack('C*', ...$this->data), "\0\1", '01')
-                : implode('', $this->data);
-        }
+        // int[] of 0/1 implodes to '0'/'1' as-is (12 µs at
+        // v10); bool[] needs pack() first, since false implodes to ''.
+        $this->moduleString ??= $this->normalized
+            ? strtr(pack('C*', ...$this->data), "\0\1", '01')
+            : implode('', $this->data);
 
         return $this->moduleString;
     }
 
+    /** @return int<1, max> */
     public function getSize(): int
     {
         return $this->size;
@@ -141,6 +171,11 @@ class Matrix
     public function set(int $x, int $y, bool $value): void
     {
         if ($x >= 0 && $x < $this->size && $y >= 0 && $y < $this->size) {
+            if (\is_string($this->data)) {
+                $this->data[$y * $this->size + $x] = $value ? '1' : '0';
+
+                return;
+            }
             $this->normalize();
             $this->moduleString = null;
             $this->data[$y * $this->size + $x] = $value;
@@ -157,11 +192,15 @@ class Matrix
 
     /**
      * Fast inline set — no bounds check. Caller must guarantee valid coords.
-     * Matrices built from native module strings pay a one-off normalize() on
-     * the first write; the pure-PHP pipeline never does.
+     * Writes into a module string in place; int[] data is normalized once.
      */
     public function fastSet(int $x, int $y, bool $value): void
     {
+        if (\is_string($this->data)) {
+            $this->data[$y * $this->size + $x] = $value ? '1' : '0';
+
+            return;
+        }
         if (!$this->normalized) {
             $this->normalize();
         }
@@ -177,17 +216,37 @@ class Matrix
     public function getRawData(): array
     {
         $this->normalize();
-        \assert(\is_array($this->data));
-        return $this->data;
+        /** @var list<bool> $data */
+        $data = $this->data;
+
+        return $data;
     }
 
     /**
      * Set the raw flat data array. For high-performance bulk operations.
+     * Each value is converted to bool.
+     *
+     * @param array<int, mixed> $data One value for each key [y * size + x], in any order
      */
     public function setRawData(array $data): void
     {
-        $this->data = $data;
+        if (!array_is_list($data)) {
+            ksort($data); // toModuleString() reads in insertion order
+        }
+        $this->data = array_map(boolval(...), $data);
         $this->normalized = true;
+        $this->moduleString = null;
+    }
+
+    /**
+     * Replace all modules with a module string, in the format of fromModuleString().
+     *
+     * @internal Used by MatrixBuilder; the caller keeps the length.
+     */
+    public function setModuleString(string $modules): void
+    {
+        $this->data = $modules;
+        $this->normalized = false;
         $this->moduleString = null;
     }
 
@@ -195,11 +254,11 @@ class Matrix
      * Pack internal data into int[] rows (one int per row, MSB = leftmost column).
      * Operates directly on internal $data — no COW copy.
      * @return int[]
+     * @throws \LengthException when a row does not fit in one int (version 12 and above)
      */
     public function getPackedRows(): array
     {
-        $size = $this->size;
-        $data = $this->data;
+        $this->assertPackable();
         $size = $this->size;
         $data = $this->data;
         $rows = [];
@@ -220,9 +279,11 @@ class Matrix
      * Pack internal data into int[] columns (one int per column, MSB = topmost row).
      * Operates directly on internal $data — no COW copy.
      * @return int[]
+     * @throws \LengthException when a column does not fit in one int (version 12 and above)
      */
     public function getPackedCols(): array
     {
+        $this->assertPackable();
         $size = $this->size;
         $data = $this->data;
         $cols = [];
@@ -242,9 +303,11 @@ class Matrix
      * Apply int-packed XOR mask rows directly to internal data — zero COW copy.
      * Each int in $xorRows has bits set where data modules should be flipped.
      * @param int[] $xorRows One int per row, MSB = leftmost column
+     * @throws \LengthException when a row does not fit in one int (version 12 and above)
      */
     public function applyXorMask(array $xorRows): void
     {
+        $this->assertPackable();
         $this->normalize();
         $this->moduleString = null;
         $size = $this->size;
@@ -265,8 +328,22 @@ class Matrix
     }
 
     /**
+     * A packed row or column uses one bit per module and must not reach the sign bit.
+     */
+    private function assertPackable(): void
+    {
+        if ($this->size > PHP_INT_SIZE * 8 - 1) {
+            throw new \LengthException(sprintf(
+                'Cannot pack a matrix of size %d into one int per line, the maximum is %d',
+                $this->size,
+                PHP_INT_SIZE * 8 - 1
+            ));
+        }
+    }
+
+    /**
      * Backward-compatible getData() — returns nested bool[][].
-     * @return bool[][]
+     * @return list<list<bool>>
      */
     public function getData(): array
     {
@@ -285,23 +362,36 @@ class Matrix
     }
 
     /**
-     * Backward-compatible setData() — accepts nested bool[][].
+     * Backward-compatible setData() — accepts nested bool[][]; other values are converted to bool.
+     *
+     * @throws \InvalidArgumentException when $data is not size rows of size modules
+     *
+     * @param array<mixed> $data
      */
     public function setData(array $data): void
     {
-        $this->normalized = true;
-        $this->moduleString = null;
         $size = $this->size;
+        $error = sprintf('Matrix data for version %d must hold %d rows of %d modules', $this->version, $size, $size);
+        if (\count($data) !== $size) {
+            throw new \InvalidArgumentException($error);
+        }
+
         $flat = [];
         for ($y = 0; $y < $size; $y++) {
+            $row = $data[$y] ?? null;
+            if (!\is_array($row) || \count($row) !== $size) {
+                throw new \InvalidArgumentException($error);
+            }
             for ($x = 0; $x < $size; $x++) {
-                $flat[] = $data[$y][$x];
+                $flat[] = (bool) ($row[$x] ?? throw new \InvalidArgumentException($error));
             }
         }
         $this->data = $flat;
+        $this->normalized = true;
+        $this->moduleString = null;
     }
 
-    private const ALIGNMENT_POSITIONS = [
+    private const array ALIGNMENT_POSITIONS = [
         [],
         [],
         [6, 18],
@@ -351,12 +441,13 @@ class Matrix
      */
     public function getReservedBitmap(): array
     {
-        if ($this->reserved === null) {
-            $this->reserved = $this->computeReservedBitmap();
-        }
+        $this->reserved ??= $this->computeReservedBitmap();
         return $this->reserved;
     }
 
+    /**
+     * @return bool[]
+     */
     private function computeReservedBitmap(): array
     {
         $size = $this->size;
@@ -453,11 +544,15 @@ class Matrix
 
     public function clone(): self
     {
-        $clone = new self($this->version);
+        // Always a plain Matrix, without a new module array and without __clone() of a subclass.
+        $clone = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
+        $clone->version = $this->version;
+        $clone->size = $this->size;
         $clone->data = $this->data;
         $clone->normalized = $this->normalized;
         $clone->moduleString = $this->moduleString;
         $clone->reserved = $this->reserved;
+
         return $clone;
     }
 }

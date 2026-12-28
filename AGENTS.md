@@ -22,7 +22,12 @@ vendor/bin/phpunit tests/ScanmeTest.php
 # unless SCANME_REQUIRE_DECODER=1 (CI)
 composer decoders:install
 
-# Regenerate tests/fixtures/qr_reference.csv with Nayuki's qrcodegen
+# The FFI tests are skipped without the native library (see below), unless SCANME_REQUIRE_FFI=1 (CI)
+
+# Write tests/fixtures/golden/ again after an intended change of renderer output, then review the diff
+UPDATE_GOLDEN=1 vendor/bin/phpunit tests/GoldenTest.php
+
+# Regenerate the QR reference fixtures (tests/fixtures/qr_*.csv) with Nayuki's qrcodegen
 composer reference:qr
 
 # Round-trip every symbology through an independent decoder (zxing-cpp)
@@ -31,14 +36,15 @@ composer test:roundtrip
 # Validate composer files
 composer validate --strict
 
-# Lint: PHP-CS-Fixer, Rector, PHPStan, clang-format, shellcheck, hadolint
+# Lint: PHP-CS-Fixer, Rector, PHPStan, clang-format, clang-tidy, shellcheck, hadolint
 bin/lint.sh              # check only, runs every step, non-zero on any failure
 bin/lint.sh --fix        # apply fixes first, then check
 composer lint            # same as bin/lint.sh (composer lint-fix = --fix)
 ```
 
-`bin/lint.sh` needs `clang-format` 23.1.2, `shellcheck` and `hadolint` on the `PATH`; a missing
-tool is a failure. CI installs pinned versions (see `.github/workflows/ci.yml`).
+`bin/lint.sh` needs `clang-format` 23.1.2, `clang-tidy` 23.1.8, `cmake`, `php-config`, `shellcheck`
+and `hadolint` on the `PATH`; a missing tool is a failure. clang-tidy configures `clib/build-tidy/`
+for its compile flags; its checks are in `.clang-tidy`. CI installs pinned versions (see `.github/workflows/ci.yml`).
 
 ### C++ library and PHP extension
 
@@ -57,7 +63,15 @@ SCANME_REQUIRE_EXTENSION=1 php -d extension=php-ext/modules/scanmeqr.so vendor/b
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror
 bash bin/build-ext-mirror.sh
+
+# Build, test and zip one prebuilt PIE binary in Docker, as release-build.yml does. It builds in the
+# mounted checkout, so mount a copy if you want to keep php-ext/ clean.
+docker run --rm -v "$PWD:/src" ubuntu:22.04 /src/bin/build-ext-binary.sh 8.4 /src/build/pie
 ```
+
+If `scanmeqr` is loaded when you run `bin/lint.sh`, build it from the current `php-ext/`. An old
+build can make Rector and PHPStan fail. To lint with a new build, set `extension=<path>` in an ini
+file and point `PHP_INI_SCAN_DIR` or `PHPRC` at it. A `-d` flag does not reach their workers.
 
 C and C++ sources are formatted with `.clang-format` (whitespace only; `bin/lint.sh --fix`
 applies it). `php-ext/` and `clib/` are the only places these sources are edited:
@@ -76,7 +90,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - **Classes/Interfaces/Enums**: PascalCase (e.g., `Scanme`, `RendererInterface`)
 - **Methods/Properties**: camelCase (e.g., `render()`, `errorCorrectionLevel`)
 - **Enum Cases**: PascalCase (e.g., `ErrorCorrectionLevel::Medium`)
-- **Constants**: No constants used - prefer enums
+- **Constants**: UPPER_SNAKE_CASE. Prefer enums for closed sets of values; class constants are fine for
+  lookup tables, limits and configuration
 - **Namespaces**: `CrazyGoat\ScanMePHP\` for src, `CrazyGoat\ScanMePHP\Tests\` for tests
 
 ### Imports & Organization
@@ -88,6 +103,7 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
   use CrazyGoat\ScanMePHP\Encoding\Mode;
   use CrazyGoat\ScanMePHP\Exception\FileWriteException;
   use CrazyGoat\ScanMePHP\Exception\UnsupportedDataException;
+  use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
   ```
 
 ### Type Declarations
@@ -111,9 +127,12 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - Constructor with property promotion preferred
 - Public methods follow
 - Private helper methods last
-- No docblocks unless complex logic requires explanation
+- Public API: add docblocks only for what the signature does not say, and `@throws` on entry points
+- Internal code: no docblocks unless complex logic requires explanation
 
 ### Testing
+- `phpunit.xml` is strict: a deprecation, warning, notice, risky test or test output fails the run.
+  Skipped tests do not. Use PHPUnit attributes, not doc-comment metadata
 - Tests extend `PHPUnit\Framework\TestCase`
 - Test methods: `testDescriptiveName(): void`
 - Use try/finally for temp file cleanup
@@ -121,10 +140,12 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - Test file naming: `ClassNameTest.php`
 
 ### Zero Dependencies Principle
-- **NO external runtime dependencies** (except PHPUnit for dev)
-- **NO PHP extensions required** (except ext-gd for dev/testing)
+- **NO runtime libraries**: `require` holds only `php` and `composer-plugin-api` (for the installer
+  plugin). Dev tools are in `require-dev`: PHPUnit, paratest, PHPStan, PHP-CS-Fixer, Rector, Composer
+- **NO PHP extensions required** (except ext-gd: for dev/testing, and optional at runtime for `GdRenderer`; ext-imagick: optional at runtime for `ImagickRenderer`)
 - Implement everything in pure PHP
-- All renderers (PNG, SVG, HTML, ASCII) are pure PHP implementations
+- The PNG, SVG, HTML and ASCII renderers are pure PHP implementations; only `GdRenderer` uses ext-gd and only `ImagickRenderer` uses ext-imagick
+- The `ImagickRenderer` tests are skipped without ext-imagick; its PDF tests also need Ghostscript (`gs`)
 
 ### Architecture Patterns
 - `Scanme` is the only entry point callers use; it resolves names, routes option
@@ -147,6 +168,7 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - Enums for `Symbology`, `Format`, `ErrorCorrectionLevel`, `ModuleStyle`,
   `ModuleShape`, `Dimension`, `Mode` — but every API takes `string|Enum`, because
   the registry is open and a caller's own generator must be a first-class citizen
+- Enums also for `GdFormat` and `ImagickFormat` (the format of `GdRenderer` and `ImagickRenderer`)
 
 ## Project Structure
 
@@ -164,6 +186,7 @@ tests/
   fixtures/           # Reference module strings from independent encoders
   Support/            # Decoder bridge and the ScansBack trait
   *Test.php           # PHPUnit tests
+phpstan/stubs/        # PHPStan declarations for the extension class and the FFI members
 examples/             # Runnable examples, executed by tests/ExamplesTest.php
 bench/                # Encoder and renderer benchmarks
 clib/                 # C++ QR core (FFI library and C++ tests)
@@ -254,12 +277,19 @@ in the suite gets rediscovered in production.
 ## CI/CD
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main` and `v2`:
-`changes` (skips the heavy jobs for documentation-only changes), `docs`, `lint`
-(`bin/lint.sh`) and `test` on PHP 8.4 (C++ tests on all SIMD kernels, extension
-build, PIE package build, decoder round trip with `SCANME_REQUIRE_DECODER=1`, PHPUnit with and
-without the extension), and `windows-path`.
-The required check is `ci-ok`. `release-build.yml` builds the binaries and creates the GitHub
-Release when a `v*` tag is pushed.
+`changes` (skips the heavy jobs for documentation-only changes; `README.md` is not one, because
+tests read it and `examples/`), `docs`, `lint`
+(`bin/lint.sh`), `test` on PHP 8.4 and 8.5 (C++ tests, extension build, PHPUnit) and
+`windows-path` (only the build-tool detection on Windows). The PHP 8.4 `test` job also fails when the
+line coverage of `src/` is below the minimum in `ci.yml` (`bin/check-coverage.php`).
+The required check is `ci-ok`. `macos.yml` builds the library and runs PHPUnit on macOS on
+pushes to `main`, weekly and on demand; it fails when an FFI test is skipped and is not a part of
+`ci-ok`.
+
+`release-build.yml` builds the binaries when it is run by hand. The
+release branch commits their SHA-256 values to `checksums.json` (`bin/pin-checksums.sh`). A pushed
+`v*` tag builds nothing: it verifies those files (`bin/verify-release.sh`) and creates the GitHub
+Release.
 
 ## Workflow
 

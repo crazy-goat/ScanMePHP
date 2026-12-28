@@ -6,6 +6,11 @@ namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
+use CrazyGoat\ScanMePHP\FastEncoder;
+use CrazyGoat\ScanMePHP\FfiEncoder;
+use CrazyGoat\ScanMePHP\NativeEncoder;
+use CrazyGoat\ScanMePHP\Tests\Support\RequiresFfiLibrary;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -27,6 +32,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class QrReferenceTest extends TestCase
 {
+    use RequiresFfiLibrary;
+
     /** @return \Generator<string, array{string, string, int, int, int, string}> */
     public static function csvFixtureProvider(): \Generator
     {
@@ -96,6 +103,169 @@ final class QrReferenceTest extends TestCase
 
         $this->assertSame($version, $matrix->getVersion());
         $this->assertSame($size, $matrix->getSize());
+    }
+
+    /** The URL fixture without its mask, and the generated payloads: compared at our own mask. */
+    public static function referenceProvider(): \Generator
+    {
+        yield from self::urlRows();
+        yield from self::versionRows();
+    }
+
+    /** FastEncoder stops at its own maximum version. */
+    public static function fastEncoderFixtureProvider(): \Generator
+    {
+        foreach (self::referenceProvider() as $label => $row) {
+            if ($row[2] <= FastEncoder::MAX_VERSION) {
+                yield $label => $row;
+            }
+        }
+    }
+
+    private static function versionRows(): \Generator
+    {
+        $handle = fopen(__DIR__ . '/fixtures/qr_reference_versions.csv', 'r');
+        self::assertNotFalse($handle);
+        fgetcsv($handle, escape: '');
+        while (($row = fgetcsv($handle, escape: '')) !== false) {
+            self::assertIsString($row[0]);
+            $payload = base64_decode($row[0], true);
+            self::assertNotFalse($payload);
+            $label = sprintf('version %d ECL=%s %d bytes', $row[2], $row[1], strlen($payload));
+            yield $label => [$payload, $row[1], (int)$row[2], (int)$row[3], $row[4]];
+        }
+        fclose($handle);
+    }
+
+    private static function urlRows(): \Generator
+    {
+        $csv = __DIR__ . '/fixtures/qr_reference.csv';
+        if (!file_exists($csv)) {
+            return;
+        }
+
+        $handle = fopen($csv, 'r');
+        self::assertNotFalse($handle);
+        fgetcsv($handle, escape: '');
+        while (($row = fgetcsv($handle, escape: '')) !== false) {
+            if (count($row) < 6) {
+                continue;
+            }
+            self::assertIsString($row[0]);
+            $label = sprintf('%s ECL=%s', substr($row[0], 0, 60), $row[1]);
+            yield $label => [$row[0], $row[1], (int)$row[2], (int)$row[3], $row[5]];
+        }
+        fclose($handle);
+    }
+
+    public static function capacityProvider(): \Generator
+    {
+        $handle = fopen(__DIR__ . '/fixtures/qr_capacities.csv', 'r');
+        self::assertNotFalse($handle);
+        fgetcsv($handle, escape: '');
+        while (($row = fgetcsv($handle, escape: '')) !== false) {
+            yield sprintf('version %d ECL=%s', $row[0], $row[1]) => [(int)$row[0], $row[1], (int)$row[2]];
+        }
+        fclose($handle);
+    }
+
+    #[DataProvider('capacityProvider')]
+    public function testMinimumVersionMatchesIsoCapacity(int $version, string $ecl, int $bytes): void
+    {
+        $encoder = new Encoder();
+        $level = $this->level($ecl);
+
+        $this->assertSame($version, $encoder->getMinimumVersion(str_repeat('a', $bytes), $level));
+
+        if ($version === 40) {
+            $this->expectException(DataTooLargeException::class);
+        }
+        $this->assertSame($version + 1, $encoder->getMinimumVersion(str_repeat('a', $bytes + 1), $level));
+    }
+
+    /** FastEncoder has its own capacity table. */
+    public static function fastEncoderCapacityProvider(): \Generator
+    {
+        foreach (self::capacityProvider() as $label => $row) {
+            if ($row[0] <= FastEncoder::MAX_VERSION) {
+                yield $label => $row;
+            }
+        }
+    }
+
+    #[DataProvider('fastEncoderCapacityProvider')]
+    public function testFastEncoderCapacityMatchesIso(int $version, string $ecl, int $bytes): void
+    {
+        $encoder = new FastEncoder();
+        $level = $this->level($ecl);
+        $size = 17 + 4 * $version;
+
+        $this->assertSame($size, $encoder->encode(str_repeat('a', $bytes), $level)->getSize());
+        $this->assertSame($size + 4, $encoder->encode(str_repeat('a', $bytes + 1), $level)->getSize());
+    }
+
+    /** The C++ core has its own capacity table. */
+    #[DataProvider('capacityProvider')]
+    public function testFfiEncoderCapacityMatchesIso(int $version, string $ecl, int $bytes): void
+    {
+        $encoder = new FfiEncoder($this->requireFfiLibrary());
+        $level = $this->level($ecl);
+        $size = 17 + 4 * $version;
+
+        $this->assertSame($size, $encoder->encode(str_repeat('a', $bytes), $level)->getSize());
+
+        if ($version === 40) {
+            $this->expectException(DataTooLargeException::class);
+        }
+        $this->assertSame($size + 4, $encoder->encode(str_repeat('a', $bytes + 1), $level)->getSize());
+    }
+
+    #[DataProvider('referenceProvider')]
+    public function testEncoderMatchesReference(string $url, string $ecl, int $version, int $size, string $expectedBits): void
+    {
+        $encoder = new Encoder();
+        $matrix = $encoder->encode($url, $this->level($ecl));
+
+        $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
+        $this->assertSame($expectedBits, $matrix->toModuleString());
+    }
+
+    #[DataProvider('fastEncoderFixtureProvider')]
+    public function testFastEncoderMatchesReference(string $url, string $ecl, int $version, int $size, string $expectedBits): void
+    {
+        $encoder = new FastEncoder();
+        $matrix = $encoder->encode($url, $this->level($ecl));
+
+        $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
+        $this->assertSame($expectedBits, $matrix->toModuleString());
+    }
+
+    #[DataProvider('referenceProvider')]
+    public function testFfiEncoderMatchesReference(string $url, string $ecl, int $version, int $size, string $expectedBits): void
+    {
+        $encoder = new FfiEncoder($this->requireFfiLibrary());
+        $matrix = $encoder->encode($url, $this->level($ecl));
+
+        $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
+        $this->assertSame($expectedBits, $matrix->toModuleString());
+    }
+
+    /** The extension is built from the C++ core, but has its own PHP glue (#268). */
+    #[DataProvider('referenceProvider')]
+    public function testNativeEncoderMatchesReference(string $url, string $ecl, int $version, int $size, string $expectedBits): void
+    {
+        if (!extension_loaded('scanmeqr')) {
+            if (getenv('SCANME_REQUIRE_EXTENSION') === '1') {
+                self::fail('The scanmeqr extension is not loaded');
+            }
+
+            self::markTestSkipped('The scanmeqr extension is not loaded');
+        }
+
+        $matrix = (new NativeEncoder())->encode($url, $this->level($ecl));
+
+        $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
+        $this->assertSame($expectedBits, $matrix->toModuleString());
     }
 
     private function level(string $ecl): ErrorCorrectionLevel

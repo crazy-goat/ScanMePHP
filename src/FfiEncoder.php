@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use FFI;
 
@@ -34,6 +35,10 @@ class FfiEncoder implements EncoderInterface
 
     private readonly FFI $ffi;
 
+    /**
+     * @throws \RuntimeException when ext-ffi or the file is missing, or the bundled header cannot be read
+     * @throws \FFI\Exception when FFI is not allowed or the file is not a usable library
+     */
     public function __construct(string $libraryPath)
     {
         if (!extension_loaded('ffi')) {
@@ -46,12 +51,19 @@ class FfiEncoder implements EncoderInterface
             );
         }
 
-        $this->ffi = self::$instances[$libraryPath] ??= FFI::cdef(
-            (string) file_get_contents(__DIR__ . '/ffi/scanme_qr.h'),
-            $libraryPath
-        );
+        $this->ffi = self::load($libraryPath);
     }
 
+    /**
+     * @param int $requestedVersion 1-40, or 0 for the smallest version that fits. A fixed version
+     *     is encoded by the PHP Encoder.
+     * @param Mode|null $forcedMode Only null or Mode::Byte.
+     *
+     * @throws InvalidDataException when $data is empty
+     * @throws Exception\DataTooLargeException when $data does not fit in $requestedVersion, or in version 40
+     * @throws InvalidConfigurationException when the mode is not Byte, or $requestedVersion is outside 0-40
+     * @throws \RuntimeException when the library fails for another reason
+     */
     public function encode(
         string $data,
         ErrorCorrectionLevel $errorCorrectionLevel,
@@ -60,6 +72,15 @@ class FfiEncoder implements EncoderInterface
     ): Matrix {
         if ($data === '') {
             throw InvalidDataException::emptyData();
+        }
+
+        if ($forcedMode instanceof Mode && $forcedMode !== Mode::Byte) {
+            throw InvalidConfigurationException::unsupportedMode('FfiEncoder', $forcedMode);
+        }
+
+        // The C API cannot take a version. The PHP encoder honours it, as in QRCode.
+        if ($requestedVersion !== 0) {
+            return (new Encoder())->encode($data, $errorCorrectionLevel, $requestedVersion);
         }
 
         $out = $this->ffi->new('scanme_qr_result_t');
@@ -71,6 +92,8 @@ class FfiEncoder implements EncoderInterface
         );
 
         if ($ret !== 0 || FFI::isNull($out->modules)) {
+            // The C API gives no reason. This throws DataTooLargeException, as the PHP encoder does.
+            (new Encoder())->getMinimumVersion($data, $errorCorrectionLevel);
             throw new \RuntimeException('Native QR encoding failed');
         }
 
@@ -94,7 +117,9 @@ class FfiEncoder implements EncoderInterface
      * Single source of truth for the FFI library path resolution used by both
      * QRCode::createDefaultEncoder() and NativeEncoder's no-extension fallback.
      * Returns the first usable library path (vendor binary first, then local
-     * build), or null when none is available (including when ext-ffi is absent).
+     * build), or null when none is available: ext-ffi is absent, ffi.enable blocks
+     * FFI calls here, or no library file can be loaded. A file that other users
+     * can write to is not loaded.
      * The answer, null included, is looked up once per request
      * (once per process in CLI and long-running workers).
      */
@@ -109,17 +134,101 @@ class FfiEncoder implements EncoderInterface
 
     private static function findLibraryPath(): ?string
     {
-        $vendorBinary = dirname(__DIR__) . '/../../crazy-goat/scanmephp/ffi-binaries/' . PlatformDetector::getCurrentPlatformBinaryName();
-        if (self::isAvailable($vendorBinary)) {
+        try {
+            $vendorBinary = dirname(__DIR__) . '/../../crazy-goat/scanmephp/ffi-binaries/' . PlatformDetector::getCurrentPlatformBinaryName();
+        } catch (\RuntimeException) {
+            // An unknown system or processor has no prebuilt binary; a local build can still work (#350)
+            $vendorBinary = null;
+        }
+        if ($vendorBinary !== null && self::isLoadable($vendorBinary)) {
             return $vendorBinary;
         }
 
         $localBuild = self::localBuildPath();
-        if (self::isAvailable($localBuild)) {
+        if (self::isLoadable($localBuild)) {
             return $localBuild;
         }
 
         return null;
+    }
+
+    /**
+     * ext-ffi and the file are not enough: FFI::cdef() still throws when
+     * ffi.enable blocks FFI (the default "preload" does in a web SAPI) or when the
+     * file is not a usable library. The instance it builds is kept for the encoders.
+     */
+    private static function isLoadable(string $libraryPath): bool
+    {
+        if (!self::isAvailable($libraryPath)) {
+            return false;
+        }
+
+        try {
+            // Throws when FFI is blocked here, before a permission reason is logged.
+            FFI::cdef();
+            if (self::isWritableByOtherUsers($libraryPath)) {
+                return false;
+            }
+            self::load($libraryPath);
+        } catch (\FFI\Exception) {
+            return false;
+        } catch (\RuntimeException $e) {
+            // A broken installation: fall back, but do not hide why
+            error_log('ScanMePHP: ' . $e->getMessage());
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * A library that any user can replace must not be picked up on its own (#67).
+     * Checks the file and its directory, and for a symlink the directory of the
+     * target too. The sticky bit stops other users from replacing a file in a
+     * directory. An explicit new FfiEncoder($path) does not come here.
+     */
+    private static function isWritableByOtherUsers(string $libraryPath): bool
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            return false;
+        }
+
+        $target = realpath($libraryPath);
+        $paths = [$libraryPath, dirname($libraryPath), dirname($target === false ? $libraryPath : $target)];
+
+        foreach (array_unique($paths) as $path) {
+            $mode = (int) @fileperms($path);
+            if (($mode & 0002) !== 0 && (!is_dir($path) || ($mode & 01000) === 0)) {
+                error_log(sprintf(
+                    'ScanMePHP: FFI library %s is not used, because other users can write to %s (mode %04o)',
+                    $libraryPath,
+                    $path,
+                    $mode & 07777
+                ));
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function load(string $libraryPath): FFI
+    {
+        return self::$instances[$libraryPath] ??= FFI::cdef(self::readHeader(), $libraryPath);
+    }
+
+    private static function readHeader(): string
+    {
+        $path = __DIR__ . '/ffi/scanme_qr.h';
+        // @: the exception below says it, and FFI::cdef() would accept an empty header
+        $header = @file_get_contents($path);
+        if ($header === false) {
+            throw new \RuntimeException(sprintf('FFI header file not found or not readable: %s', $path));
+        }
+
+        return $header;
     }
 
     /**

@@ -40,13 +40,43 @@ class BuilderTest extends TestCase
         }
     }
 
-    public function testDetectsBuildTools(): void
+    /** @return iterable<string, array{list<string>, bool, bool}> */
+    public static function buildToolSets(): iterable
     {
-        $builder = new Builder($this->tempDir);
+        yield 'cmake, g++ and clib' => [['cmake', 'g++'], true, true];
+        yield 'clang++ instead of g++' => [['cmake', 'clang++'], true, true];
+        yield 'no cmake' => [['g++'], true, false];
+        yield 'no compiler' => [['cmake'], true, false];
+        yield 'no clib directory' => [['cmake', 'g++'], false, false];
+    }
 
-        // Just test that it doesn't throw
-        $available = $builder->isBuildAvailable();
-        $this->assertIsBool($available);
+    /** @param list<string> $tools */
+    #[DataProvider('buildToolSets')]
+    public function testDetectsBuildTools(array $tools, bool $hasClib, bool $available): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('The fake build tools are shell scripts');
+        }
+
+        // Only these commands are on PATH, with the real `which` that looks them up
+        mkdir($this->tempDir . '/bin');
+        symlink(trim((string) shell_exec('command -v which')), $this->tempDir . '/bin/which');
+        foreach ($tools as $tool) {
+            file_put_contents($this->tempDir . '/bin/' . $tool, "#!/bin/sh\n");
+            chmod($this->tempDir . '/bin/' . $tool, 0755);
+        }
+        if ($hasClib) {
+            mkdir($this->tempDir . '/clib');
+        }
+
+        $path = (string) getenv('PATH');
+        putenv('PATH=' . $this->tempDir . '/bin');
+
+        try {
+            $this->assertSame($available, (new Builder($this->tempDir))->isBuildAvailable());
+        } finally {
+            putenv('PATH=' . $path);
+        }
     }
 
     public function testFindsClibDirectory(): void
@@ -76,6 +106,35 @@ class BuilderTest extends TestCase
         $builder->build();
     }
 
+    public function testBuildNamesTheDirectoryItCannotCreate(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('The fake build tools are shell scripts');
+        }
+
+        // Stand-ins that only have to be found on PATH: build() stops before it runs them
+        mkdir($this->tempDir . '/bin');
+        foreach (['cmake', 'g++'] as $tool) {
+            file_put_contents($this->tempDir . '/bin/' . $tool, "#!/bin/sh\nexit 1\n");
+            chmod($this->tempDir . '/bin/' . $tool, 0755);
+        }
+        // A file where the directory must go, so that mkdir() fails also for root
+        mkdir($this->tempDir . '/clib');
+        file_put_contents($this->tempDir . '/clib/build', '');
+
+        $path = (string) getenv('PATH');
+        putenv('PATH=' . $this->tempDir . '/bin:' . $path);
+
+        try {
+            $this->expectException(BuildException::class);
+            $this->expectExceptionMessage('Failed to create the build directory ' . $this->tempDir . '/clib/build');
+
+            (new Builder($this->tempDir))->build();
+        } finally {
+            putenv('PATH=' . $path);
+        }
+    }
+
     /**
      * Exception messages must not leak raw command output / local paths.
      * The factory message for a failed step is static and contains only
@@ -102,12 +161,15 @@ class BuilderTest extends TestCase
      * Guards the security invariant for all four throw paths, not just the
      * tools-not-available one reached by build() in the test environment.
      *
+     * @param list<mixed> $args
      */
     #[DataProvider('sanitisedFactoryProvider')]
     public function testBuildExceptionFactoriesAreSanitised(string $factory, array $args, string $expectedFragment): void
     {
+        $callable = [BuildException::class, $factory];
+        self::assertIsCallable($callable);
         /** @var BuildException $e */
-        $e = call_user_func_array([BuildException::class, $factory], $args);
+        $e = call_user_func_array($callable, $args);
 
         $this->assertInstanceOf(BuildException::class, $e);
         $this->assertInstanceOf(\RuntimeException::class, $e);

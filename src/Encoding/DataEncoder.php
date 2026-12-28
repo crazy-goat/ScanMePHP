@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Encoding;
 
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
+use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
+
 /**
  * @internal Part of the QR encoding pipeline.
  */
@@ -21,11 +24,14 @@ class DataEncoder
      *
      * ISO/IEC 18004:2015 Table 2.
      */
-    private const FNC1_FIRST_POSITION = 0b0101;
+    private const int FNC1_FIRST_POSITION = 0b0101;
 
     /** What the indicator costs, which is all a caller sizing a symbol needs. */
-    public const GS1_OVERHEAD_BITS = 4;
+    public const int GS1_OVERHEAD_BITS = 4;
 
+    /**
+     * @return list<int> bits
+     */
     public function encode(string $data, Mode $mode, int $version): array
     {
         $bits = [];
@@ -70,46 +76,69 @@ class DataEncoder
         return array_merge($bits, $this->encode($data, $mode, $version));
     }
 
-    /** @return list<int> */
+    /**
+     * The Byte mode codewords, the same as encode() and addTerminatorAndPadding() give, but
+     * without an array with one element per bit.
+     *
+     * @return int[] exactly $totalCapacity codewords
+     * @throws DataTooLargeException when $data does not fit in $totalCapacity codewords
+     */
+    public function encodeByteCodewords(string $data, int $version, int $totalCapacity): array
+    {
+        // In hex digits: mode 4, character count, data, terminator 0. This ends on a byte border.
+        $countDigits = intdiv(Mode::Byte->getCharacterCountBits($version), 4);
+        $bytes = (string) hex2bin(sprintf('4%0*x', $countDigits, strlen($data)) . bin2hex($data) . '0');
+
+        if (strlen($bytes) > $totalCapacity) {
+            throw DataTooLargeException::forSymbolSize(strlen($bytes) * 8 - 4, $totalCapacity * 8, 'the symbol', 'bits');
+        }
+
+        return array_values((array) unpack('C*', str_pad($bytes, $totalCapacity, "\xec\x11")));
+    }
+
+    /**
+     * @return list<int> bits
+     */
     private function encodeNumeric(string $data): array
     {
         return Segment::numeric($data);
     }
 
-    /** @return list<int> */
+    /**
+     * @return list<int> bits
+     */
     private function encodeAlphanumeric(string $data): array
     {
         return Segment::alphanumeric($data);
     }
 
-    /** @return list<int> */
+    /**
+     * @return list<int> bits
+     */
     private function encodeByte(string $data): array
     {
         return Segment::byte($data);
     }
 
+    /**
+     * @return list<int> bits
+     */
     private function encodeKanji(string $data): array
     {
+        // The same check as Encoder uses. No pair can be skipped: the character count includes it.
+        if ($data !== '' && !Segment::isKanji($data)) {
+            throw InvalidDataException::incompatibleMode('Kanji', $data);
+        }
+
         $bits = [];
 
-        // Simplified Kanji encoding - assumes Shift-JIS
         for ($i = 0; $i < strlen($data); $i += 2) {
-            if ($i + 1 >= strlen($data)) {
-                break;
-            }
-
             $byte1 = ord($data[$i]);
             $byte2 = ord($data[$i + 1]);
             $value = ($byte1 << 8) | $byte2;
 
             // Convert to 13-bit value
-            if ($value >= 0x8140 && $value <= 0x9ffc) {
-                $value -= 0x8140;
-            } elseif ($value >= 0xe040 && $value <= 0xebbf) {
-                $value -= 0xc140;
-            } else {
-                continue; // Skip invalid Kanji
-            }
+            $value -= $value <= 0x9ffc ? 0x8140 : 0xc140;
 
             $value = (($value >> 8) * 0xc0) + ($value & 0xff);
 
@@ -121,6 +150,10 @@ class DataEncoder
         return $bits;
     }
 
+    /**
+     * @param list<int> $bits
+     * @return list<int>
+     */
     private function bitsToBytes(array $bits): array
     {
         $bytes = [];
@@ -142,29 +175,27 @@ class DataEncoder
         return $bytes;
     }
 
+    /**
+     * @throws DataTooLargeException when $bits do not fit in $totalCapacity codewords
+     * @param list<int> $bits
+     * @return list<int> the codewords
+     */
     public function addTerminatorAndPadding(array $bits, int $totalCapacity): array
     {
         $totalBits = $totalCapacity * 8;
-
-        $terminatorLength = min(4, $totalBits - count($bits));
-        for ($i = 0; $i < $terminatorLength; $i++) {
-            $bits[] = 0;
+        if (count($bits) > $totalBits) {
+            throw DataTooLargeException::forSymbolSize(count($bits), $totalBits, 'the symbol', 'bits');
         }
 
-        while (count($bits) % 8 !== 0) {
-            $bits[] = 0;
+        // The terminator is up to four zero bits, then zeros up to the next byte.
+        $length = (min(count($bits) + 4, $totalBits) + 7) & ~7;
+        $codewords = $this->bitsToBytes(array_pad($bits, $length, 0));
+
+        // The pad codewords 0xEC and 0x11 take turns.
+        for ($i = count($codewords), $pad = 0xec; $i < $totalCapacity; $i++, $pad ^= 0xec ^ 0x11) {
+            $codewords[] = $pad;
         }
 
-        $padBytes = [0xec, 0x11];
-        $padIndex = 0;
-        while (count($bits) < $totalBits) {
-            $byte = $padBytes[$padIndex % 2];
-            for ($i = 7; $i >= 0; $i--) {
-                $bits[] = ($byte >> $i) & 1;
-            }
-            $padIndex++;
-        }
-
-        return $this->bitsToBytes($bits);
+        return $codewords;
     }
 }

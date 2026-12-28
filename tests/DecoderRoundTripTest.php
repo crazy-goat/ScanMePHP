@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Tests;
 
+use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\Encoding\MaxiCode\Mode;
+use CrazyGoat\ScanMePHP\Encoding\Mode as QrMode;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\IncompatibleRendererException;
 use CrazyGoat\ScanMePHP\Generator\AustraliaPost\AustraliaPostOptions;
@@ -32,13 +34,16 @@ use CrazyGoat\ScanMePHP\Generator\MicroQr\MicroQrOptions;
 use CrazyGoat\ScanMePHP\Generator\MicroQr\Version as MicroQrVersion;
 use CrazyGoat\ScanMePHP\Generator\Pdf417\Pdf417Options;
 use CrazyGoat\ScanMePHP\Generator\Qr\QrOptions;
+use CrazyGoat\ScanMePHP\Generator\Qr\QrSymbols;
 use CrazyGoat\ScanMePHP\Renderer\Options\PngOptions;
+use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
 use CrazyGoat\ScanMePHP\Scanme;
 use CrazyGoat\ScanMePHP\Symbol;
 use CrazyGoat\ScanMePHP\Symbology;
 use CrazyGoat\ScanMePHP\Tests\Support\Decoder;
 use CrazyGoat\ScanMePHP\Tests\Support\ScansBack;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -64,7 +69,7 @@ class DecoderRoundTripTest extends TestCase
         40 => ['L' => 2953, 'M' => 2331, 'Q' => 1663, 'H' => 1273],
     ];
 
-    /** The library always encodes in byte mode. The kinds vary the content. */
+    /** The generator encodes in byte mode. The kinds vary the content. */
     private const QR_PAYLOAD_KINDS = [
         'numeric' => '0123456789',
         'alphanumeric' => 'HELLO WORLD $%*+-./: 42 ',
@@ -311,6 +316,50 @@ class DecoderRoundTripTest extends TestCase
             null,
             new QrOptions(version: $version)
         );
+    }
+
+    /** @return \Generator<string, array{string, QrMode}> */
+    public static function qrModeProvider(): \Generator
+    {
+        yield 'numeric' => ['01234567', QrMode::Numeric];
+        yield 'numeric v10' => [str_repeat('0123456789', 50), QrMode::Numeric];
+        yield 'numeric v40' => [str_repeat('9', 7089), QrMode::Numeric];
+        yield 'alphanumeric' => ['HELLO WORLD', QrMode::Alphanumeric];
+        yield 'alphanumeric v27' => [str_repeat('AB 1$%*+-./:', 160), QrMode::Alphanumeric];
+        yield 'kanji' => ["\x93\x5f\xe4\xaa", QrMode::Kanji];
+        yield 'kanji v27' => [str_repeat("\x93\x5f\xe4\xaa", 300), QrMode::Kanji];
+    }
+
+    #[DataProvider('qrModeProvider')]
+    public function testForcedQrModeScansBack(string $data, QrMode $mode): void
+    {
+        $this->requireDecoder();
+
+        $symbol = QrSymbols::fromMatrix((new Encoder())->encode($data, ErrorCorrectionLevel::Low, 0, $mode));
+        $symbols = Decoder::decode((new PngRenderer())->render($symbol, new PngOptions(moduleSize: 6)));
+
+        self::assertCount(1, $symbols);
+        self::assertSame('QR Code', $symbols[0]['format']);
+        self::assertSame(array_values(unpack('C*', $data) ?: []), $symbols[0]['bytes']);
+    }
+
+    /** Light modules on a dark background, quiet zone included. */
+    #[RequiresPhpExtension('gd')]
+    public function testInvertedQrSymbolScansBack(): void
+    {
+        $this->requireDecoder();
+
+        $data = 'https://github.com/crazy-goat/ScanMePHP';
+        $png = Scanme::create()->render($data, Symbology::QrCode, 'png', new PngOptions(moduleSize: 6, invert: true));
+
+        // The decoder reads both polarities, so check which one it was given.
+        $image = imagecreatefromstring($png);
+        self::assertNotFalse($image);
+        self::assertSame(0, imagecolorsforindex($image, (int) imagecolorat($image, 0, 0))['red']);
+
+        $symbols = Decoder::decode($png);
+        self::assertCount(1, $symbols);
+        self::assertSame($data, $symbols[0]['text']);
     }
 
     /** @return iterable<string, array{string}> */
@@ -879,6 +928,7 @@ class DecoderRoundTripTest extends TestCase
         );
     }
 
+    /** @return iterable<mixed> */
     public static function pdf417Provider(): iterable
     {
         yield 'capitals only' => ['HELLO WORLD'];

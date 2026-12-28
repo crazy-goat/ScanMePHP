@@ -63,6 +63,32 @@ final class Segment
     }
 
     /**
+     * Whether $data is Shift JIS kanji that QR's Kanji mode can hold: whole byte pairs in its two
+     * ranges. This is a simplified check.
+     */
+    public static function isKanji(string $data): bool
+    {
+        if ($data === '' || \strlen($data) % 2 !== 0) {
+            return false;
+        }
+
+        for ($i = 0; $i < \strlen($data); $i += 2) {
+            $byte1 = \ord($data[$i]);
+            $byte2 = \ord($data[$i + 1]);
+            $value = ($byte1 << 8) | $byte2;
+
+            // Outside the Shift JIS trail bytes two characters would get the same 13-bit value.
+            if (($value < 0x8140 || $value > 0x9ffc) && ($value < 0xe040 || $value > 0xebbf)
+                || $byte2 < 0x40 || $byte2 > 0xfc || $byte2 === 0x7f
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Digits in groups of three: ten bits a group, seven for a trailing pair,
      * four for a trailing single.
      *

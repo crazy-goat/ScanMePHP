@@ -207,6 +207,7 @@ class DataMatrixTest extends TestCase
         yield 'the top byte' => ["\xff", [235, 128]];
     }
 
+    /** @param list<int> $expected */
     #[DataProvider('encodationProvider')]
     public function testAsciiEncodation(string $data, array $expected): void
     {

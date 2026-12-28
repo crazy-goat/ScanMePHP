@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP;
 
+use CrazyGoat\ScanMePHP\Encoding\MaskSelector;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 /**
@@ -27,7 +28,7 @@ class FastEncoder implements EncoderInterface
     public const MAX_VERSION = 27;
 
     // Byte-mode capacity: [version-1][ecl] = max URL length
-    private const BYTE_CAPACITY = [
+    private const array BYTE_CAPACITY = [
         [  17,   14,   11,    7], // v1
         [  32,   26,   20,   14], // v2
         [  53,   42,   32,   24], // v3
@@ -57,7 +58,7 @@ class FastEncoder implements EncoderInterface
         [1465, 1125,  805,  625], // v27
     ];
 
-    private const ECC_COUNT = [
+    private const array ECC_COUNT = [
         [   7,   10,   13,   17], // v1
         [  10,   16,   22,   28], // v2
         [  15,   26,   36,   44], // v3
@@ -87,7 +88,7 @@ class FastEncoder implements EncoderInterface
         [ 360,  700, 1020, 1200], // v27
     ];
 
-    private const TOTAL_CODEWORDS = [
+    private const array TOTAL_CODEWORDS = [
         0,
         26, 44, 70, 100, 134, 172, 196, 242, 292, 346,
         404, 466, 532, 581, 655, 733, 815, 901, 991, 1085,
@@ -95,7 +96,7 @@ class FastEncoder implements EncoderInterface
     ];
 
     // [version-1][ecl] = [g1_blocks, g1_data, ecc_per_block, g2_blocks, g2_data]
-    private const EC_BLOCKS = [
+    private const array EC_BLOCKS = [
         [[1,19,7,0,0],[1,16,10,0,0],[1,13,13,0,0],[1,9,17,0,0]],         // v1
         [[1,34,10,0,0],[1,28,16,0,0],[1,22,22,0,0],[1,16,28,0,0]],       // v2
         [[1,55,15,0,0],[1,44,26,0,0],[2,17,18,0,0],[2,13,22,0,0]],       // v3
@@ -125,7 +126,7 @@ class FastEncoder implements EncoderInterface
         [[8,122,30,4,123],[22,45,28,3,46],[8,23,30,26,24],[12,15,30,28,16]], // v27
     ];
 
-    private const ALIGNMENT_POSITIONS = [
+    private const array ALIGNMENT_POSITIONS = [
         [], [],
         [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
         [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54],
@@ -143,17 +144,30 @@ class FastEncoder implements EncoderInterface
     /** @var int[] Galois field log table (256 entries) */
     private static array $log = [];
 
-    /** @var string[] byte value -> 8 module bytes ("\0"/"\1", MSB first) */
+    /** @var string[] byte value -> 8 module bytes ('0'/'1', MSB first) */
     private static array $moduleBytes = [];
 
     /**
      * Per-version cached data. All row/col arrays use int-pair layout:
      * baseHi/baseLo are parallel int[] arrays (one pair per row/col).
-     * @var array<int, array>
+     * @var array<int, array{
+     *     baseRowsHi: array<int, int>, baseRowsLo: array<int, int>,
+     *     baseColsHi: array<int, int>, baseColsLo: array<int, int>,
+     *     zigX: array<int, int>, zigY: array<int, int>,
+     *     zigRowBitHi: array<int, int>, zigRowBitLo: array<int, int>,
+     *     zigColBitHi: array<int, int>, zigColBitLo: array<int, int>,
+     *     maskRowsHi: array<int, array<int, int>>, maskRowsLo: array<int, array<int, int>>,
+     *     maskColsHi: array<int, array<int, int>>, maskColsLo: array<int, array<int, int>>
+     * }>
      */
     private static array $versionCache = [];
 
-    /** @var array<string, array> */
+    /**
+     * @var array<string, array{
+     *     fmtRowsHi: array<int, array<int, int>>, fmtRowsLo: array<int, array<int, int>>,
+     *     fmtColsHi: array<int, array<int, int>>, fmtColsLo: array<int, array<int, int>>
+     * }>
+     */
     private static array $formatCache = [];
 
     /** @var array<int, array<int, int[]>> */
@@ -171,6 +185,10 @@ class FastEncoder implements EncoderInterface
         }
     }
 
+    /**
+     * @throws InvalidDataException when $url is empty
+     * @throws Exception\DataTooLargeException
+     */
     public function encode(
         string $url,
         ErrorCorrectionLevel $errorCorrectionLevel,
@@ -424,8 +442,7 @@ class FastEncoder implements EncoderInterface
 
         // === 6. Convert int-pair rows → module bytes → Matrix ===
         // Each row is expanded 8 modules at a time through a 256-entry LUT of
-        // "\0"/"\1" strings, then unpack() turns the whole symbol into a
-        // list<int> in C. Matrix normalizes it to bool[] lazily on demand.
+        // '0'/'1' strings, and Matrix keeps that module string as it is.
         $bytes = self::$moduleBytes;
         $s = '';
         if ($size <= 64) {
@@ -458,10 +475,7 @@ class FastEncoder implements EncoderInterface
             }
         }
 
-        /** @var list<int> $modules */
-        $modules = array_values((array) unpack('C*', $s));
-
-        return new Matrix($version, $modules, normalized: false);
+        return Matrix::fromModuleString($version, $s);
     }
 
     // =========================================================================
@@ -488,10 +502,10 @@ class FastEncoder implements EncoderInterface
     // Popcounts use SWAR reduced to 16-bit fields and accumulated across lines
     // (max 48 per field per line, <= 122 lines), folded once per mask.
 
-    private const SWAR_M1 = 0x5555555555555555;
-    private const SWAR_M2 = 0x3333333333333333;
-    private const SWAR_M4 = 0x0F0F0F0F0F0F0F0F;
-    private const SWAR_M8 = 0x00FF00FF00FF00FF;
+    private const int SWAR_M1 = 0x5555555555555555;
+    private const int SWAR_M2 = 0x3333333333333333;
+    private const int SWAR_M4 = 0x0F0F0F0F0F0F0F0F;
+    private const int SWAR_M8 = 0x00FF00FF00FF00FF;
 
     /**
      * Sizes <= 61 (v1-v11): one non-negative 64-bit int per line.
@@ -974,7 +988,7 @@ class FastEncoder implements EncoderInterface
         for ($i = 0; $i < 256; $i++) {
             $chunk = '';
             for ($bit = 7; $bit >= 0; $bit--) {
-                $chunk .= (($i >> $bit) & 1) ? "\1" : "\0";
+                $chunk .= (($i >> $bit) & 1) ? '1' : '0';
             }
             self::$moduleBytes[$i] = $chunk;
         }
@@ -1191,10 +1205,13 @@ class FastEncoder implements EncoderInterface
         $allMaskColsHi = array_fill(0, 8, array_fill(0, $size, 0));
         $allMaskColsLo = array_fill(0, 8, array_fill(0, $size, 0));
 
+        $patterns = [];
+        for ($m = 0; $m < 8; $m++) {
+            $patterns[] = MaskSelector::buildPattern($size, $m, false);
+        }
+
         for ($y = 0; $y < $size; $y++) {
             $rowOffset = $y * $size;
-            $yEven = ($y & 1) === 0;
-            $yHalf = $y >> 1;
             $bitPosRow = $sizeM1 - $y;
             $rowBitIsHi = $bitPosRow >= 64;
 
@@ -1203,27 +1220,11 @@ class FastEncoder implements EncoderInterface
                     continue;
                 }
 
-                $xy = $x * $y;
-                $sum = $x + $y;
-                $xyMod3 = $xy % 3;
-                $xyBit = $xy & 1;
-                $sumBit = $sum & 1;
                 $bitPosCol = $sizeM1 - $x;
                 $colBitIsHi = $bitPosCol >= 64;
 
-                $conditions = [
-                    $sumBit === 0,
-                    $yEven,
-                    $x % 3 === 0,
-                    $sum % 3 === 0,
-                    (($yHalf + (int)($x / 3)) & 1) === 0,
-                    $xyBit + $xyMod3 === 0,
-                    (($xyBit + $xyMod3) & 1) === 0,
-                    (($sumBit + $xyMod3) & 1) === 0,
-                ];
-
                 for ($m = 0; $m < 8; $m++) {
-                    if ($conditions[$m]) {
+                    if ($patterns[$m][$rowOffset + $x] === "\1") {
                         if ($colBitIsHi) {
                             $allMaskRowsHi[$m][$y] |= (1 << ($bitPosCol - 64));
                         } else {

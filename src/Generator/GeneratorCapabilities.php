@@ -47,7 +47,11 @@ final class GeneratorCapabilities
         }
     }
 
-    /** Canonical name plus every alias. @return list<string> */
+    /**
+     * Canonical name plus every alias.
+     *
+     * @return list<string>
+     */
     public function allNames(): array
     {
         return [$this->name, ...$this->aliases];

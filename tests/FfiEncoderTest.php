@@ -4,33 +4,32 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Tests;
 
+use CrazyGoat\ScanMePHP\Encoder;
+use CrazyGoat\ScanMePHP\Encoding\Mode;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use CrazyGoat\ScanMePHP\FfiEncoder;
 use CrazyGoat\ScanMePHP\Matrix;
+use CrazyGoat\ScanMePHP\NativeEncoder;
+use CrazyGoat\ScanMePHP\Tests\Support\RequiresFfiLibrary;
 use PHPUnit\Framework\TestCase;
 
 class FfiEncoderTest extends TestCase
 {
-    private static string $libraryPath;
+    use RequiresFfiLibrary;
 
-    public static function setUpBeforeClass(): void
-    {
-        self::$libraryPath = FfiEncoder::localBuildPath();
-    }
+    private string $libraryPath;
 
     protected function setUp(): void
     {
-        if (!FfiEncoder::isAvailable(self::$libraryPath)) {
-            $this->markTestSkipped(
-                'ext-ffi not available or the native library is not built. ' .
-                'Run: cmake -S clib -B clib/build && cmake --build clib/build'
-            );
-        }
+        $this->libraryPath = $this->requireFfiLibrary();
     }
 
     public function testEncodeReturnsMatrix(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $matrix = $encoder->encode('https://example.com', ErrorCorrectionLevel::Medium);
 
         $this->assertInstanceOf(Matrix::class, $matrix);
@@ -41,7 +40,7 @@ class FfiEncoderTest extends TestCase
 
     public function testMatrixSizeMatchesVersion(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $matrix = $encoder->encode('https://example.com', ErrorCorrectionLevel::Medium);
 
         $expectedSize = 17 + 4 * $matrix->getVersion();
@@ -50,21 +49,57 @@ class FfiEncoderTest extends TestCase
 
     public function testModulesAreBooleans(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $matrix = $encoder->encode('https://example.com', ErrorCorrectionLevel::Medium);
         $data = $matrix->getData();
 
         foreach ($data as $row) {
             foreach ($row as $module) {
-                $this->assertIsBool($module);
+                $this->assertContains($module, [true, false]);
             }
         }
+    }
+
+    public function testRejectsModesOtherThanByte(): void
+    {
+        $encoder = new FfiEncoder($this->libraryPath);
+
+        $byte = $encoder->encode('123', ErrorCorrectionLevel::Low, 0, Mode::Byte);
+        $this->assertSame(1, $byte->getVersion());
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('FfiEncoder encodes only Byte mode, got Numeric');
+        $encoder->encode('123', ErrorCorrectionLevel::Low, 0, Mode::Numeric);
+    }
+
+    public function testHonoursRequestedVersion(): void
+    {
+        $encoder = new FfiEncoder($this->libraryPath);
+        $matrix = $encoder->encode('HELLO', ErrorCorrectionLevel::Medium, 5);
+
+        $this->assertSame(5, $matrix->getVersion());
+        $this->assertSame(
+            (new Encoder())->encode('HELLO', ErrorCorrectionLevel::Medium, 5)->getData(),
+            $matrix->getData()
+        );
+    }
+
+    public function testRejectsInvalidRequestedVersion(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        (new FfiEncoder($this->libraryPath))->encode('HELLO', ErrorCorrectionLevel::Medium, 41);
+    }
+
+    public function testRejectsRequestedVersionThatIsTooSmall(): void
+    {
+        $this->expectException(DataTooLargeException::class);
+        (new FfiEncoder($this->libraryPath))->encode(str_repeat('a', 100), ErrorCorrectionLevel::Medium, 1);
     }
 
     public function testEncodeMatchesFastEncoder(): void
     {
         $fastEncoder = new \CrazyGoat\ScanMePHP\FastEncoder();
-        $ffiEncoder = new FfiEncoder(self::$libraryPath);
+        $ffiEncoder = new FfiEncoder($this->libraryPath);
 
         $testCases = [
             ['https://example.com', ErrorCorrectionLevel::Medium],
@@ -95,8 +130,9 @@ class FfiEncoderTest extends TestCase
 
     public function testEncodeEmptyThrows(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
-        $this->expectException(\Exception::class);
+        $encoder = new FfiEncoder($this->libraryPath);
+        $this->expectException(InvalidDataException::class);
+        $this->expectExceptionMessage('Data cannot be empty');
         $encoder->encode('', ErrorCorrectionLevel::Medium);
     }
 
@@ -109,7 +145,7 @@ class FfiEncoderTest extends TestCase
 
     public function testAllErrorCorrectionLevels(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $data = 'https://example.com';
 
         foreach (ErrorCorrectionLevel::cases() as $ecl) {
@@ -121,7 +157,7 @@ class FfiEncoderTest extends TestCase
 
     public function testMaxVersionV40(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $data = str_repeat('A', 2953);
         $matrix = $encoder->encode($data, ErrorCorrectionLevel::Low);
 
@@ -133,7 +169,7 @@ class FfiEncoderTest extends TestCase
 
     public function testDeterministic(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $data = 'https://example.com';
         $ecl = ErrorCorrectionLevel::Medium;
 
@@ -164,15 +200,15 @@ class FfiEncoderTest extends TestCase
             return $property->getValue($encoder);
         };
 
-        $first = new FfiEncoder(self::$libraryPath);
+        $first = new FfiEncoder($this->libraryPath);
         $this->assertSame(
             $binding($first),
-            $binding(new FfiEncoder(self::$libraryPath)),
+            $binding(new FfiEncoder($this->libraryPath)),
             'two encoders for one library must share the binding'
         );
 
         for ($i = 0; $i < 60; $i++) {
-            $encoder = new FfiEncoder(self::$libraryPath);
+            $encoder = new FfiEncoder($this->libraryPath);
             $matrix = $encoder->encode('https://example.com/' . $i, ErrorCorrectionLevel::Medium);
             $this->assertSame(25, $matrix->getSize());
             unset($encoder, $matrix);
@@ -187,10 +223,9 @@ class FfiEncoderTest extends TestCase
 
     public function testLibraryVersion(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $version = $encoder->getLibraryVersion();
 
-        $this->assertIsString($version);
         $this->assertNotEmpty($version);
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
     }
@@ -201,20 +236,50 @@ class FfiEncoderTest extends TestCase
         // left PHP's per-opcode field cache dangling and crashed the suite (#201,
         // #254; see FfiEncoder::$instances). The FFI is shared now.
         $ffi = new \ReflectionProperty(FfiEncoder::class, 'ffi');
-        $first = new FfiEncoder(self::$libraryPath);
-        $second = new FfiEncoder(self::$libraryPath);
+        $first = new FfiEncoder($this->libraryPath);
+        $second = new FfiEncoder($this->libraryPath);
 
         $this->assertSame($ffi->getValue($first), $ffi->getValue($second));
     }
 
     public function testEncodingStillWorksAfterAnEncoderIsFreed(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $expected = $encoder->encode('HELLO', ErrorCorrectionLevel::Medium)->getData();
         unset($encoder);
 
-        $actual = (new FfiEncoder(self::$libraryPath))->encode('HELLO', ErrorCorrectionLevel::Medium);
+        $actual = (new FfiEncoder($this->libraryPath))->encode('HELLO', ErrorCorrectionLevel::Medium);
 
         $this->assertSame($expected, $actual->getData());
+    }
+
+    public function testTooMuchDataThrowsDataTooLarge(): void
+    {
+        foreach (ErrorCorrectionLevel::cases() as $level) {
+            $data = str_repeat('a', 2954);
+            $expected = DataTooLargeException::dataExceedsMaximumCapacity(2954, $level);
+
+            try {
+                (new FfiEncoder($this->libraryPath))->encode($data, $level);
+                $this->fail('No exception for level ' . $level->name);
+            } catch (DataTooLargeException $e) {
+                $this->assertSame($expected->getMessage(), $e->getMessage());
+            }
+        }
+    }
+
+    public function testNativeEncoderThrowsDataTooLarge(): void
+    {
+        foreach (ErrorCorrectionLevel::cases() as $level) {
+            $data = str_repeat('a', 2954);
+            $expected = DataTooLargeException::dataExceedsMaximumCapacity(2954, $level);
+
+            try {
+                (new NativeEncoder())->encode($data, $level);
+                $this->fail('No exception for level ' . $level->name);
+            } catch (DataTooLargeException $e) {
+                $this->assertSame($expected->getMessage(), $e->getMessage());
+            }
+        }
     }
 }

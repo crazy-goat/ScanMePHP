@@ -19,6 +19,10 @@ number is worse than a compile error.
 
 ### Added
 
+- `GdRenderer` and `ImagickRenderer` of 0.6.0, ported to the new renderer interface. The format is
+  a constructor argument; module size, colours, label, quality and font are in `GdOptions` and
+  `ImagickOptions`. Both draw the human-readable text of a linear symbology. They are not
+  registered by default.
 - **Fourteen new symbologies** alongside QR: Code 128, Code 39, Code 39
   Extended, Code 93, Codabar, EAN-13, EAN-8, UPC-A, UPC-E, the EAN-2 and EAN-5
   add-ons, ITF, ITF-14, and Data Matrix (ECC200), each with its own generator,
@@ -766,19 +770,6 @@ number is worse than a compile error.
 - The reference decoder and encoders that `composer decoders:install` installs are pinned in
   `tools/requirements.txt`, and the QR reference fixture has rows for the payloads `0`, `00`
   and `0000000000` (#121, #75).
-- `bin/lint.sh` runs PHP-CS-Fixer, Rector, PHPStan, clang-format (new `.clang-format`),
-  shellcheck and hadolint; `--fix` applies fixes first. `composer lint` and
-  `composer lint-fix` call it. CI has a `lint` job that runs only this script (#241).
-- Development process documentation: `docs/workflow.md` and `docs/release-workflow.md`, with
-  the shared helper scripts `bin/pick-issue.sh`, `bin/worktree.sh`, `bin/worktree-done.sh` and
-  `bin/worktree-setup.sh`.
-- Dependabot for Composer and GitHub Actions, and a pull request template.
-- CI jobs `changes`, `docs` and `ci-ok`; documentation-only changes skip the heavy jobs.
-- Every release now publishes a `checksums.txt` asset with the SHA-256 of all its binaries,
-  in `sha256sum` format. It is the published source for the digests a project pins in
-  `extra.scanmephp.checksums`, and it verifies a manual download with
-  `sha256sum -c --ignore-missing checksums.txt` (`shasum -a 256 -c` on macOS). The file ships with
-  the first release that contains this change; earlier releases have no `checksums.txt`.
 
 ### Changed
 
@@ -817,18 +808,6 @@ number is worse than a compile error.
   exists, and odd-length digit runs in particular are narrower than before.
   Ties go to set C, which is what the independent encoder chooses.
 - README, BENCHMARK.md and AGENTS.md rewritten for the current API.
-- The pure-PHP encoder picks the mask about four times faster for versions 28-40, so a
-  whole v40 encode takes less than half the time. The chosen mask and the output are the same
-  (#101).
-- PHPStan runs at level 5 (was 4).
-- The C and C++ sources in `clib/` and `php-ext/` are formatted with clang-format
-  (whitespace only).
-- The release workflow creates the GitHub Release with `gh release create` from the
-  `CHANGELOG.md` section instead of `softprops/action-gh-release`; the binaries are attached as
-  before.
-- CI no longer skips pull requests from outside contributors (the `check-permissions` job is
-  gone).
-- Code comments that were written in Polish are now in English.
 
 ### Removed
 
@@ -842,10 +821,6 @@ number is worse than a compile error.
 - The committed `examples/generated-assets/`. A checked-in artefact nobody
   regenerates goes stale exactly the way the examples did; the directory is now
   rebuilt by running an example.
-- PHP 8.2 and 8.3 support is dropped; `composer.json` now requires `^8.4`.
-- The proof-of-work process: `.workflow/`, `bin/gh-branch`, `bin/pick-issue.php`,
-  `bin/kb-lint.php` and `bin/README.md`.
-- The committed `vendor/` placeholder and the stray `php-ext/configure~` autoconf backup.
 
 ### Unchanged
 
@@ -866,19 +841,188 @@ number is worse than a compile error.
   library is installed or removed. If the library is removed after the first lookup, the `ffi`
   backend still reports itself as available, and encoding with it fails with "Native library not
   found" until the restart (#102).
-- The README steps for a manual extension install now copy the downloaded file to
-  `scanmeqr.so`, so PHP can load it, and show the asset names that releases publish
-  (`-php8.4.so`). The outdated second table of prebuilt binaries is removed (#144).
 - The `native` QR backend is available when `scanmeqr` is loaded. It checked for the global class
   `NativeEncoderCore`, but the extension registers it in the `CrazyGoat\ScanMePHP` namespace, so QR
   codes never used the extension (#282).
 - The README, `UPGRADING.md` and `ROADMAP.md` no longer name example files and classes that do
   not exist, and they state the correct number of symbologies. The README lists all of them and
   points to the gallery in `examples/index.md` (#284).
+- `invert: true` now actually inverts every output (#32). The `ascii-blocks` and `ascii-dots`
+  formats flipped only the quiet zone, and `svg` inverted twice (colours and module set), so
+  neither produced an inverted symbol. The ASCII formats now swap their glyphs, and SVG swaps
+  only the colours.
+
+### Security
+
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
+  directory that is not writable, a pinned checksum passed to `download()` and
+  `downloadForCurrentPlatform()` (#123).
+- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
+  patterns, format and version information, mode indicators, data analysis and hand-counted
+  mask penalties (#124).
+- With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
+  library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
+  the skip message says how to build it (#125).
+- A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
+  library (#178).
+
+### Changed
+
+- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
+  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
+  classes does not change (#41).
+- Composer plugin: a SHA-256 pinned for the installed version in `extra.scanmephp.checksums` is the
+  opt-in for native binaries. Without one, the plugin starts no shell, creates no directory, opens no
+  connection and prints one line. It still removes a binary that cannot be verified. Before a
+  download it prints the URL and the target path (#66).
+- Composer plugin: nothing is downloaded when `COMPOSER_DISABLE_NETWORK` is set (#66).
+- README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
+  `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
+- The extension allocates the `data` array of `encodeRaw()` once, so the method is about 1.5 to
+  2 times as fast. The result does not change (#106).
+
+### Deprecated
+
+- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
+  scripts. It will be removed in 2.0.0 (#175).
+- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
+  removed in 2.0.0 (#49).
+
+### Fixed
+
+- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
+  no longer reports this as a failed download (#183).
+- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
+  read (#175).
+- When `BinaryDownloader` cannot create a file in the target directory, the exception message
+  now names that directory (#123).
+- The extension no longer crashes on an error correction value outside 0-3:
+  `NativeEncoderCore::encodeRaw()` and `encodeMatrix()` throw an `Exception`. The C API returns an
+  error for such a level: `scanme_qr_encode()` returns -1 and `scanme_qr_encode_matrix()` returns
+  `NULL` (#305).
+- An unreadable root `composer.json` no longer aborts `composer install` with a `TypeError`. No
+  checksum is pinned then (#261).
+- `Matrix::getPackedRows()`, `getPackedCols()` and `applyXorMask()` throw `LengthException` for
+  version 12 and above, where a row does not fit in one integer, instead of silently losing
+  columns (#72).
+- `ReedSolomon::getTotalDataCodewords()` returns the real data capacity. It overstated it for
+  every version from 2 (#73).
+- `DataAnalyzer::getBitsPerChar()` returns a `float`. It threw `TypeError` for the Numeric,
+  Alphanumeric and Kanji modes (#74).
+- README gives the correct number of built-in renderers: 7, not 8 (#147).
+- The extension declares the return type of `NativeEncoderCore::encodeMatrix()` as
+  `CrazyGoat\ScanMePHP\Matrix`. Before, the name had quotes in it, so reflection and static
+  analysis could not resolve the class (#263).
+- `new QRCode()` no longer throws `FFI\Exception` when a native library file exists but FFI
+  cannot use it: `ffi.enable` blocks FFI (also the default `preload` in a web SAPI) or the
+  library cannot be loaded. It uses the next encoder. An `FfiEncoder` that you create yourself
+  still throws. README now says which `ffi.enable` value the library needs (#295).
+- The Composer plugin asks for the extension file names that releases publish (`-php8.4.so`, not
+  `-php84.so`), so it can download the prebuilt extension. A checksum pinned in
+  `extra.scanmephp.checksums` must use the same name (#281).
+- This changelog lists the `invert` fix for SVG and the ASCII bottom margin fix under 0.5.0,
+  the first release that contains them (#149).
+- The 0.4.8 and 0.4.9 sections of this changelog are in descending version order (#150).
+- This changelog has sections and comparison links for 0.4.0 to 0.4.4. The `$moduleSize`
+  parameter of `SvgRenderer` is listed under 0.4.0, not 0.4.6 (#151).
+- The 0.4.5 and 0.4.6 sections of this changelog no longer list the download classes twice; they
+  are under 0.4.5. The 0.5.0 section has one `Fixed` list (#149).
+
+### Security
+
+- `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
+  other users can write to the file, or to its directory without the sticky bit. The next place or
+  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
+  `new FfiEncoder($path)` is unchanged (#67).
+- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
+  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
+  data (#51).
+- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
+  `cmake` commands to run by hand (#49).
+
+## [0.5.3] - 2026-12-28
+
+### Added
+
+- README section "Accepted input": `QRCode` accepts only values that pass PHP's URL validation,
+  not plain text, and how to encode other data with an encoder class. The capacity table no
+  longer mentions "text" encoding (#146).
+- README section "Security and Supply Chain" and a `SECURITY.md`: what the Composer plugin
+  downloads and when, how it is verified, the known limits and how to opt out (#145).
+- Tests check the colour of every module with and without `invert` in both HTML renderers and
+  in the SVG `Rounded` and `Dot` styles, and decode an inverted PNG with zxing-cpp (#122).
+- Tests decode the rendered PNG codes with zxing-cpp (all error correction levels, versions 1,
+  10, 25 and 40, four kinds of payload). CI installs the decoder and requires it; locally run
+  `composer decoders:install` (#121).
+- `composer reference:qr` regenerates `tests/fixtures/qr_reference.csv` with Nayuki's
+  qrcodegen. All earlier rows are unchanged, so the fixture agrees with an independent
+  encoder (#121).
+- `bin/lint.sh` runs PHP-CS-Fixer, Rector, PHPStan, clang-format (new `.clang-format`),
+  shellcheck and hadolint; `--fix` applies fixes first. `composer lint` and
+  `composer lint-fix` call it. CI has a `lint` job that runs only this script (#241).
+- Development process documentation: `docs/workflow.md` and `docs/release-workflow.md`, with
+  the shared helper scripts `bin/pick-issue.sh`, `bin/worktree.sh`, `bin/worktree-done.sh` and
+  `bin/worktree-setup.sh`.
+- Dependabot for Composer and GitHub Actions, and a pull request template.
+- CI jobs `changes`, `docs` and `ci-ok`; documentation-only changes skip the heavy jobs.
+- Every release now publishes a `checksums.txt` asset with the SHA-256 of all its binaries,
+  in `sha256sum` format. It is the published source for the digests a project pins in
+  `extra.scanmephp.checksums`, and it verifies a manual download with
+  `sha256sum -c --ignore-missing checksums.txt` (`shasum -a 256 -c` on macOS). The file ships with
+  the first release that contains this change; earlier releases have no `checksums.txt`.
+
+### Changed
+
+- The pure-PHP encoder picks the mask about four times faster for versions 28-40, so a
+  whole v40 encode takes less than half the time. The chosen mask and the output are the same
+  (#101).
+- PHPStan runs at level 5 (was 4).
+- The C and C++ sources in `clib/` and `php-ext/` are formatted with clang-format
+  (whitespace only).
+- The release workflow creates the GitHub Release with `gh release create` from the
+  `CHANGELOG.md` section instead of `softprops/action-gh-release`; the binaries are attached as
+  before.
+- CI no longer skips pull requests from outside contributors (the `check-permissions` job is
+  gone).
+- Code comments that were written in Polish are now in English.
+
+### Removed
+
+- PHP 8.2 and 8.3 support is dropped; `composer.json` now requires `^8.4`.
+- The proof-of-work process: `.workflow/`, `bin/gh-branch`, `bin/pick-issue.php`,
+  `bin/kb-lint.php` and `bin/README.md`.
+- The committed `vendor/` placeholder and the stray `php-ext/configure~` autoconf backup.
+
+### Fixed
+
+- The release workflow can build the musl PHP extension again. It builds on Alpine 3.21 with the
+  packages of that release, not on 3.19 with PHP from `edge` (#291).
+- The musl PHP extension contains libstdc++, so it loads in the official `php:8.4-cli-alpine`
+  image, which has no libstdc++ (#291).
+- A failed binary download (HTTP error, cURL error, write error or checksum mismatch) no longer
+  leaves an empty, partial or wrong file at the final path, where it could break
+  `new QRCode()`, and no longer overwrites a file that is already there. The download goes to a
+  temporary file in the same directory and is renamed atomically after the checksum matched. The
+  FFI library built from source is installed the same way. Both now get mode 0644 instead of
+  0755. Until then the temporary file is readable and writable by its owner only, whatever the
+  umask is (#65).
+- The README steps for a manual extension install now copy the downloaded file to
+  `scanmeqr.so`, so PHP can load it, and show the asset names that releases publish
+  (`-php8.4.so`). The outdated second table of prebuilt binaries is removed (#144).
 - The README now names the two places where the FFI library is searched for, with the
   platform-specific file names. It no longer says that a library in the project root or project
   directory is found. It also says that a Composer update removes files copied or built inside
   the package directory (#143).
+- Creating a `QRCode` no longer repeats the environment detection every time. On Linux it
+  started a shell (`ldd --version`) for each object. `PlatformDetector::getLinuxVariant()` and
+  `FfiEncoder::resolveLibraryPath()` now look up their answer once per request (once per process
+  in CLI and long-running workers). A long-running process therefore needs a restart after the
+  native library is installed or removed; if it is removed after the first lookup, creating a
+  `QRCode` fails with "Native library not found" until then (#102).
 - Build-tool detection uses `where` on Windows instead of Unix-only `which`, and falls back
   to `clang++` when `g++` is unavailable (#188).
 - Building the C library on macOS no longer calls `nproc`. `make -j` uses
@@ -899,14 +1043,30 @@ number is worse than a compile error.
   #254, is not the native library or its unloading). All encoders for one library path now share
   a single FFI instance (#201). This also skips re-parsing the header on every `NativeEncoder` call
   without the extension. CI's extension-loaded test pass is blocking again.
-- `invert: true` now actually inverts every output (#32). The `ascii-blocks` and `ascii-dots`
-  formats flipped only the quiet zone, and `svg` inverted twice (colours and module set), so
-  neither produced an inverted symbol. The ASCII formats now swap their glyphs, and SVG swaps
-  only the colours.
+- `invert: true` now actually inverts the ASCII symbol and the SVG image (#32).
+  `FullBlocksRenderer` and `SimpleRenderer` flipped only the quiet zone, so the QR body rendered
+  byte-for-byte identically to the non-inverted output: a dark quiet zone around a normally
+  polarised code — dark modules on a light field, which no scanner reads. Both now swap their
+  glyphs too, the single inversion `HalfBlocksRenderer` already did.
+- `SvgRenderer` inverted twice, once in `getEffectiveForegroundColor()` /
+  `getEffectiveBackgroundColor()` and once by swapping the drawn module set, so the colours changed
+  and the rendered image did not: dark modules came out black either way. Only the colours are
+  swapped now.
+- The "Dark Mode (Inverted)" README example no longer suggests combining `invert: true` with
+  `foregroundColor: '#FFFFFF'` and `backgroundColor: '#000000'`, which cancels the inversion
+  instead of enabling it.
+- The per-module reference tests for `FullBlocksRenderer` and `SvgRenderer` asserted the buggy
+  polarity (dark modules drawn as `'█'` when inverted, and the SVG path covering the *light*
+  modules), so they locked the defect in. They assert the polarity of the matrix now, and
+  `SimpleRenderer` has the reference test it never had.
 - `Encoder::encode()` no longer rejects the payload `"0"` as empty data. Emptiness was
   checked with `empty($data)`, and `empty("0")` is `true` in PHP, so a perfectly valid
   one-character payload threw `InvalidDataException: Data cannot be empty` while
   `FastEncoder` encoded it. The check now compares against `''` explicitly (#75).
+- `QRCode` no longer reports `"0"` as empty data either. The same `empty($url)` check ran
+  before URL validation, so `"0"` was rejected with "Data cannot be empty" instead of the
+  accurate "Invalid URL provided". `QRCode` still requires a valid URL, so `"0"` remains
+  unencodable there — use an encoder directly for non-URL payloads (#75).
 
 ### Security
 
@@ -1049,7 +1209,6 @@ callers observe:
 - `bench/benchmark_e2e.php`: component + end-to-end benchmark that can run
   against another checkout; `OPTIMIZATION_RESULTS_2026-08.md` holds the
   before/after report of the 2026-08 pass
-
 - Agent workflow (`.workflow/workflow.md`) adapted from the workerman-bundle
   workflow: issue → feature branch → subagent implementation → review rounds
   → PR → CI → merge, with proof-of-work files under `.workflow/proof_of_work/`
@@ -1086,7 +1245,6 @@ callers observe:
 - The `scanmeqr` extension returns a string-backed `Matrix`
   (`Matrix::fromModuleString`) like `FfiEncoder`: encode v10 9 → 7 µs, and
   renderers skip the `bool[]` → string conversion
-
 - Pure-PHP `FastEncoder` is 20–50× faster (PHP 8.5 + JIT, Apple M-series:
   v1 233 → 15 µs, v10 1465 → 60 µs, v20 ~5 ms → 200 µs; ~4× slower without
   the JIT). Mask selection evaluates penalty rules bitwise on whole rows and
@@ -1129,6 +1287,10 @@ callers observe:
 
 ### Fixed
 
+- `SvgRenderer` swaps the drawn modules when `invert` is enabled. This fix was incomplete: the
+  colours were swapped too, so the image did not change. Version 0.5.3 completes it (#32).
+- `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` draw the bottom margin
+  (quiet zone), which was missing (#35).
 - `bin/gh-branch` is executable directly again — it was missing its PHP
   shebang, so running it as documented failed (#190, #191)
 - `FastEncoder` produced a sub-optimal (still valid, but different from the
@@ -1166,9 +1328,6 @@ callers observe:
   `PlatformDetector` instead of duplicating it, and refuses any download
   without a configured SHA-256 checksum — checksum verification is now
   mandatory (fail-closed) instead of fail-open (#48)
-
-### Fixed
-
 - Composer plugin no longer trusts binaries already present on disk without
   re-verification: when a SHA-256 checksum is pinned in the root
   `composer.json`, an existing extension/FFI binary whose hash does not match
@@ -1190,7 +1349,6 @@ callers observe:
 ### Fixed
 
 - `PngRenderer` now correctly respects `invert` option (#32)
-- `SvgRenderer` now correctly inverts module pattern when `invert` option is enabled (#32)
 
 ## [0.4.10] - 2026-03-17
 
@@ -1205,48 +1363,22 @@ callers observe:
 
 - Updated release workflow to build 32 php-ext binaries (4 PHP versions × 4 platforms)
 
-## [0.4.7] - 2026-03-17
+## [0.4.9] - 2026-03-17
 
 ### Added
 
-- Composer plugin for fully automatic FFI binary installation (zero configuration)
-- Plugin auto-detects platform and downloads appropriate binary on `composer install`
-- Automatic fallback to pure PHP encoder when FFI is unavailable or binary download fails
+- CI workflow to build and release PHP extension binaries alongside FFI library on version tag push (#26)
+- `Composer\Plugin` updated to support automatic download and installation of both PHP extension and FFI library binaries
+- PHP extension binaries for Linux (glibc/musl) and macOS (x86_64/arm64) in GitHub releases
 
 ### Changed
 
-- Replaced manual post-install-cmd scripts with Composer PluginInterface
-- Binary installation now requires no user configuration - works out of the box
+- Composer plugin now tries to install PHP extension first (13-21× faster), falls back to FFI library (10-12× faster)
+- Updated README with comprehensive PHP extension installation instructions
 
-## [0.4.6] - 2026-03-17
+### Fixed
 
-### Added
-
-- Automatic FFI binary download during `composer install` based on platform detection
-- `PlatformDetector` class for OS/architecture detection (Linux glibc/musl, macOS x86_64/arm64, Windows)
-- `BinaryDownloader` class for downloading prebuilt binaries from GitHub releases
-- `ChecksumManager` class for optional checksum verification from composer.json extra section
-- `Builder` class for fallback to building from source when download fails
-- `Composer\InstallScript` with post-install and post-update hooks for automatic binary management
-- `DownloadException` for download-related error handling
-- `SvgRenderer` now accepts optional `$moduleSize` constructor parameter (default: 10)
-
-### Changed
-
-- FFI binaries stored in `vendor/crazy-goat/scanmephp/ffi-binaries/` for proper isolation
-- `QRCode::createDefaultEncoder()` auto-selects FFI encoder from vendor directory
-- Version detection prefers git tag over composer/installed.json for GitHub releases
-
-## [0.4.5] - 2026-03-17
-
-### Added
-
-- Composer post-install/post-update hooks to auto-download prebuilt FFI binaries (#23)
-- `BinaryDownloader` — downloads FFI binaries from GitHub releases with checksum verification
-- `ChecksumManager` — SHA256 checksum validation for downloaded binaries
-- `PlatformDetector` — automatic OS and architecture detection (Linux/macOS, x86_64/ARM64, glibc/musl)
-- `InstallScript` — Composer script handler with fallback support for manual download instructions
-- `Builder` — CLI tool to manually trigger binary download
+- Test assertion in `InstallScriptTest::testGetPackageVersionFromComposer` to match normalized version format
 
 ## [0.4.8] - 2026-03-17
 
@@ -1268,22 +1400,113 @@ callers observe:
 - FfiEncoder: 0.102-1.319ms (7-11× faster than pure PHP)
 - FastEncoder: 0.629-5.724ms (1.6-2× faster than pure PHP)
 
-## [0.4.9] - 2026-03-17
+## [0.4.7] - 2026-03-17
 
 ### Added
 
-- CI workflow to build and release PHP extension binaries alongside FFI library on version tag push (#26)
-- `Composer\Plugin` updated to support automatic download and installation of both PHP extension and FFI library binaries
-- PHP extension binaries for Linux (glibc/musl) and macOS (x86_64/arm64) in GitHub releases
+- Composer plugin for fully automatic FFI binary installation (zero configuration)
+- Plugin auto-detects platform and downloads appropriate binary on `composer install`
+- Automatic fallback to pure PHP encoder when FFI is unavailable or binary download fails
 
 ### Changed
 
-- Composer plugin now tries to install PHP extension first (13-21× faster), falls back to FFI library (10-12× faster)
-- Updated README with comprehensive PHP extension installation instructions
+- Replaced manual post-install-cmd scripts with Composer PluginInterface
+- Binary installation now requires no user configuration - works out of the box
+
+## [0.4.6] - 2026-03-17
+
+### Changed
+
+- FFI binaries stored in `vendor/crazy-goat/scanmephp/ffi-binaries/` for proper isolation
+- `QRCode::createDefaultEncoder()` auto-selects FFI encoder from vendor directory
+- Version detection prefers git tag over composer/installed.json for GitHub releases
 
 ### Fixed
 
-- Test assertion in `InstallScriptTest::testGetPackageVersionFromComposer` to match normalized version format
+- The download URL has the `v` prefix of the release tag when the version has none
+
+## [0.4.5] - 2026-03-17
+
+### Added
+
+- Composer post-install/post-update hooks to auto-download prebuilt FFI binaries (#23)
+- `BinaryDownloader` — downloads FFI binaries from GitHub releases with checksum verification
+- `ChecksumManager` — optional SHA256 checksum validation, pinned in the composer.json `extra` section
+- `PlatformDetector` — automatic OS and architecture detection (Linux glibc/musl, macOS x86_64/arm64, Windows)
+- `InstallScript` — Composer script handler with fallback support for manual download instructions
+- `Builder` — builds the library from source when the download fails
+- `DownloadException` for download-related error handling
+
+## [0.4.4] - 2026-03-17
+
+### Fixed
+
+- The CMake build of `clib/` defines `SCANME_QR_EXPORTS` itself, so the Windows DLL exports are
+  declared for every build, not only through a release workflow option
+
+## [0.4.3] - 2026-03-17
+
+No GitHub release was published for this tag.
+
+### Changed
+
+- The Windows release job passes `SCANME_QR_EXPORTS` to CMake
+
+## [0.4.2] - 2026-03-17
+
+No GitHub release was published for this tag.
+
+### Fixed
+
+- `clib/` uses an MSVC implementation of count-trailing-zeros, so it can compile with MSVC
+
+## [0.4.1] - 2026-03-17
+
+No GitHub release was published for this tag.
+
+### Fixed
+
+- `clib/` passes MSVC-compatible compiler flags on Windows
+
+## [0.4.0] - 2026-03-17
+
+No GitHub release was published for this tag.
+
+### Added
+
+- `SvgRenderer` now accepts optional `$moduleSize` constructor parameter (default: 10)
+- `InvalidConfigurationException` for configuration validation errors
+- Native C++ QR encoder library (`clib/`, C++20) that stores each matrix row as a bitset of 64-bit words
+- `EncoderInterface` extracted from `Encoder` for dependency injection
+- `FfiEncoder` — PHP FFI bridge to the native C++ library, producing byte-for-byte identical output to `Encoder`
+- `FastEncoder` — 64-bit PHP encoder with int-pair packed matrix, ~2× faster than portable Encoder; it requires 64-bit PHP and throws `RuntimeException` otherwise
+- `QRCode::createDefaultEncoder()` — auto-selects `FfiEncoder` when available, falls back to `FastEncoder`, then `Encoder`
+- `QRCode` constructor now accepts optional `EncoderInterface $encoder` parameter
+- `ReedSolomon::encodeWithInterleaving()` — multi-block RS interleaving for correct ECC across all QR versions
+- Reference test suite — 1772 test cases × 3 encoders (Encoder, FastEncoder, FfiEncoder) verified against nayuki's QR Code generator
+- CI workflow to automatically build and release FFI library binaries for Linux (glibc/musl) and macOS (x86_64/ARM64) on version tag push (#22)
+- Windows x86_64 job in the release workflow for the FFI library
+- `paratest` as a development dependency for parallel test runs
+
+### Changed
+
+- The root namespace is `CrazyGoat\ScanMePHP` (was `ScanMePHP`) (#19)
+- `Encoder` encodes all data in Byte mode: it no longer selects Numeric, Alphanumeric or Kanji
+  mode, and it ignores `$forcedMode`
+- **Performance optimizations across all renderers (10-40% faster):**
+  - `SvgRenderer`: Direct string concatenation instead of array+implode
+  - `HtmlDivRenderer` & `HtmlTableRenderer`: Eliminated sprintf() in tight loops
+  - `FullBlocksRenderer`, `HalfBlocksRenderer`, `SimpleRenderer`: Direct output instead of array buffering
+  - `PngRenderer` + `PngEncoder`: Streaming scanline generation (major memory reduction)
+- **Encoder performance improved 7–8× (5–58 ms → 0.7–7.7 ms)**
+- Removed `docs/` directory from repository tracking and added to `.gitignore`
+
+### Fixed
+
+- Multi-block Reed-Solomon interleaving — `Encoder` was treating data as a single block instead of splitting into per-block slices per EC_BLOCKS table
+- Penalty Rule 3 (finder pattern detection) — replaced naive pattern matching with nayuki's run-history algorithm
+- Penalty Rule 4 (dark/light balance) — replaced floating-point formula with nayuki's integer formula
+- Reserved module masking — MaskSelector now only masks data modules, not finder patterns, timing, etc.
 
 ## [0.3.0] - 2026-03-16
 
@@ -1339,7 +1562,9 @@ callers observe:
 - Comprehensive test suite with PHPUnit
 - Full documentation and usage examples
 
-[Unreleased]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/crazy-goat/ScanMePHP/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.3...v0.6.0
+[0.5.3]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.11...v0.5.0
@@ -1350,6 +1575,11 @@ callers observe:
 [0.4.7]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.4...v0.4.5
+[0.4.4]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/crazy-goat/ScanMePHP/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/crazy-goat/ScanMePHP/releases/tag/v0.1.0

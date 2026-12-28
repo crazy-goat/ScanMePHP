@@ -66,14 +66,15 @@ class MaskSelector
 
     /**
      * @param array{string, string, string, string} $layers
+     * @param int<1, max> $size
      */
     private function evaluatePenalty(array $layers, int $size, int $maskPattern, ErrorCorrectionLevel $ecl): int
     {
         [$rows, $columns, $freeRows, $freeColumns] = $layers;
 
         // XOR with "\1" turns '0' into '1' and back.
-        $rows ^= $this->buildPattern($size, $maskPattern, false) & $freeRows;
-        $columns ^= $this->buildPattern($size, $maskPattern, true) & $freeColumns;
+        $rows ^= self::buildPattern($size, $maskPattern, false) & $freeRows;
+        $columns ^= self::buildPattern($size, $maskPattern, true) & $freeColumns;
         $this->applyFormatInfo($rows, $columns, $size, $ecl, $maskPattern);
 
         $lines = [...str_split($rows, $size), ...str_split($columns, $size)];
@@ -96,8 +97,13 @@ class MaskSelector
     /**
      * The mask condition for every module, "\1" where the module is inverted.
      * All eight conditions repeat every 12 modules in both directions.
+     * With $transposed the string goes column by column, not row by row.
+     *
+     * This is the only PHP copy of the mask formulas.
+     *
+     * @internal Shared with MatrixBuilder and FastEncoder.
      */
-    private function buildPattern(int $size, int $maskPattern, bool $transposed): string
+    public static function buildPattern(int $size, int $maskPattern, bool $transposed): string
     {
         $tiles = [];
         for ($a = 0; $a < 12; $a++) {
@@ -160,31 +166,35 @@ class MaskSelector
         // Wide enough for the widest light run a pattern can ask for, and for no
         // pattern to span two lines.
         $border = str_repeat('0', 4 * intdiv($size, 7));
-        $text = $border . implode($border, $lines) . $border;
         $penalty = 0;
-
-        // The middle of a pattern is a run of exactly 3n dark modules.
-        preg_match_all('/(?<=0)(?:111)++(?=0)/', $text, $matches, PREG_OFFSET_CAPTURE);
         $cores = [];
-        $length = strlen($text);
 
-        foreach ($matches[0] as [$middle, $at]) {
-            $n = intdiv(strlen($middle), 3);
-            // The light units around the core also make its outer dark runs exact.
-            $core = $cores[$n] ??= str_repeat('0', $n) . str_repeat('1', $n) . str_repeat('0', $n)
-                . $middle . str_repeat('0', $n) . str_repeat('1', $n) . str_repeat('0', $n);
-            $start = $at - 3 * $n;
-            $end = $start + strlen($core);
+        // One line at a time: the matches of all lines at once take about 1 MB at version 40.
+        foreach ($lines as $line) {
+            $text = $border . $line . $border;
 
-            if ($start < 0 || $end > $length || substr_compare($text, $core, $start, strlen($core)) !== 0) {
-                continue;
-            }
-            // Four light units on a side: the one in the core and three more.
-            if ($start >= 3 * $n && strspn($text, '0', $start - 3 * $n, 3 * $n) === 3 * $n) {
-                $penalty += 40;
-            }
-            if (strspn($text, '0', $end, 3 * $n) === 3 * $n) {
-                $penalty += 40;
+            // The middle of a pattern is a run of exactly 3n dark modules.
+            preg_match_all('/(?<=0)(?:111)++(?=0)/', $text, $matches, PREG_OFFSET_CAPTURE);
+            $length = strlen($text);
+
+            foreach ($matches[0] as [$middle, $at]) {
+                $n = intdiv(strlen($middle), 3);
+                // The light units around the core also make its outer dark runs exact.
+                $core = $cores[$n] ??= str_repeat('0', $n) . str_repeat('1', $n) . str_repeat('0', $n)
+                    . $middle . str_repeat('0', $n) . str_repeat('1', $n) . str_repeat('0', $n);
+                $start = $at - 3 * $n;
+                $end = $start + strlen($core);
+
+                if ($start < 0 || $end > $length || substr_compare($text, $core, $start, strlen($core)) !== 0) {
+                    continue;
+                }
+                // Four light units on a side: the one in the core and three more.
+                if ($start >= 3 * $n && strspn($text, '0', $start - 3 * $n, 3 * $n) === 3 * $n) {
+                    $penalty += 40;
+                }
+                if (strspn($text, '0', $end, 3 * $n) === 3 * $n) {
+                    $penalty += 40;
+                }
             }
         }
 

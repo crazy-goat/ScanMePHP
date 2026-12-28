@@ -16,7 +16,7 @@ class BinaryDownloader
         private readonly string $downloadPath,
         private readonly ?ChecksumManager $checksumManager = null
     ) {
-        if (!preg_match('/^v?\d+\.\d+\.\d+$/', $version)) {
+        if (!self::isReleaseVersion($version)) {
             throw DownloadException::invalidVersion($version);
         }
 
@@ -29,9 +29,21 @@ class BinaryDownloader
             $versionWithTag
         );
 
-        if (!is_dir($downloadPath)) {
-            mkdir($downloadPath, 0755, true);
+        // is_dir() again: another process can create the directory between the check and mkdir()
+        if (!is_dir($downloadPath) && !@mkdir($downloadPath, 0755, true) && !is_dir($downloadPath)) {
+            throw DownloadException::directoryNotCreated($downloadPath);
         }
+    }
+
+    /**
+     * Whether $version names a release: 1.2.3 or v1.2.3. It becomes part of the download URL,
+     * so nothing else passes, not even a trailing newline.
+     *
+     * @internal Also used by the Composer plugin
+     */
+    public static function isReleaseVersion(string $version): bool
+    {
+        return preg_match('/^v?\d+\.\d+\.\d+\z/', $version) === 1;
     }
 
     public function getDownloadUrl(string $binaryName): string
@@ -74,60 +86,92 @@ class BinaryDownloader
     public function download(string $binaryName, ?string $expectedChecksum = null): string
     {
         // Fail-closed: downloading without a checksum is never allowed.
-        if ($expectedChecksum === null) {
-            $hasChecksum = $this->checksumManager instanceof ChecksumManager
-                && $this->checksumManager->hasChecksum($this->version, $binaryName);
-            if (!$hasChecksum) {
-                throw DownloadException::checksumMissing($binaryName);
-            }
+        $expectedChecksum ??= $this->checksumManager?->getChecksum($this->version, $binaryName)
+            ?? throw DownloadException::checksumMissing($binaryName);
 
-            $expectedChecksum = $this->checksumManager->getChecksum($this->version, $binaryName);
+        // Missing or disabled: without this the next lines throw an Error that no caller catches
+        if (!function_exists('curl_init')) {
+            throw DownloadException::curlNotAvailable();
         }
 
         $url = $this->getDownloadUrl($binaryName);
         $targetPath = $this->downloadPath . '/' . $binaryName;
 
+        $this->fetch($url, $binaryName, $targetPath, $expectedChecksum, $this->curlOptions());
+
+        return $targetPath;
+    }
+
+    /**
+     * Downloads to a temporary file next to the target and renames it only after the checksum
+     * matched, so a failure leaves neither a partial file nor a damaged target.
+     *
+     * Private on purpose, like curlOptions(): the tests pass options that allow a local HTTP server.
+     *
+     * @param array<int, mixed> $curlOptions
+     */
+    private function fetch(string $url, string $binaryName, string $targetPath, string $expectedChecksum, array $curlOptions): void
+    {
         // Download using cURL
         $ch = curl_init($url);
         if ($ch === false) {
             throw DownloadException::downloadFailed($url, 'Failed to initialize cURL');
         }
 
-        $fp = fopen($targetPath, 'wb');
+        // Same directory, so that rename() is atomic. 'x' never opens an existing file or symlink.
+        $tempPath = $targetPath . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        // Private until verified: nobody else may get a write handle that outlives the checksum check
+        $umask = umask(0077);
+        try {
+            $fp = @fopen($tempPath, 'xb');
+        } finally {
+            umask($umask);
+        }
         if ($fp === false) {
-            throw DownloadException::downloadFailed($url, 'Failed to open target file');
+            throw DownloadException::downloadFailed($url, 'Failed to open target file in ' . dirname($targetPath));
         }
 
         try {
-            $this->applyCurlOptions($ch, [CURLOPT_FILE => $fp] + $this->curlOptions(), $url);
+            try {
+                $this->applyCurlOptions($ch, [CURLOPT_FILE => $fp] + $curlOptions, $url);
 
-            $result = curl_exec($ch);
+                $result = curl_exec($ch);
 
-            if ($result === false) {
-                throw DownloadException::downloadFailed($url, curl_error($ch));
+                if ($result === false) {
+                    throw DownloadException::downloadFailed($url, curl_error($ch));
+                }
+
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                if ($httpCode !== 200) {
+                    throw DownloadException::downloadFailed($url, 'HTTP ' . $httpCode);
+                }
+
+                if (!fflush($fp)) {
+                    throw DownloadException::downloadFailed($url, 'Failed to write target file');
+                }
+            } finally {
+                fclose($fp);
             }
 
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            if ($httpCode !== 200) {
-                throw DownloadException::downloadFailed($url, 'HTTP ' . $httpCode);
+            // Verify checksum (always — fail-closed)
+            if (hash_file('sha256', $tempPath) !== $expectedChecksum) {
+                throw DownloadException::checksumMismatch($binaryName);
+            }
+
+            // FFI and dlopen() do not need the executable bit
+            if (PHP_OS_FAMILY !== 'Windows' && !chmod($tempPath, 0644)) {
+                throw DownloadException::downloadFailed($url, 'Failed to set file permissions');
+            }
+
+            if (!@rename($tempPath, $targetPath)) {
+                throw DownloadException::downloadFailed($url, 'Failed to move the file to ' . $targetPath);
             }
         } finally {
-            fclose($fp);
+            // Gone already after a successful rename
+            if (is_file($tempPath)) {
+                unlink($tempPath);
+            }
         }
-
-        // Verify checksum (always — fail-closed)
-        $actualChecksum = hash_file('sha256', $targetPath);
-        if ($actualChecksum !== $expectedChecksum) {
-            unlink($targetPath);
-            throw DownloadException::checksumMismatch($binaryName);
-        }
-
-        // Make executable on Unix systems
-        if (PHP_OS_FAMILY !== 'Windows') {
-            chmod($targetPath, 0755);
-        }
-
-        return $targetPath;
     }
 
     public function isFfiAvailable(): bool
@@ -141,7 +185,11 @@ class BinaryDownloader
             throw DownloadException::ffiNotAvailable();
         }
 
-        $binaryName = PlatformDetector::getCurrentPlatformBinaryName();
+        try {
+            $binaryName = PlatformDetector::getCurrentPlatformBinaryName();
+        } catch (\RuntimeException $e) {
+            throw DownloadException::unsupportedPlatform($e);
+        }
 
         return $this->download($binaryName, $expectedChecksum);
     }

@@ -17,7 +17,7 @@ class ReedSolomon
     private readonly ReedSolomon256 $field;
 
     // [version-1][ecl] = [g1_blocks, g1_data, ecc_per_block, g2_blocks, g2_data]
-    private const EC_BLOCKS = [
+    private const array EC_BLOCKS = [
         [[1,19,7,0,0],[1,16,10,0,0],[1,13,13,0,0],[1,9,17,0,0]],         // v1
         [[1,34,10,0,0],[1,28,16,0,0],[1,22,22,0,0],[1,16,28,0,0]],       // v2
         [[1,55,15,0,0],[1,44,26,0,0],[2,17,18,0,0],[2,13,22,0,0]],       // v3
@@ -60,16 +60,68 @@ class ReedSolomon
         [[19,118,30,6,119],[18,47,28,31,48],[34,24,30,34,25],[20,15,30,61,16]], // v40
     ];
 
+    // [version-1][ecl] = ECC codewords of the whole symbol
+    private const array ECC_COUNTS = [
+        [7, 10, 13, 17],
+        [10, 16, 22, 28],
+        [15, 26, 36, 44],
+        [20, 36, 52, 64],
+        [26, 48, 72, 88],
+        [36, 64, 96, 112],
+        [40, 72, 108, 130],
+        [48, 88, 132, 156],
+        [60, 110, 160, 192],
+        [72, 130, 192, 224],
+        [80, 150, 224, 264],
+        [96, 176, 260, 308],
+        [104, 198, 288, 352],
+        [120, 216, 320, 384],
+        [132, 240, 360, 432],
+        [144, 280, 408, 480],
+        [168, 308, 448, 532],
+        [180, 338, 504, 588],
+        [196, 364, 546, 650],
+        [224, 416, 600, 700],
+        [224, 442, 644, 750],
+        [252, 476, 690, 816],
+        [270, 504, 750, 900],
+        [300, 560, 810, 960],
+        [312, 588, 870, 1050],
+        [336, 644, 952, 1110],
+        [360, 700, 1020, 1200],
+        [390, 728, 1050, 1260],
+        [420, 784, 1140, 1350],
+        [450, 812, 1200, 1440],
+        [480, 868, 1290, 1530],
+        [510, 924, 1350, 1620],
+        [540, 980, 1440, 1710],
+        [570, 1036, 1530, 1800],
+        [570, 1064, 1590, 1890],
+        [600, 1120, 1680, 1980],
+        [630, 1204, 1770, 2100],
+        [660, 1260, 1860, 2220],
+        [720, 1316, 1950, 2310],
+        [750, 1372, 2040, 2430],
+    ];
+
     public function __construct()
     {
         $this->field = ReedSolomon256::forQr();
     }
 
+    /**
+     * @param array<int, int> $data
+     * @return array<int, int>
+     */
     public function encode(array $data, int $eccCount): array
     {
         return $this->field->encode($data, $eccCount);
     }
 
+    /**
+     * @param array<int, int> $data
+     * @return list<int>
+     */
     public function encodeWithInterleaving(array $data, int $version, int $eclLevel): array
     {
         $ecBlock = self::EC_BLOCKS[$version - 1][$eclLevel];
@@ -119,68 +171,19 @@ class ReedSolomon
 
     public function getEccCount(int $version, int $errorCorrectionLevel): int
     {
-        $eccTable = [
-            [7, 10, 13, 17],
-            [10, 16, 22, 28],
-            [15, 26, 36, 44],
-            [20, 36, 52, 64],
-            [26, 48, 72, 88],
-            [36, 64, 96, 112],
-            [40, 72, 108, 130],
-            [48, 88, 132, 156],
-            [60, 110, 160, 192],
-            [72, 130, 192, 224],
-            [80, 150, 224, 264],
-            [96, 176, 260, 308],
-            [104, 198, 288, 352],
-            [120, 216, 320, 384],
-            [132, 240, 360, 432],
-            [144, 280, 408, 480],
-            [168, 308, 448, 532],
-            [180, 338, 504, 588],
-            [196, 364, 546, 650],
-            [224, 416, 600, 700],
-            [224, 442, 644, 750],
-            [252, 476, 690, 816],
-            [270, 504, 750, 900],
-            [300, 560, 810, 960],
-            [312, 588, 870, 1050],
-            [336, 644, 952, 1110],
-            [360, 700, 1020, 1200],
-            [390, 728, 1050, 1260],
-            [420, 784, 1140, 1350],
-            [450, 812, 1200, 1440],
-            [480, 868, 1290, 1530],
-            [510, 924, 1350, 1620],
-            [540, 980, 1440, 1710],
-            [570, 1036, 1530, 1800],
-            [570, 1064, 1590, 1890],
-            [600, 1120, 1680, 1980],
-            [630, 1204, 1770, 2100],
-            [660, 1260, 1860, 2220],
-            [720, 1316, 1950, 2310],
-            [750, 1372, 2040, 2430],
-        ];
-
         if ($version < 1 || $version > 40) {
             throw new \InvalidArgumentException("Invalid version: {$version}");
         }
 
-        return $eccTable[$version - 1][$errorCorrectionLevel];
+        return self::ECC_COUNTS[$version - 1][$errorCorrectionLevel];
     }
 
     public function getTotalDataCodewords(int $version, int $errorCorrectionLevel): int
     {
-        $totalModules = (17 + $version * 4) ** 2;
-        $eccCount = $this->getEccCount($version, $errorCorrectionLevel);
+        $ecBlock = self::EC_BLOCKS[$version - 1][$errorCorrectionLevel]
+            ?? throw new \InvalidArgumentException("Invalid version: {$version}");
+        [$g1Blocks, $g1Data, , $g2Blocks, $g2Data] = $ecBlock;
 
-        $formatInfoModules = 2 * 15;
-        $versionInfoModules = $version >= 7 ? 2 * 18 : 0;
-
-        $dataModules = $totalModules - $formatInfoModules - $versionInfoModules - 3 * 8 * 8;
-        $dataModules -= 2 * ($version * 4 + 1);
-        $dataModules -= 1;
-
-        return (int) ($dataModules / 8) - $eccCount;
+        return $g1Blocks * $g1Data + $g2Blocks * $g2Data;
     }
 }

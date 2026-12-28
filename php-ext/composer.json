@@ -13,6 +13,7 @@
     },
     "php-ext": {
         "extension-name": "scanmeqr",
+        "download-url-method": ["pre-packaged-binary", "composer-default"],
         "os-families-exclude": [
             "windows"
         ],

@@ -1,7 +1,12 @@
 # Examples — the symbology gallery
 
 This directory is a gallery rather than a shelf of scripts, and it is built
-by one generator:
+by one generator. Two small scripts beside it show the renderers that need an
+extension and are not registered by default: `gd_example.php` (`ext-gd`) and
+`imagick_example.php` (`ext-imagick`). They write to `generated-assets/`, which
+is not committed.
+
+The generator:
 
 ```bash
 php examples/gallery.php

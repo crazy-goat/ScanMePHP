@@ -195,4 +195,22 @@ class ExtensionNameConsistencyTest extends TestCase
 
         (new QrGenerator())->getBackendSelector()->force('gpu');
     }
+
+    public function testEveryExtensionSourceIsCompiledOnItsOwn(): void
+    {
+        $directory = dirname(__DIR__) . '/php-ext';
+        $config = (string) file_get_contents($directory . '/config.m4');
+        self::assertSame(1, preg_match('/PHP_NEW_EXTENSION\(\[scanmeqr\], \[([^\]]+)\]/', $config, $match));
+        self::assertTrue(isset($match[1]));
+        $compiled = preg_split('/\s+/', trim($match[1]));
+        self::assertIsArray($compiled);
+
+        foreach (['scanme_qr.c', 'native_encoder.c'] as $source) {
+            self::assertContains($source, $compiled);
+            self::assertDoesNotMatchRegularExpression(
+                '/#include\s+"[^"]+\.c"/',
+                (string) file_get_contents($directory . '/' . $source)
+            );
+        }
+    }
 }

@@ -38,6 +38,9 @@ final class ReedSolomon256
 
     public const DATA_MATRIX_GENERATOR_BASE = 1;
 
+    /** @var array<string, self> The factory instances: their tables never change, so all callers share them */
+    private static array $shared = [];
+
     /** @var list<int> Powers of α, doubled in length so exponents need no modulo */
     private array $expTable = [];
 
@@ -78,12 +81,12 @@ final class ReedSolomon256
 
     public static function forQr(): self
     {
-        return new self(self::QR_PRIMITIVE, self::QR_GENERATOR_BASE);
+        return self::$shared['qr'] ??= new self(self::QR_PRIMITIVE, self::QR_GENERATOR_BASE);
     }
 
     public static function forDataMatrix(): self
     {
-        return new self(self::DATA_MATRIX_PRIMITIVE, self::DATA_MATRIX_GENERATOR_BASE);
+        return self::$shared['dataMatrix'] ??= new self(self::DATA_MATRIX_PRIMITIVE, self::DATA_MATRIX_GENERATOR_BASE);
     }
 
     /**

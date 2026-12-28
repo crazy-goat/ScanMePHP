@@ -1,20 +1,22 @@
-includes:
-    - phpstan-baseline.neon
-
 parameters:
-    level: 5
+    level: 6
     paths:
         - src/
         - tests/
         - bin/
         - examples/
         - bench/
+    scanFiles:
+        # NativeEncoderCore exists only with the scanmeqr extension loaded.
+        - phpstan/stubs/NativeEncoderCore.php
+    stubFiles:
+        - phpstan/stubs/ffi.stub
+    # CData has no declared fields. Without this entry PHPStan ignores the @property tags
+    # in ffi.stub.
+    universalObjectCratesClasses:
+        - FFI\CData
     excludePaths:
         analyseAndScan:
             - clib/*
             - vendor/*
             - php-ext/*
-            # FFI boundary: conditional if/else class swap + dynamic C struct/methods
-            # via FFI::cdef — PHPStan cannot resolve these statically.
-            - src/NativeEncoder.php
-            - src/FfiEncoder.php

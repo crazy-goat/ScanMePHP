@@ -373,6 +373,7 @@ class ItfTest extends TestCase
         yield 'itf14' => ['itf14', 'ITF-14', ['itf14', 'itf-14', 'gtin-14']];
     }
 
+    /** @param list<string> $names */
     #[DataProvider('registrationProvider')]
     public function testBothAreRegisteredAndDescribeThemselves(
         string $name,

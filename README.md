@@ -96,33 +96,108 @@ linear symbologies are pure PHP throughout and cost microseconds either way.
 composer require crazy-goat/scanmephp
 ```
 
+## Security and Supply Chain
+
+**This package can download native code during installation.** It is a Composer plugin that runs
+when `composer require`, `install` or `update` installs or updates a tagged version of ScanMePHP. Composer asks once whether you trust it (`allow-plugins`).
+
+**The download is opt-in.** You turn it on in your `composer.json`, with
+`extra.scanmephp.native-binaries` or with a pinned SHA-256; the plugin does not ask again before a
+download. Without that it starts no shell,
+creates no directory and opens no connection, and prints one line with a link to
+[Checksum Verification](#checksum-verification). It only removes a binary that is already in place
+and cannot be verified.
+
+With `COMPOSER_DISABLE_NETWORK` set, the plugin downloads nothing and prints one line. It still
+removes a binary that cannot be verified. Before each download it prints the full URL and the target
+path. v0.5.3 and older detect the platform (with a shell on Linux) and create the directories also
+without a pin, ignore `COMPOSER_DISABLE_NETWORK`, and do not print the URL.
+
+- **What and where from:** the `scanmeqr` PHP extension, or else the FFI library (needs
+  `ext-ffi`), from `https://github.com/crazy-goat/ScanMePHP/releases/download/v<version>/`.
+- **Where to:** `ext-binaries/` or `ffi-binaries/` in `vendor/crazy-goat/scanmephp/`.
+- **Execution:** the plugin does not run the downloaded file. ScanMePHP loads the FFI library from
+  `ffi-binaries/` when your code creates a QR code. PHP loads the extension only if you enable it.
+- **Integrity:** every download must match a SHA-256 from `checksums.json` in the installed package,
+  or from your own pin (see [Checksum Verification](#checksum-verification)).
+
+Limits of the current protection:
+
+- No release is signed. Releases up to v0.6.0 have no `checksums.json`, so the setting does nothing
+  with them. Releases up to v0.5.2 have no `checksums.txt` either: a pin that you compute from a
+  download detects later changes only, not a release that was already bad.
+- In v0.5.2 and older, a failed download can leave a broken file at the final path, which
+  ScanMePHP then tries to load. Delete that file.
+- In v0.5.3 and older, the plugin asks for a wrong extension file name (`php84`, not `php8.4`),
+  so the extension is never downloaded ([#281](https://github.com/crazy-goat/ScanMePHP/issues/281)).
+- The checksum is checked at install and update time, not when the file is loaded. v0.5.2 and
+  older also keep an existing file that has no pinned checksum.
+
+**Opt out:** run this before `composer require`:
+
+```bash
+composer config allow-plugins.crazy-goat/scanmephp false
+```
+
+`composer install --no-plugins` also works, but disables all plugins. Neither removes binaries
+that are already in `vendor/`. To use native code without a download from releases,
+[build the extension from source](#building-from-source), use [PIE](#installing-with-pie), or
+[build the FFI library](#building-the-c-library-optional).
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## Binary Auto-Download
 
-When you install or update the package via Composer, the library will automatically:
+When you install or update the package via Composer, and you have
+[turned the download on](#checksum-verification), the plugin will:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
-2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster)
-3. Fall back to FFI library if extension is not available — **90–130× faster**
-4. Use pure PHP encoder as final fallback — works everywhere
+2. Try to download and install the PHP extension (`scanmeqr`) — the `native` backend of the QR generator.
+   Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
+   FrankenPHP) or a debug build the plugin skips it
+3. Fall back to FFI library if extension is not available
+4. Use pure PHP encoder as final fallback — works on every 64-bit PHP 8.4+
 
-If no binary matches your platform — arm64 Linux, an unusual PHP build — the extension can be
-compiled on the spot with [PIE](https://github.com/php/pie): `pie install crazy-goat/qrcode-ext`.
+If no binary matches your platform, the extension can be installed with
+[PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`.
 
 #### Checksum Verification
 
-A downloaded binary is hashed with SHA-256 right after the transfer, compared with the checksum the
-installer expects, and deleted again when it does not match. A binary that is already in
+A binary is downloaded to a temporary file, hashed with SHA-256 and compared with the checksum the
+installer expects. It gets its final name (with mode 0644) only when it matches; after any failure
+the temporary file is deleted. A binary that is already in
 `vendor/crazy-goat/scanmephp/{ext,ffi}-binaries/` is checked the same way whenever the plugin runs,
 that is when ScanMePHP is installed or updated — not on a plain `composer install` that leaves the
 installed version alone. Verification is fail-closed: without a checksum for the requested version
-and binary, nothing is kept and the plugin prints which binary it wanted.
+and binary, nothing is kept.
 
-Checksums are read from `extra.scanmephp.checksums` in **your** `composer.json` — the installer
-never trusts a digest it fetched next to the binary it is checking. Every release publishes the
-digests of all its binaries in `checksums.txt`, so pinning the one for your platform is a
-copy-paste. That file exists from the first release that ships this feature; earlier releases have
-none, so there is nothing to copy from them and the pure PHP encoder is used until the release you
-install has one.
+To turn the download on, add one setting to **your** `composer.json`. You copy no checksum:
+
+```json
+{
+    "extra": {
+        "scanmephp": {
+            "native-binaries": true
+        }
+    }
+}
+```
+
+The plugin then uses `checksums.json` from the installed package, when that file is for the
+installed version. The file ships with the package, and the release publishes exactly the binaries
+that it names.
+
+Without the setting and without a valid pin for the installed version, the plugin does not try to
+download and prints one line. It does the same with the setting when the package has no checksum for
+the installed version. With `COMPOSER_DISABLE_NETWORK` set (any value that PHP reads as true, as in
+Composer), nothing is downloaded.
+
+You can also pin checksums yourself, in `extra.scanmephp.checksums`. A pin is an opt-in too, and it
+wins over `checksums.json`. With only a pin for another binary of that version, and without the
+setting, the plugin prints which binary it wanted and does not request it. The installer never
+trusts a digest that it fetched next to the binary that it checks. If the `COMPOSER` variable names
+another file, put the setting or the pin in that file. Every release publishes the digests of all
+its binaries in `checksums.txt`; releases up to v0.5.2 have none.
 
 ```bash
 gh release download vX.Y.Z -p checksums.txt
@@ -149,21 +224,26 @@ matches, so every install deletes the binary and then refuses to download it aga
 The same file verifies a manual download; check just what you have with
 `sha256sum -c --ignore-missing checksums.txt` (Linux) or `shasum -a 256 -c checksums.txt` (macOS).
 
-Until you pin a digest, `composer install` installs no native code and the pure PHP encoder is used.
+Without the setting or a pin, `composer install` installs no native code and the pure PHP encoder is used.
 
 ### PHP Extension Installation (Recommended)
 
-The PHP extension provides the best performance. The Composer plugin will attempt to download it automatically.
+The QR generator uses the PHP extension before the FFI library and pure PHP. The Composer plugin downloads it if you [turned the download on](#checksum-verification).
 
 #### Auto-Download
 
-During `composer install` or `composer update`, the plugin will:
+With the download turned on, `composer install` or `composer update` makes the plugin:
 
 1. Check if the `scanmeqr` extension is already loaded
-2. Download the appropriate prebuilt binary for your platform
-3. Provide instructions to enable it in `php.ini`
+2. Download the appropriate prebuilt binary for your platform (NTS, non-debug PHP only)
+3. Tell you how to enable it: with [PIE](#installing-with-pie) (recommended), or by copying the file
+   to the PHP extension directory, as in [Manual Installation](#manual-installation). Do not point
+   `php.ini` at the file in `vendor/`: a Composer update removes it
 
 #### Manual Installation
+
+The recommended way to enable the extension is [PIE](#installing-with-pie):
+`pie install crazy-goat/qrcode-ext`. To use a prebuilt binary instead:
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
@@ -174,7 +254,12 @@ During `composer install` or `composer update`, the plugin will:
 | macOS Intel | `php-ext-macos-x86_64-php8.4.so` |
 | macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` |
 
-> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`).
+The releases have no prebuilt file of this kind for PHP 8.5. On PHP 8.5, use PIE.
+
+The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
+`php:8.4-cli-alpine` images.
+
+> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds.
 
 2. Copy the file to your PHP extensions directory and rename it to `scanmeqr.so`. Use the name of
    the file that you downloaded:
@@ -213,9 +298,25 @@ pie install crazy-goat/qrcode-ext
 ```
 
 Both halves are needed: the extension builds a `CrazyGoat\ScanMePHP\Matrix` and can only throw
-without the library loaded. Building needs a C++20 compiler and takes a few seconds; there is
-nothing else to install, since the C++ core is compiled into the extension rather than linked
-against `libscanme_qr`.
+without the library loaded.
+
+PIE 1.4.0 or newer downloads a prebuilt binary when there is one for your PHP:
+
+| | Prebuilt |
+|---|---|
+| Linux, glibc (built on Ubuntu 22.04 LTS; needs glibc 2.34 or newer) | x86_64, arm64 |
+| Linux, musl (Alpine) | x86_64, arm64 |
+| PHP | 8.4 and 8.5, non-thread-safe (NTS), non-debug |
+
+On every other system PIE compiles the extension. This needs a C++20 compiler and takes a few
+seconds; there is nothing else to install, since the C++ core is compiled into the extension rather
+than linked against `libscanme_qr`.
+
+PIE chooses a binary by libc, not by distribution. On a system with glibc older than 2.34 (for
+example Debian 11 or RHEL 8) the prebuilt binary does not load; compile there with
+`pie install crazy-goat/qrcode-ext --suppress-download-url-method=pre-packaged-binary` (PIE 1.5.0 or
+newer). PIE 1.3.8 to 1.3.13 always compiles. PIE 1.3.7 and older cannot install a release with
+prebuilt binaries: update PIE.
 
 [crazy-goat/qrcode-ext](https://github.com/crazy-goat/qrcode-ext) is generated from `php-ext/`
 and `clib/` by `bin/build-ext-mirror.sh` — issues and pull requests belong in this repository.
@@ -242,18 +343,20 @@ CMake is only needed for the FFI library and the C++ test suite; the extension d
 
 ### FFI Library Installation
 
-If the PHP extension is not available, the plugin will download the FFI library instead.
+If the PHP extension is not available, the plugin downloads the FFI library instead, if you
+turned the download on.
 
 #### Requirements for Auto-Download
 
-- FFI extension (`extension=ffi` in php.ini)
+- FFI extension (`extension=ffi` in php.ini); to use the library in a web server, also
+  [`ffi.enable=true`](#ffienable)
 - cURL extension for downloading
 - Write permissions to the package directory, `vendor/crazy-goat/scanmephp/`
 
 #### Manual Binary Installation
 
 If auto-download doesn't work, you can manually download a binary from the
-[GitHub releases page](https://github.com/crazy-goat/scanmephp/releases). Put it in the
+[GitHub releases page](https://github.com/crazy-goat/ScanMePHP/releases). Put it in the
 package directory and keep the file name from the table below:
 
 ```bash
@@ -275,10 +378,10 @@ Prebuilt FFI library binaries are available for:
 | macOS Intel | `libscanme_qr-macos-x86_64.dylib` |
 | macOS Apple Silicon | `libscanme_qr-macos-arm64.dylib` |
 
-> **Windows:** no prebuilt binaries are published. ScanMePHP still works —
-> it falls back to the pure-PHP encoder, which needs no extension and no FFI.
-> For native speed on Windows, build `clib/` from source with MSVC and point
-> `FfiEncoder` at the resulting `scanme_qr.dll`.
+> **Windows:** only the pure-PHP path (no extension, no FFI) is expected to work, and CI does not
+> run the test suite on Windows, so it is not tested. No prebuilt binaries are published. You can
+> build `clib/` with MSVC and point `FfiEncoder` at the resulting `scanme_qr.dll`, but that is
+> not tested either.
 
 ## Quick Start
 
@@ -1177,6 +1280,34 @@ What is not there yet, and what has been deliberately deferred, is in
 `ascii-half-blocks` packs two module rows into one character cell, which is why
 a QR code fits in a normal terminal window.
 
+### Raster and PDF through ext-gd and ext-imagick
+
+`GdRenderer` (PNG, JPEG, WebP, GIF, AVIF) and `ImagickRenderer` (the same, plus PDF
+and TIFF) need `ext-gd` or `ext-imagick`, so they are not registered by default. Add
+them to the registry, or render a generated symbol with them. Their formats are
+`gd-png`, `gd-webp`, `imagick-pdf` and so on, and their option bags are `GdOptions`
+(`quality`) and `ImagickOptions` (`quality`, `font`).
+
+```php
+use CrazyGoat\ScanMePHP\Renderer\GdFormat;
+use CrazyGoat\ScanMePHP\Renderer\GdRenderer;
+use CrazyGoat\ScanMePHP\Renderer\Options\GdOptions;
+
+$scanme->getRegistry()->addRenderer(new GdRenderer(GdFormat::Webp));
+
+$webp = $scanme->render('https://example.com', 'qrcode', 'gd-webp', new GdOptions(label: 'Scan me', quality: 90));
+```
+
+- Colours must be `#RRGGBB`.
+- GD draws printable ASCII text only. For other characters use SVG.
+- A label of `ImagickRenderer` is one line of UTF-8 text and needs a font: pass `font`,
+  or the ImageMagick default font is used.
+- A PDF holds the raster image, one pixel per point. It is not vector output. Some
+  ImageMagick packages disable PDF in `policy.xml`; then `render()` throws a `RenderException`.
+- An image is at most 20000 pixels per side (GD WebP 16383, ImageMagick 10000). An image
+  near the ImageMagick limit needs up to about 3.3 GB of memory, which `memory_limit`
+  does not count.
+
 ## Options
 
 Options come in two kinds, and the split is deliberate. **Generator options**
@@ -1425,11 +1556,27 @@ The build creates `libscanme_qr.so` on Linux and `libscanme_qr.dylib` on macOS. 
 in `clib/build/`; you do not need to copy it. In a Composer project,
 [a ScanMePHP update removes this build](#composer-updates-remove-manual-files).
 
+`clib/build/` is not rebuilt when you update the sources. After you pull a new version, run
+`cmake --build clib/build -j` again, or delete the directory. Do not copy `clib/build/` from a
+development machine to a production server.
+
+#### ffi.enable
+
+The default, `ffi.enable=preload`, allows FFI on the command line, but not in a web SAPI such as
+PHP-FPM or the built-in server (`php -S`). To use the FFI library there, set this in `php.ini`:
+
+```ini
+ffi.enable=true
+```
+
+This setting allows every PHP script on that server to use FFI. If FFI is not allowed, or the
+library cannot be loaded, the QR generator uses a pure-PHP backend without an error. An `FfiEncoder`
+that you create yourself throws `FFI\Exception`.
+
 #### FFI library search paths
 
 The `ffi` backend can run only when the `ffi` extension is loaded and it finds the library. The
-`native` backend has a higher priority. The library is searched for in these two places, in this
-order:
+`native` backend has a higher priority. It looks for the library in these two places, in this order:
 
 1. `vendor/crazy-goat/scanmephp/ffi-binaries/<platform name>`, where the platform name is one
    from the table in
@@ -1437,8 +1584,24 @@ order:
 2. `clib/build/libscanme_qr.so` (Linux) or `clib/build/libscanme_qr.dylib` (macOS), inside the
    ScanMePHP package directory (`vendor/crazy-goat/scanmephp/` in a Composer project)
 
+On a system or processor without a platform name (for example riscv64 or FreeBSD), only the second
+place is searched.
+
+A library that any user on the machine can replace is skipped, and the next place or the next
+encoder is used. This is the case when other users can write to the file (`chmod o+w`), or to its
+directory and the directory has no sticky bit. For a symlink, the directory of the target counts
+too. Parent directories and the file owner are not checked, and the check is not done on Windows.
+
+To see why a library was skipped, look in the PHP error log (`stderr` on the command line, if
+`error_log` is not set). The message starts with `ScanMePHP: FFI library` and names the path to
+fix, for example with `chmod o-w <path>`. No message is written when PHP does not allow FFI. A build made with `umask 000`, for example in a Docker
+image, or a mounted directory that shows mode `0777`, is skipped in this way.
+
+This check applies only to the two places above. An `FfiEncoder` that you create yourself loads
+the path that you give it.
+
 Your project root and the current working directory are not searched. To use a library in any
-other place, construct the encoder yourself:
+other place, pass its path to `FfiEncoder`:
 
 ```php
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
@@ -1455,11 +1618,23 @@ the whole `vendor/crazy-goat/scanmephp/` directory. A library that you copied or
 removed, so you must copy or build it again. For a permanent setup, keep the library outside
 `vendor/` and pass its path to `FfiEncoder`, as shown above.
 
+## Names
+
+| Name | What it is |
+|---|---|
+| `ScanMePHP` | The project and the GitHub repository; PHP namespace `CrazyGoat\ScanMePHP` |
+| `crazy-goat/scanmephp` | The Composer package of the library |
+| `scanmeqr` | The PHP extension: the module name (`extension=scanmeqr.so`, `php -m`) |
+| `crazy-goat/qrcode-ext` | The PIE package that builds `scanmeqr` |
+| `libscanme_qr` | The C++ library that `FfiEncoder` loads |
+| `scanme_qr.c`, `php_scanme_qr.h`, `PHP_SCANME_QR_VERSION` | Extension sources and version macro. They keep the old name of the module, which 0.4.x renamed to `scanmeqr` |
+
 ## Requirements
 
-- PHP >= 8.4
-- No extensions required
+- PHP >= 8.4, 64-bit (CI tests 8.4 and 8.5 on Linux)
 - Upgrading from 0.x? See [UPGRADING.md](UPGRADING.md)
+- On Windows only the pure-PHP path is expected to work, and it is not tested
+- No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
 
