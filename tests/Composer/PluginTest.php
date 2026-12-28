@@ -54,6 +54,44 @@ class PluginTest extends TestCase
         }
     }
 
+    /**
+     * release-build.yml names the published binaries; the plugin must ask for exactly those (#281).
+     */
+    public function testExtensionBinaryNamesMatchTheReleaseWorkflow(): void
+    {
+        $workflow = (string) file_get_contents(__DIR__ . '/../../.github/workflows/release-build.yml');
+        $plugin = new Plugin();
+        $phpVersion = (new \ReflectionMethod($plugin, 'getPhpVersion'))->invoke($plugin);
+        $binaryName = new \ReflectionMethod($plugin, 'getExtensionBinaryName');
+        // The workflow's matrix writes the PHP version as major.minor, for example '8.4'.
+        $matrixPhpVersion = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+
+        foreach (['linux', 'macos'] as $os) {
+            $job = '/^  build-ext-' . $os . ':\n(.*?)(?=^  [\w-]+:\n)/ms';
+            $this->assertSame(1, preg_match($job, $workflow, $block), "No build-ext-$os job");
+            $this->assertSame(1, preg_match('/cp scanmeqr\.so "([^"]+)"/', $block[1], $template));
+
+            if ($os === 'linux') {
+                preg_match_all('/- variant: (\S+)/', $block[1], $matches);
+                $platforms = array_map(fn (string $variant): array => [$variant, 'x86_64'], $matches[1]);
+            } else {
+                $this->assertSame(1, preg_match('/arch: \[([^\]]+)\]/', $block[1], $matches));
+                $platforms = array_map(fn (string $arch): array => [null, trim($arch)], explode(',', $matches[1]));
+            }
+            $this->assertNotEmpty($platforms);
+
+            foreach ($platforms as [$variant, $arch]) {
+                $published = strtr($template[1], [
+                    '${{ matrix.variant }}' => (string) $variant,
+                    '${{ matrix.arch }}' => $arch,
+                    '${{ matrix.php-version }}' => $matrixPhpVersion,
+                ]);
+
+                $this->assertSame($published, $binaryName->invoke($plugin, $os, $variant, $arch, $phpVersion));
+            }
+        }
+    }
+
     public function testPackageInstallKeepsExistingBinaryWhenChecksumMatches(): void
     {
         if (extension_loaded('scanmeqr')) {
@@ -506,7 +544,7 @@ class PluginTest extends TestCase
         if (!preg_match('/^(\d+\.\d+)/', PHP_VERSION, $matches)) {
             $this->fail('Could not determine PHP version');
         }
-        $phpVersion = str_replace('.', '', $matches[1]);
+        $phpVersion = $matches[1];
 
         return match ($os) {
             'linux' => sprintf('php-ext-linux-%s-%s-php%s.so', $variant ?? 'glibc', $arch, $phpVersion),

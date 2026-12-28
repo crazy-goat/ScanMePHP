@@ -67,8 +67,8 @@ Limits of the current protection:
   ([#63](https://github.com/crazy-goat/ScanMePHP/issues/63)).
 - In v0.5.2 and older, a failed download can leave a broken file at the final path, which
   ScanMePHP then tries to load. Delete that file.
-- The plugin asks for a wrong extension file name, so the extension is never downloaded
-  ([#281](https://github.com/crazy-goat/ScanMePHP/issues/281)).
+- In v0.5.3 and older, the plugin asks for a wrong extension file name (`php84`, not `php8.4`),
+  so the extension is never downloaded ([#281](https://github.com/crazy-goat/ScanMePHP/issues/281)).
 - The checksum is checked at install and update time, not when the file is loaded. v0.5.2 and
   older also keep an existing file that has no pinned checksum.
 
