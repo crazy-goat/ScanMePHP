@@ -288,16 +288,10 @@ class ReedSolomon
 
     public function getTotalDataCodewords(int $version, int $errorCorrectionLevel): int
     {
-        $totalModules = (17 + $version * 4) ** 2;
-        $eccCount = $this->getEccCount($version, $errorCorrectionLevel);
+        $ecBlock = self::EC_BLOCKS[$version - 1][$errorCorrectionLevel]
+            ?? throw new \InvalidArgumentException("Invalid version: {$version}");
+        [$g1Blocks, $g1Data, , $g2Blocks, $g2Data] = $ecBlock;
 
-        $formatInfoModules = 2 * 15;
-        $versionInfoModules = $version >= 7 ? 2 * 18 : 0;
-
-        $dataModules = $totalModules - $formatInfoModules - $versionInfoModules - 3 * 8 * 8;
-        $dataModules -= 2 * ($version * 4 + 1);
-        $dataModules -= 1;
-
-        return (int) ($dataModules / 8) - $eccCount;
+        return $g1Blocks * $g1Data + $g2Blocks * $g2Data;
     }
 }
