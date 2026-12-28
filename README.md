@@ -272,11 +272,44 @@ Prebuilt FFI library binaries are available for:
 
 ## Quick Start
 
+> **`QRCode` accepts URLs only, not plain text.** See [Accepted input](#accepted-input).
+
 ```php
 use CrazyGoat\ScanMePHP\QRCode;
 
 $qr = new QRCode('https://example.com');
 echo $qr->render();
+```
+
+### Accepted input
+
+The `QRCode` constructor checks its argument with PHP's `filter_var($url, FILTER_VALIDATE_URL)`.
+If the check fails, it throws `InvalidDataException`. Examples on PHP 8.4:
+
+| Accepted | Rejected |
+|---|---|
+| `https://example.com` | `hello world` (plain text) |
+| `http://example.com` | `example.com` (no scheme) |
+| `mailto:user@example.com` | `tel:+48123456789` |
+| `https://xn--zaek-poa.pl` (Punycode host) | `WIFI:T:WPA;S:MyNet;P:secret;;` |
+| `https://example.com/za%C5%BC` (percent-encoded path) | `https://zażółć.pl` and `https://example.com/zażółć` (non-ASCII) |
+
+Convert a non-ASCII host to Punycode and percent-encode other non-ASCII characters before you pass
+the URL. The check is not a security filter: for example, it accepts `javascript://alert(1)`.
+Validate untrusted input yourself.
+
+Whether `QRCode` should accept other data is tracked in
+[#54](https://github.com/crazy-goat/ScanMePHP/issues/54). The encoder classes do not make this
+check. To encode other data now, call an encoder and a renderer directly:
+
+```php
+use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\FastEncoder;
+use CrazyGoat\ScanMePHP\QRCodeConfig;
+
+$matrix = (new FastEncoder())->encode('hello world', ErrorCorrectionLevel::Medium);
+$config = new QRCodeConfig();
+echo $config->engine->render($matrix, $config->toRenderOptions());
 ```
 
 ## Renderers
@@ -522,7 +555,7 @@ ScanMePHP includes four encoder implementations. `QRCode` auto-selects the faste
 
 ### Capacity (Byte Mode)
 
-Maximum data length for URL/text encoding (Byte mode) at different QR versions:
+Maximum data length in bytes (Byte mode) at different QR versions:
 
 | Version | Size | L (Low) | M (Medium) | Q (Quartile) | H (High) |
 |---|---|---|---|---|---|
