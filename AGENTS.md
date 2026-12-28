@@ -54,6 +54,10 @@ php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 bash bin/build-ext-mirror.sh
 ```
 
+If `scanmeqr` is loaded when you run `bin/lint.sh`, build it from the current `php-ext/`. An old
+build can make Rector and PHPStan fail. To lint with a new build, set `extension=<path>` in an ini
+file and point `PHP_INI_SCAN_DIR` or `PHPRC` at it. A `-d` flag does not reach their workers.
+
 C and C++ sources are formatted with `.clang-format` (whitespace only; `bin/lint.sh --fix`
 applies it). `php-ext/` and `clib/` are the only places these sources are edited:
 `crazy-goat/qrcode-ext` is generated from them by `bin/build-ext-mirror.sh`.
