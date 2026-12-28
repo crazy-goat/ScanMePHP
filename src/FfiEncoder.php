@@ -26,6 +26,9 @@ class FfiEncoder implements EncoderInterface
      */
     private static array $instances = [];
 
+    /** False until the first resolveLibraryPath() call; null means "no library". */
+    private static string|false|null $resolvedPath = false;
+
     private readonly FFI $ffi;
 
     public function __construct(string $libraryPath)
@@ -89,8 +92,18 @@ class FfiEncoder implements EncoderInterface
      * QRCode::createDefaultEncoder() and NativeEncoder's no-extension fallback.
      * Returns the first usable library path (vendor binary first, then local
      * build), or null when none is available (including when ext-ffi is absent).
+     * The answer, null included, is looked up once per process.
      */
     public static function resolveLibraryPath(): ?string
+    {
+        if (self::$resolvedPath === false) {
+            self::$resolvedPath = self::findLibraryPath();
+        }
+
+        return self::$resolvedPath;
+    }
+
+    private static function findLibraryPath(): ?string
     {
         $vendorBinary = dirname(__DIR__) . '/../../crazy-goat/scanmephp/ffi-binaries/' . PlatformDetector::getCurrentPlatformBinaryName();
         if (self::isAvailable($vendorBinary)) {

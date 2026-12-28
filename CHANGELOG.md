@@ -44,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Creating a `QRCode` no longer repeats the environment detection every time. On Linux it
+  started a shell (`ldd --version`) for each object. `PlatformDetector::getLinuxVariant()` and
+  `FfiEncoder::resolveLibraryPath()` now look up their answer once per process, so a library that
+  is installed while a process is running is picked up after a restart (#102).
 - Build-tool detection uses `where` on Windows instead of Unix-only `which`, and falls back
   to `clang++` when `g++` is unavailable (#188).
 - Building the C library on macOS no longer calls `nproc`. `make -j` uses
