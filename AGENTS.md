@@ -48,6 +48,7 @@ cmake --build clib/build -j && (cd clib/build && ctest --output-on-failure)
 
 # PHP extension (php-ext/), built with phpize
 (cd php-ext && phpize && ./configure && make -j && make test TESTS=tests NO_INTERACTION=1)
+# SCANME_REQUIRE_EXTENSION=1 (CI): the NativeEncoder tests fail, not skip, without the extension
 php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror
@@ -122,9 +123,9 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 
 ### Zero Dependencies Principle
 - **NO external runtime dependencies** (except PHPUnit for dev)
-- **NO PHP extensions required** (except ext-gd for dev/testing)
+- **NO PHP extensions required** (except ext-gd: for dev/testing, and optional at runtime for `GdRenderer`)
 - Implement everything in pure PHP
-- All renderers (PNG, SVG, HTML, ASCII) are pure PHP implementations
+- The PNG, SVG, HTML and ASCII renderers are pure PHP implementations; only `GdRenderer` uses ext-gd
 
 ### Architecture Patterns
 - Renderers implement `RendererInterface`

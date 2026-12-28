@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
+- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
+  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
+  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
+  extension is not loaded (#127, #128).
 
 ### Changed
 
@@ -22,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
 - `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
   pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
+- CI retries the download of the build tools and stops that step after 5 minutes (#179).
 
 ### Deprecated
 
@@ -42,6 +49,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
+- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
+  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
+  cannot load. It says so and installs the FFI library instead (#294).
+- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
+  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
+  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
+  names an old release (#280).
 
 ### Security
 
@@ -51,6 +66,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
   would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
   now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
+- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
+  the pins (#68).
+- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
+  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
+- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
+  (#59).
 
 ## [0.6.0] - 2026-12-28
 
