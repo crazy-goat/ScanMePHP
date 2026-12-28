@@ -533,9 +533,9 @@ class MyCustomRenderer implements RendererInterface
         $size = $matrix->getSize();
         for ($y = 0; $y < $size; $y++) {
             for ($x = 0; $x < $size; $x++) {
-                $isDark = $matrix->get($x, $y);
-                // ... your rendering logic
+                $output .= $matrix->fastGet($x, $y) ? '#' : ' ';
             }
+            $output .= "\n";
         }
         return $output;
     }
@@ -546,6 +546,15 @@ class MyCustomRenderer implements RendererInterface
     }
 }
 ```
+
+Read modules with one of two methods:
+
+- `$matrix->get($x, $y)` checks the bounds and returns `false` outside the symbol. Use it when the
+  coordinates can be out of range.
+- `$matrix->fastGet($x, $y)` does not check the bounds. Use it only when `0 <= $x, $y < getSize()`,
+  as in the loop above.
+
+`fastSet($x, $y, $value)` is the matching write without a bounds check. The same condition applies.
 
 ## Performance
 
