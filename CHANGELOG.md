@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The 0.4.8 and 0.4.9 sections of this changelog are in descending version order (#150).
 - This changelog has sections and comparison links for 0.4.0 to 0.4.4. The `$moduleSize`
   parameter of `SvgRenderer` is listed under 0.4.0, not 0.4.6 (#151).
+- The 0.4.5 and 0.4.6 sections of this changelog no longer list the download classes twice; they
+  are under 0.4.5. The 0.5.0 section has one `Fixed` list (#149).
 
 ## [0.5.3] - 2026-12-28
 
@@ -283,7 +285,6 @@ callers observe:
 - `bench/benchmark_e2e.php`: component + end-to-end benchmark that can run
   against another checkout; `OPTIMIZATION_RESULTS_2026-08.md` holds the
   before/after report of the 2026-08 pass
-
 - Agent workflow (`.workflow/workflow.md`) adapted from the workerman-bundle
   workflow: issue → feature branch → subagent implementation → review rounds
   → PR → CI → merge, with proof-of-work files under `.workflow/proof_of_work/`
@@ -320,7 +321,6 @@ callers observe:
 - The `scanmeqr` extension returns a string-backed `Matrix`
   (`Matrix::fromModuleString`) like `FfiEncoder`: encode v10 9 → 7 µs, and
   renderers skip the `bool[]` → string conversion
-
 - Pure-PHP `FastEncoder` is 20–50× faster (PHP 8.5 + JIT, Apple M-series:
   v1 233 → 15 µs, v10 1465 → 60 µs, v20 ~5 ms → 200 µs; ~4× slower without
   the JIT). Mask selection evaluates penalty rules bitwise on whole rows and
@@ -404,9 +404,6 @@ callers observe:
   `PlatformDetector` instead of duplicating it, and refuses any download
   without a configured SHA-256 checksum — checksum verification is now
   mandatory (fail-closed) instead of fail-open (#48)
-
-### Fixed
-
 - Composer plugin no longer trusts binaries already present on disk without
   re-verification: when a SHA-256 checksum is pinned in the root
   `composer.json`, an existing extension/FFI binary whose hash does not match
@@ -494,21 +491,15 @@ callers observe:
 
 ## [0.4.6] - 2026-03-17
 
-### Added
-
-- Automatic FFI binary download during `composer install` based on platform detection
-- `PlatformDetector` class for OS/architecture detection (Linux glibc/musl, macOS x86_64/arm64, Windows)
-- `BinaryDownloader` class for downloading prebuilt binaries from GitHub releases
-- `ChecksumManager` class for optional checksum verification from composer.json extra section
-- `Builder` class for fallback to building from source when download fails
-- `Composer\InstallScript` with post-install and post-update hooks for automatic binary management
-- `DownloadException` for download-related error handling
-
 ### Changed
 
 - FFI binaries stored in `vendor/crazy-goat/scanmephp/ffi-binaries/` for proper isolation
 - `QRCode::createDefaultEncoder()` auto-selects FFI encoder from vendor directory
 - Version detection prefers git tag over composer/installed.json for GitHub releases
+
+### Fixed
+
+- The download URL has the `v` prefix of the release tag when the version has none
 
 ## [0.4.5] - 2026-03-17
 
@@ -516,10 +507,11 @@ callers observe:
 
 - Composer post-install/post-update hooks to auto-download prebuilt FFI binaries (#23)
 - `BinaryDownloader` — downloads FFI binaries from GitHub releases with checksum verification
-- `ChecksumManager` — SHA256 checksum validation for downloaded binaries
-- `PlatformDetector` — automatic OS and architecture detection (Linux/macOS, x86_64/ARM64, glibc/musl)
+- `ChecksumManager` — optional SHA256 checksum validation, pinned in the composer.json `extra` section
+- `PlatformDetector` — automatic OS and architecture detection (Linux glibc/musl, macOS x86_64/arm64, Windows)
 - `InstallScript` — Composer script handler with fallback support for manual download instructions
-- `Builder` — CLI tool to manually trigger binary download
+- `Builder` — builds the library from source when the download fails
+- `DownloadException` for download-related error handling
 
 ## [0.4.4] - 2026-03-17
 
@@ -556,19 +548,18 @@ No GitHub release was published for this tag.
 
 No GitHub release was published for this tag.
 
-
 ### Added
 
 - `SvgRenderer` now accepts optional `$moduleSize` constructor parameter (default: 10)
 - `InvalidConfigurationException` for configuration validation errors
-- Native C++ QR encoder library (`clib/`) with SIMD acceleration (SSE2, SSE4.2, AVX2, AVX-512, NEON, scalar fallback)
+- Native C++ QR encoder library (`clib/`, C++20) that stores each matrix row as a bitset of 64-bit words
 - `EncoderInterface` extracted from `Encoder` for dependency injection
 - `FfiEncoder` — PHP FFI bridge to the native C++ library, producing byte-for-byte identical output to `Encoder`
-- `FastEncoder` — 64-bit PHP encoder with int-pair packed matrix, ~2× faster than portable Encoder
+- `FastEncoder` — 64-bit PHP encoder with int-pair packed matrix, ~2× faster than portable Encoder; it requires 64-bit PHP and throws `RuntimeException` otherwise
 - `QRCode::createDefaultEncoder()` — auto-selects `FfiEncoder` when available, falls back to `FastEncoder`, then `Encoder`
 - `QRCode` constructor now accepts optional `EncoderInterface $encoder` parameter
 - `ReedSolomon::encodeWithInterleaving()` — multi-block RS interleaving for correct ECC across all QR versions
-- Reference test suite — 1772 test cases × 2 encoders (FastEncoder + FfiEncoder) verified against nayuki's QR Code generator
+- Reference test suite — 1772 test cases × 3 encoders (Encoder, FastEncoder, FfiEncoder) verified against nayuki's QR Code generator
 - CI workflow to automatically build and release FFI library binaries for Linux (glibc/musl) and macOS (x86_64/ARM64) on version tag push (#22)
 - Windows x86_64 job in the release workflow for the FFI library
 - `paratest` as a development dependency for parallel test runs
@@ -576,25 +567,21 @@ No GitHub release was published for this tag.
 ### Changed
 
 - The root namespace is `CrazyGoat\ScanMePHP` (was `ScanMePHP`) (#19)
-- `Encoder` and `FastEncoder` require 64-bit PHP and throw `RuntimeException` otherwise
-- **Performance optimizations across all renderers (20-40% improvement):**
+- `Encoder` encodes all data in Byte mode: it no longer selects Numeric, Alphanumeric or Kanji
+  mode, and it ignores `$forcedMode`
+- **Performance optimizations across all renderers (10-40% faster):**
   - `SvgRenderer`: Direct string concatenation instead of array+implode
   - `HtmlDivRenderer` & `HtmlTableRenderer`: Eliminated sprintf() in tight loops
   - `FullBlocksRenderer`, `HalfBlocksRenderer`, `SimpleRenderer`: Direct output instead of array buffering
   - `PngRenderer` + `PngEncoder`: Streaming scanline generation (major memory reduction)
 - Removed `docs/` directory from repository tracking and added to `.gitignore`
-- **Encoder performance improved 7–8× (5–58 ms → 0.7–7.7 ms)** by adopting nayuki's penalty algorithm
 
 ### Fixed
 
-- Multi-block Reed-Solomon interleaving — all encoders were treating data as a single block instead of splitting into per-block slices per EC_BLOCKS table
+- Multi-block Reed-Solomon interleaving — `Encoder` was treating data as a single block instead of splitting into per-block slices per EC_BLOCKS table
 - Penalty Rule 3 (finder pattern detection) — replaced naive pattern matching with nayuki's run-history algorithm
 - Penalty Rule 4 (dark/light balance) — replaced floating-point formula with nayuki's integer formula
 - Reserved module masking — MaskSelector now only masks data modules, not finder patterns, timing, etc.
-- FastEncoder namespace corrected from `ScanMePHP` to `CrazyGoat\ScanMePHP`
-- 13 incorrect entries in C++ EC_TABLE corrected
-- C++ `place_version_info()` coordinate transposition fixed
-- C++ mask tile y-period fixed (`y % 12` instead of `y % 6`)
 
 ## [0.3.0] - 2026-03-16
 
