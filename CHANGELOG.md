@@ -27,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
   peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
 - CI retries the download of the build tools and stops that step after 5 minutes (#179).
+- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
+  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
+  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
+  error. A colour with a trailing newline is now refused too (#274).
 
 ### Deprecated
 
@@ -67,41 +72,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
 - The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
   (#59).
-
-## [0.6.0] - 2026-12-28
-
-- `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
-  other users can write to the file, or to its directory without the sticky bit. The next place or
-  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
-  `new FfiEncoder($path)` is unchanged (#67).
-
-- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
-  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
-  data (#51).
-- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
-  `cmake` commands to run by hand (#49).
 - `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
   would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
   now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
 
-### Deprecated
+## [0.6.0] - 2026-12-28
 
-- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
-  scripts. It will be removed in 2.0.0 (#175).
-- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
-  removed in 2.0.0 (#49).
-
-### Changed
-
-- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
-  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
-  error. A colour with a trailing newline is now refused too (#274).
-- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
-  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
-
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
 ### Added
 
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
