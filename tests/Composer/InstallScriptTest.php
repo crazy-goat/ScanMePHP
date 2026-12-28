@@ -59,6 +59,16 @@ class InstallScriptTest extends TestCase
         $this->assertStringNotContainsString('Attempting to build', $output);
     }
 
+    public function testRefusedDownloadSaysWhy(): void
+    {
+        $output = $this->runInstaller('0.4.4');
+
+        $this->assertStringContainsString('⛔ No SHA-256 checksum configured', $output);
+        $this->assertStringNotContainsString('Download failed', $output);
+        // A local build does not solve a missing checksum
+        $this->assertStringNotContainsString('cmake', $output);
+    }
+
     private function runInstaller(string $version): string
     {
         if (!extension_loaded('ffi')) {

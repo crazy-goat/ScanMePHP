@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
+  no longer reports this as a failed download (#183).
 - When `BinaryDownloader` cannot create a file in the target directory, the exception message
   now names that directory (#123).
 
