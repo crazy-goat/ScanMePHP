@@ -20,6 +20,9 @@ class QRCode
     /**
      * @param string $url any non-empty data: a URL, text, WiFi settings, a vCard or binary bytes
      *
+     * @param EncoderInterface|null $encoder Null picks the fastest available one. A fixed
+     *     QRCodeConfig::$version replaces any encoder other than Encoder with Encoder.
+     *
      * @throws InvalidDataException when $url is empty
      */
     public function __construct(string $url, ?QRCodeConfig $config = null, ?EncoderInterface $encoder = null)
@@ -85,6 +88,11 @@ class QRCode
         return $this->matrix;
     }
 
+    /**
+     * @throws DataTooLargeException
+     * @throws Exception\RenderException when the renderer cannot draw with these options
+     * @throws Exception\InvalidConfigurationException when the image would be too large
+     */
     public function render(): string
     {
         // The URL and the config cannot change, so the first output stays valid.
@@ -94,6 +102,12 @@ class QRCode
         );
     }
 
+    /**
+     * @throws DataTooLargeException
+     * @throws Exception\RenderException when the renderer cannot draw with these options
+     * @throws Exception\InvalidConfigurationException when the image would be too large
+     * @throws FileWriteException
+     */
     public function saveToFile(string $path): void
     {
         $directory = dirname($path);
@@ -109,6 +123,11 @@ class QRCode
         }
     }
 
+    /**
+     * @throws DataTooLargeException
+     * @throws Exception\RenderException when the renderer cannot draw with these options
+     * @throws Exception\InvalidConfigurationException when the image would be too large
+     */
     public function getDataUri(): string
     {
         $content = $this->render();
@@ -118,11 +137,23 @@ class QRCode
         return 'data:' . $contentType . ';base64,' . $base64;
     }
 
+    /**
+     * @throws DataTooLargeException
+     * @throws Exception\RenderException when the renderer cannot draw with these options
+     * @throws Exception\InvalidConfigurationException when the image would be too large
+     */
     public function toBase64(): string
     {
         return base64_encode($this->render());
     }
 
+    /**
+     * Sends the Content-Type header and the output, then ends the script.
+     *
+     * @throws DataTooLargeException
+     * @throws Exception\RenderException when the renderer cannot draw with these options
+     * @throws Exception\InvalidConfigurationException when the image would be too large
+     */
     public function toHttpResponse(): never
     {
         $content = $this->render();
@@ -133,6 +164,9 @@ class QRCode
         exit;
     }
 
+    /**
+     * @throws DataTooLargeException
+     */
     public function getMatrix(): Matrix
     {
         return $this->ensureMatrix();
@@ -154,11 +188,22 @@ class QRCode
         }
     }
 
+    /**
+     * @throws DataTooLargeException
+     * @throws Exception\RenderException when the renderer cannot draw with these options
+     * @throws Exception\InvalidConfigurationException when the image would be too large
+     */
     public function __toString(): string
     {
         return $this->render();
     }
 
+    /**
+     * @param Mode|null $forcedMode Null means Byte mode.
+     *
+     * @throws InvalidDataException when $data has characters that $forcedMode cannot encode
+     * @throws DataTooLargeException when $data does not fit in version 40
+     */
     public static function getMinimumVersion(
         string $data,
         ErrorCorrectionLevel $level,

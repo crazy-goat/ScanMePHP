@@ -13,8 +13,12 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 class SvgRenderer implements RendererInterface
 {
     use EscapesLabel;
+    use LimitsSize;
     use ValidatesColor;
 
+    /**
+     * @throws InvalidConfigurationException when $moduleSize is below 1
+     */
     public function __construct(
         private readonly int $moduleSize = 10,
     ) {
@@ -28,12 +32,15 @@ class SvgRenderer implements RendererInterface
         return 'image/svg+xml';
     }
 
+    /**
+     * @throws \CrazyGoat\ScanMePHP\Exception\RenderException when a colour is not #RRGGBB or the label is longer than 4096 bytes
+     * @throws InvalidConfigurationException when the image would be wider than 100000 pixels
+     */
     public function render(Matrix $matrix, RenderOptions $options): string
     {
         $size = $matrix->getSize();
         $margin = $options->margin;
-        $totalModules = $size + (2 * $margin);
-        $totalSize = $totalModules * $this->moduleSize;
+        $totalSize = $this->limitWidth($size, $margin, $this->moduleSize, 100000);
 
         // invert is applied by the colours alone: getEffectiveForegroundColor()
         // and getEffectiveBackgroundColor() already swap them, and the dark

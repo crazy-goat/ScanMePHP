@@ -11,10 +11,16 @@ namespace CrazyGoat\ScanMePHP;
  * but Byte.
  *
  * The interface has no version parameter either. Encoder and FfiEncoder honour their
- * `$requestedVersion` argument; FfiEncoder uses Encoder for it.
+ * `$requestedVersion` argument; FfiEncoder uses Encoder for it. PHP accepts extra arguments
+ * without an error, so another implementation ignores a requested version silently. QRCode uses
+ * Encoder when QRCodeConfig has a fixed version.
  */
 interface EncoderInterface
 {
+    /**
+     * @throws Exception\InvalidDataException when $url is empty
+     * @throws Exception\DataTooLargeException when $url does not fit in version 40
+     */
     public function encode(
         string $url,
         ErrorCorrectionLevel $errorCorrectionLevel,

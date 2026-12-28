@@ -80,6 +80,14 @@ class Encoder implements EncoderInterface
         $this->maskSelector = new MaskSelector();
     }
 
+    /**
+     * @param int $requestedVersion 1-40, or 0 for the smallest version that fits. Not part of EncoderInterface.
+     * @param Mode|null $forcedMode Null means Byte mode. Not part of EncoderInterface.
+     *
+     * @throws InvalidDataException when $url is empty or $forcedMode cannot encode it
+     * @throws DataTooLargeException when $url does not fit in $requestedVersion, or in version 40
+     * @throws InvalidConfigurationException when $requestedVersion is outside 0-40
+     */
     public function encode(
         string $url,
         ErrorCorrectionLevel $errorCorrectionLevel,
@@ -173,6 +181,9 @@ class Encoder implements EncoderInterface
         );
     }
 
+    /**
+     * @throws InvalidDataException when $data has characters that $forcedMode cannot encode
+     */
     public function validateDataFits(
         string $data,
         int $version,

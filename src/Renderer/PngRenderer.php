@@ -12,6 +12,7 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class PngRenderer implements RendererInterface
 {
+    use LimitsSize;
     use ValidatesColor;
 
     /** Widest (and tallest) image in pixels that is rendered. */
@@ -25,6 +26,9 @@ class PngRenderer implements RendererInterface
      *        are stored with the PNG "Up" filter so every repeated pixel row is
      *        all zeros; level 1 already shrinks that to a few KB and is ~7×
      *        faster than zlib's default 6 (v10: 31 vs 206 µs for 2.4 vs 1.5 KB).
+     *
+     * @throws \InvalidArgumentException when $compressionLevel is outside 0-9
+     * @throws InvalidConfigurationException when $moduleSize is below 1
      */
     public function __construct(
         private readonly int $moduleSize = 10,
@@ -44,6 +48,10 @@ class PngRenderer implements RendererInterface
         return 'image/png';
     }
 
+    /**
+     * @throws RenderException when a label is set, a colour is not #RRGGBB or compression fails
+     * @throws InvalidConfigurationException when the image would be wider than 20000 pixels
+     */
     public function render(Matrix $matrix, RenderOptions $options): string
     {
         if ($options->label !== null && $options->label !== '') {
@@ -55,11 +63,7 @@ class PngRenderer implements RendererInterface
         $size = $matrix->getSize();
         $margin = $options->margin;
         $mod = $this->moduleSize;
-        $totalModules = $size + (2 * $margin);
-        $totalPixels = $totalModules * $mod; // a float on integer overflow
-        if ($totalPixels > self::MAX_IMAGE_SIZE) {
-            throw InvalidConfigurationException::imageTooLarge(self::MAX_IMAGE_SIZE);
-        }
+        $totalPixels = $this->limitWidth($size, $margin, $mod, self::MAX_IMAGE_SIZE);
         $bytesPerRow = intdiv($totalPixels + 7, 8);
 
         // Default black and white stays a grayscale image. Any other pair of
