@@ -101,6 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   change (#117).
 - The capacity and ECC tables of `Encoder` and `ReedSolomon` are class constants. The output does
   not change (#116).
+- Composer now requires 64-bit PHP (`php-64bit`). On 32-bit PHP the default `QRCode` and
+  `PngRenderer` failed; only `Encoder` with mode other than Byte or with version 28-40 worked (#342).
 
 ### Deprecated
 
