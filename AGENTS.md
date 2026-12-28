@@ -143,6 +143,7 @@ src/
   *.php               # Main classes, interfaces, enums
 tests/
   *Test.php           # PHPUnit tests
+phpstan/stubs/        # PHPStan declarations for the extension class and the FFI members
 clib/                 # C++ core, FFI library and C++ tests
 php-ext/              # PHP extension (also the source of crazy-goat/qrcode-ext)
 bin/                  # lint, worktree and release helper scripts

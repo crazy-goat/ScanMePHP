@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
+  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
+  classes does not change (#41).
 ### Added
 
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
