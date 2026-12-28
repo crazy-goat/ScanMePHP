@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds scanmeqr inside an ubuntu or alpine container, runs its tests and writes the PIE zip.
+# Builds scanmeqr inside an ubuntu, alpine or official php:*-nts-alpine container, runs its tests and
+# writes the PIE zip.
 # Usage: bin/build-ext-binary.sh <php-version> <output-directory>    (NTS, non-debug PHP only)
 # release-build.yml runs it as root in a container; it installs packages and builds in php-ext/.
 set -eu
@@ -10,7 +11,16 @@ out="$(cd "$2" && pwd)"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 export TZ=UTC
 
-if [ -f /etc/alpine-release ]; then
+if [ -f /etc/alpine-release ] && [ -x /usr/local/bin/php-config ]; then
+    # The official php image, for a PHP that Alpine has no package of. Its default tags are ZTS
+    # since PHP 8.6, and a ZTS build must not get an "nts" name.
+    libc=musl
+    built="$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION, PHP_ZTS ? "-zts" : "", PHP_DEBUG ? "-debug" : "";')"
+    [ "$built" = "$php" ] || { echo "this image has PHP $built, not NTS PHP $php" >&2; exit 1; }
+    apk add --no-cache autoconf g++ make linux-headers zip
+    phpize=phpize
+    php_config=/usr/local/bin/php-config
+elif [ -f /etc/alpine-release ]; then
     libc=musl
     short="$(echo "$php" | tr -d '.')"
     apk add --no-cache g++ make linux-headers zip "php$short" "php$short-dev"

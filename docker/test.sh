@@ -13,10 +13,16 @@ set -euo pipefail
 
 PHP_VERSION="${SCANMEPHP_PHP:-8.4}"
 IMAGE="scanmephp-test:${PHP_VERSION}"
+# The official image has no "nts" tag before PHP 8.6, and its "cli" tag is ZTS from 8.6 on.
+case "$PHP_VERSION" in
+  8.4*|8.5*) PHP_VARIANT=cli ;;
+  *) PHP_VARIANT=nts ;;
+esac
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 build() {
-  docker build -t "$IMAGE" --build-arg "PHP_VERSION=${PHP_VERSION}" "$ROOT_DIR/docker"
+  docker build -t "$IMAGE" --build-arg "PHP_VERSION=${PHP_VERSION}" \
+    --build-arg "PHP_VARIANT=${PHP_VARIANT}" "$ROOT_DIR/docker"
 }
 
 # run <tty: true|false> <command...>

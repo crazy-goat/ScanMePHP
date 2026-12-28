@@ -9,12 +9,16 @@ ASSETS=(
     libscanme_qr-linux-musl-x86_64.so
     php-ext-linux-glibc-arm64-php8.4.so
     php-ext-linux-glibc-arm64-php8.5.so
+    php-ext-linux-glibc-arm64-php8.6.so
     php-ext-linux-glibc-x86_64-php8.4.so
     php-ext-linux-glibc-x86_64-php8.5.so
+    php-ext-linux-glibc-x86_64-php8.6.so
     php-ext-linux-musl-arm64-php8.4.so
     php-ext-linux-musl-arm64-php8.5.so
+    php-ext-linux-musl-arm64-php8.6.so
     php-ext-linux-musl-x86_64-php8.4.so
     php-ext-linux-musl-x86_64-php8.5.so
+    php-ext-linux-musl-x86_64-php8.6.so
 )
 
 # add_pie_assets X.Y.Z: the PIE zips carry the version in their names, so they join ASSETS here
@@ -22,7 +26,7 @@ add_pie_assets() {
     local libc arch php
     for libc in glibc musl; do
         for arch in arm64 x86_64; do
-            for php in 8.4 8.5; do
+            for php in 8.4 8.5 8.6; do
                 ASSETS+=("php_scanmeqr-v${1}_php$php-$arch-linux-$libc-nts.zip")
             done
         done

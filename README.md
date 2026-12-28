@@ -277,22 +277,26 @@ The recommended way to enable the extension is [PIE](#installing-with-pie):
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
-| Platform | PHP 8.4 | PHP 8.5 |
-|----------|---------|---------|
-| Linux (glibc), x86_64 | `php-ext-linux-glibc-x86_64-php8.4.so` | `php-ext-linux-glibc-x86_64-php8.5.so` |
-| Linux (glibc), arm64 | `php-ext-linux-glibc-arm64-php8.4.so` | `php-ext-linux-glibc-arm64-php8.5.so` |
-| Linux (musl/Alpine), x86_64 | `php-ext-linux-musl-x86_64-php8.4.so` | `php-ext-linux-musl-x86_64-php8.5.so` |
-| Linux (musl/Alpine), arm64 | `php-ext-linux-musl-arm64-php8.4.so` | `php-ext-linux-musl-arm64-php8.5.so` |
-| macOS, Intel and Apple Silicon | none, use PIE (see [macOS](#macos)) | none, use PIE |
+| Platform | PHP 8.4 | PHP 8.5 | PHP 8.6 |
+|----------|---------|---------|---------|
+| Linux (glibc), x86_64 | `php-ext-linux-glibc-x86_64-php8.4.so` | `php-ext-linux-glibc-x86_64-php8.5.so` | `php-ext-linux-glibc-x86_64-php8.6.so` |
+| Linux (glibc), arm64 | `php-ext-linux-glibc-arm64-php8.4.so` | `php-ext-linux-glibc-arm64-php8.5.so` | `php-ext-linux-glibc-arm64-php8.6.so` |
+| Linux (musl/Alpine), x86_64 | `php-ext-linux-musl-x86_64-php8.4.so` | `php-ext-linux-musl-x86_64-php8.5.so` | `php-ext-linux-musl-x86_64-php8.6.so` |
+| Linux (musl/Alpine), arm64 | `php-ext-linux-musl-arm64-php8.4.so` | `php-ext-linux-musl-arm64-php8.5.so` | `php-ext-linux-musl-arm64-php8.6.so` |
+| macOS, Intel and Apple Silicon | none, use PIE (see [macOS](#macos)) | none, use PIE | none, use PIE |
 
 Releases up to v0.6.0 have these files only for PHP 8.4 and, on Linux, only for x86_64. They also
 have `php-ext-macos-{x86_64,arm64}-php8.4.so`; later releases have no file for macOS.
+Releases up to v0.7.0 have no file for PHP 8.6.
 The glibc files need glibc 2.34 or newer (Debian 12, Ubuntu 22.04).
 
-The musl binaries are built on Alpine (3.21 for PHP 8.4, 3.23 for PHP 8.5) and contain libstdc++, so
-they need no extra package in the `php:*-cli-alpine` images.
+Only the prebuilt extension depends on the PHP version. The FFI library is the same file for every
+supported PHP version.
 
-> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds.
+The musl binaries are built on Alpine (3.21 for PHP 8.4, 3.23 for PHP 8.5, 3.24 for PHP 8.6) and contain libstdc++, so
+they need no extra package in the official `php` Alpine images.
+
+> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds. The default official `php:8.6` Docker images are ZTS: use an `nts` tag, for example `php:8.6-nts-alpine`.
 
 2. Copy the file to your PHP extensions directory and rename it to `scanmeqr.so`. Use the name of
    the file that you downloaded:
@@ -339,7 +343,7 @@ PIE 1.4.0 or newer downloads a prebuilt binary when there is one for your PHP:
 |---|---|
 | Linux, glibc (built on Ubuntu 22.04 LTS; needs glibc 2.34 or newer) | x86_64, arm64 |
 | Linux, musl (Alpine) | x86_64, arm64 |
-| PHP | 8.4 and 8.5, non-thread-safe (NTS), non-debug |
+| PHP | 8.4, 8.5 and 8.6 (after v0.7.0), non-thread-safe (NTS), non-debug |
 
 On every other system PIE compiles the extension. This needs a C++20 compiler and takes a few
 seconds; there is nothing else to install, since the C++ core is compiled into the extension rather
@@ -1696,7 +1700,7 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 
 ## Requirements
 
-- PHP >= 8.4, 64-bit (CI tests 8.4 and 8.5 on Linux)
+- PHP >= 8.4, 64-bit (CI tests 8.4, 8.5 and 8.6 on Linux; releases after v0.7.0 have a prebuilt extension for 8.4, 8.5 and 8.6)
 - Upgrading from 0.x? See [UPGRADING.md](UPGRADING.md)
 - On Windows only the pure-PHP path is expected to work, and it is not tested
 - No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)

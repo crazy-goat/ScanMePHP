@@ -6,7 +6,10 @@ namespace CrazyGoat\ScanMePHP\Tests\Composer;
 
 use CrazyGoat\ScanMePHP\Composer\InstallScript;
 use CrazyGoat\ScanMePHP\PlatformDetector;
+use CrazyGoat\ScanMePHP\Tests\DetectionProbes;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class InstallScriptTest extends TestCase
@@ -153,10 +156,54 @@ class InstallScriptTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, string, list<string>}>
+     */
+    public static function platformsWithoutAReleaseFile(): array
+    {
+        return [
+            'macOS' => ['Darwin', 'arm64', [
+                'No release after v0.6.0 has a file for macOS',
+                'pie install crazy-goat/qrcode-ext',
+            ]],
+            'Windows' => ['Windows', 'x86_64', ['The release has no binary scanme_qr-windows-x86_64.dll']],
+            'another processor' => ['Linux', 'riscv64', ['Unsupported architecture: riscv64']],
+        ];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('platformsWithoutAReleaseFile')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testNoFileIsAskedForThatNoReleaseHas(string $osFamily, string $machine, array $expected): void
+    {
+        DetectionProbes::$osFamily = $osFamily;
+        DetectionProbes::$machine = $machine;
+        require dirname(__DIR__) . '/fixtures/detection-stubs.inc';
+
+        $output = $this->runInstaller('v0.7.0', script: new InstallScript());
+
+        foreach ([...$expected, 'pure PHP encoder', 'cmake -S '] as $text) {
+            $this->assertStringContainsString($text, $output);
+        }
+        $this->assertStringNotContainsString('Downloading', $output);
+        $this->assertStringNotContainsString('checksum', $output);
+    }
+
+    /**
      * @param array<string, mixed> $composerJson
      */
-    private function runInstaller(?string $version, array $composerJson = []): string
+    private function runInstaller(?string $version, array $composerJson = [], ?InstallScript $script = null): string
     {
+        // By default, as on a platform with release files, so that the tests run on every host
+        $script ??= new class () extends InstallScript {
+            protected static function isPublished(string $binaryName): bool
+            {
+                return true;
+            }
+        };
+
         if (!extension_loaded('ffi')) {
             $this->markTestSkipped('ext-ffi is not loaded');
         }
@@ -171,7 +218,7 @@ class InstallScriptTest extends TestCase
         ob_start();
 
         try {
-            InstallScript::run();
+            $script::run();
         } finally {
             $output = (string) ob_get_clean();
             chdir($previous);

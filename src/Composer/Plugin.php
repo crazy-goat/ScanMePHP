@@ -24,8 +24,11 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     private const string OPT_IN_URL = 'https://github.com/crazy-goat/ScanMePHP#checksum-verification';
     // Also true for v0.6.0 and older, which have files for macOS
     private const string NO_MACOS_FILE = 'No release after v0.6.0 has a file for macOS';
-    private const string MACOS_ALTERNATIVES = 'The pure PHP encoder works. For native speed, build the extension with PIE '
+    private const string SOURCE_ALTERNATIVES = 'The pure PHP encoder works. For native speed, build the extension with PIE '
         . '(pie install crazy-goat/qrcode-ext) or build clib/.';
+    // v0.6.0 is the last release without files for Linux arm64 and PHP 8.5, v0.7.0 the last without PHP 8.6
+    private const string LAST_VERSION_WITHOUT_ARM64_AND_PHP85 = '0.6.0';
+    private const string LAST_VERSION_WITHOUT_PHP86 = '0.7.0';
 
     private Composer $composer;
     private IOInterface $io;
@@ -105,9 +108,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
                 default => null,
             };
 
-            if ($skipReason !== null && !$checksumManager->hasChecksumForVersion($version) && $this->isMacos()) {
-                // The setting turns on nothing on macOS
-                $skipReason .= "\n" . self::NO_MACOS_FILE . '. ' . self::MACOS_ALTERNATIVES;
+            $noReleaseFile = $this->noReleaseFile();
+            if (!$checksumManager->hasChecksumForVersion($version) && $noReleaseFile !== null) {
+                // The setting and a pin turn on nothing here, so do not advise them
+                $skipReason = 'ScanMePHP: no native binary is downloaded. ' . $noReleaseFile;
             }
 
             if ($skipReason !== null) {
@@ -123,7 +127,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         if (!$isRelease) {
             $this->io->write('⚠️  Development version detected (' . $version . '). Skipping binary download.');
-            $this->io->write('   For native binaries run "composer require crazy-goat/scanmephp" to get a tagged release.');
+            $noReleaseFile = $this->noReleaseFile();
+            $this->io->write('   ' . ($noReleaseFile
+                ?? 'For native binaries run "composer require crazy-goat/scanmephp" to get a tagged release.'));
             return;
         }
 
@@ -212,7 +218,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             if (!$this->removeUnverifiedBinary($targetFile)) {
                 return false;
             }
-            if ($this->isPublished($binaryName)) {
+            if ($this->isPublished($binaryName) && $this->missingFromRelease($version, $binaryName) === null) {
                 $this->io->write('   Re-downloading the verified binary.');
             }
         }
@@ -220,6 +226,14 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         // A pin cannot make a release have a file that it does not publish
         if (!$this->isPublished($binaryName)) {
             $this->writeNoReleaseBinary($binaryName);
+            return false;
+        }
+
+        // An older version has no such file, also with a pin: say so instead of asking for a 404
+        $missing = $this->missingFromRelease($version, $binaryName);
+        if ($missing !== null) {
+            $this->writeNoReleaseBinary($binaryName);
+            $this->io->write('   ' . $missing);
             return false;
         }
 
@@ -265,14 +279,54 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     {
         if ($this->isMacos()) {
             $this->io->write('⛔ ' . self::NO_MACOS_FILE . ', so there is no ' . $binaryName . ' to download.');
-            $this->io->write('   ' . self::MACOS_ALTERNATIVES);
+            $this->io->write('   ' . self::SOURCE_ALTERNATIVES);
             return;
         }
 
         $this->io->write('⛔ The release has no binary ' . $binaryName . ' for this platform and PHP version.');
     }
 
-    private function isMacos(): bool
+    /** Why no release has a native file for this platform, and what works there; null when releases have one */
+    private function noReleaseFile(): ?string
+    {
+        if ($this->isMacos()) {
+            return self::NO_MACOS_FILE . '. ' . self::SOURCE_ALTERNATIVES;
+        }
+
+        try {
+            if (PlatformDetector::getOperatingSystem() === 'windows') {
+                return 'Releases have no file for Windows. The pure PHP encoder works.';
+            }
+            PlatformDetector::getArchitecture();
+        } catch (\RuntimeException $e) {
+            return $e->getMessage() . '. Releases have files only for Linux on x86_64 and arm64. '
+                . self::SOURCE_ALTERNATIVES;
+        }
+
+        return null;
+    }
+
+    /** Why the release of an older version lacks a file that releases have now; null when it has the file */
+    protected function missingFromRelease(string $version, string $binaryName): ?string
+    {
+        if (version_compare($version, self::LAST_VERSION_WITHOUT_ARM64_AND_PHP85, '<=')) {
+            $prefix = 'Releases up to v' . self::LAST_VERSION_WITHOUT_ARM64_AND_PHP85 . ' have no ';
+            if (str_contains($binaryName, '-linux-') && str_contains($binaryName, '-arm64')) {
+                return $prefix . 'file for Linux arm64.';
+            }
+            if (str_ends_with($binaryName, '-php8.5.so')) {
+                return $prefix . 'extension for PHP 8.5.';
+            }
+        }
+
+        if (str_ends_with($binaryName, '-php8.6.so') && version_compare($version, self::LAST_VERSION_WITHOUT_PHP86, '<=')) {
+            return 'Releases up to v' . self::LAST_VERSION_WITHOUT_PHP86 . ' have no extension for PHP 8.6.';
+        }
+
+        return null;
+    }
+
+    protected function isMacos(): bool
     {
         try {
             return PlatformDetector::getOperatingSystem() === 'macos';
@@ -343,13 +397,21 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             if (!$this->removeUnverifiedBinary($targetFile)) {
                 return;
             }
-            if ($this->isPublished($binaryName)) {
+            if ($this->isPublished($binaryName) && $this->missingFromRelease($version, $binaryName) === null) {
                 $this->io->write('   Re-downloading the verified library.');
             }
         }
 
         if (!$this->isPublished($binaryName)) {
             $this->writeNoReleaseBinary($binaryName);
+            $this->io->write('   The pure PHP encoder will be used instead.');
+            return;
+        }
+
+        $missing = $this->missingFromRelease($version, $binaryName);
+        if ($missing !== null) {
+            $this->writeNoReleaseBinary($binaryName);
+            $this->io->write('   ' . $missing);
             $this->io->write('   The pure PHP encoder will be used instead.');
             return;
         }

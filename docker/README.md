@@ -7,7 +7,7 @@ The container runs as user ID 1000, not as `root`. `docker/test.sh` runs it with
 group ID. Thus the files that the container writes belong to you.
 
 The image has PHP (default 8.4), the `ffi` and `gd` extensions, Composer, CMake, `g++` and Git.
-ScanMePHP needs PHP 8.4 or newer. CI tests PHP 8.4.
+ScanMePHP needs PHP 8.4 or newer. CI tests PHP 8.4, 8.5 and 8.6.
 
 ## Run the tests
 
@@ -26,6 +26,10 @@ docker/test.sh shell                  # open a shell (build the image first)
 docker/test.sh vendor/bin/phpunit     # run one command
 SCANMEPHP_PHP=8.5 docker/test.sh      # use another PHP version
 ```
+
+The image has a non-thread-safe (NTS) PHP, as CI has. For PHP 8.6, the default tags of the official
+`php` image are thread-safe (ZTS). Thus `docker/test.sh` uses the `nts` tag for PHP 8.6. If you
+build the image with `docker build`, add `--build-arg PHP_VARIANT=nts`. The build stops on a ZTS PHP.
 
 ## Files in your checkout
 

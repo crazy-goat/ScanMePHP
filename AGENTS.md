@@ -279,7 +279,7 @@ in the suite gets rediscovered in production.
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main` and `v2`:
 `changes` (skips the heavy jobs for documentation-only changes; `README.md` is not one, because
 tests read it and `examples/`), `docs`, `lint`
-(`bin/lint.sh`), `test` on PHP 8.4 and 8.5 (C++ tests, extension build, PHPUnit) and
+(`bin/lint.sh`), `test` on PHP 8.4, 8.5 and 8.6 (C++ tests, extension build, PHPUnit) and
 `windows-path` (only the build-tool detection on Windows). The PHP 8.4 `test` job also fails when the
 line coverage of `src/` is below the minimum in `ci.yml` (`bin/check-coverage.php`).
 The required check is `ci-ok`. GitHub Actions uses no macOS runner: macOS is not tested in CI, and

@@ -19,6 +19,9 @@ number is worse than a compile error.
 
 ### Added
 
+- Releases have a prebuilt `scanmeqr` extension and PIE zip for PHP 8.6, Linux glibc and musl,
+  x86_64 and arm64, NTS only (#370). The default official `php:8.6` Docker images are ZTS, which has
+  no prebuilt file: use an `nts` tag.
 - `GdRenderer` and `ImagickRenderer` of 0.7.0, ported to the new renderer interface. The format is
   a constructor argument; module size, colours, label, quality and font are in `GdOptions` and
   `ImagickOptions`. Both draw the human-readable text of a linear symbology. They are not
@@ -773,6 +776,7 @@ number is worse than a compile error.
 
 ### Changed
 
+- CI also runs the tests, the extension build and the phpt tests on PHP 8.6 (#366).
 - **`examples/` is now a symbology gallery** rather than seven tutorial
   scripts. One generator, `php examples/gallery.php`, builds an `index.md`
   with every supported QR/barcode and a page per symbology showing that code
@@ -831,6 +835,19 @@ number is worse than a compile error.
 
 ### Fixed
 
+- On PHP 8.6, the Composer plugin does not request an extension from v0.7.0 or older, also with a
+  pin. It says that the release has none (#370).
+- On Windows and unsupported systems or processors, and for a development version on macOS too, the
+  Composer plugin no longer advises the `native-binaries` setting, a pin or a tagged release (#370).
+- With v0.6.0 or older, the Composer plugin does not request a file for Linux arm64 or PHP 8.5, also
+  with a pin. Those releases have none (#370).
+- The platform detection accepts the processor name in any letter case, so `AMD64` on Windows is
+  x86_64 (#370).
+- `docker/test.sh` builds a non-thread-safe test image for PHP 8.6 too (#370).
+- The deprecated `Composer\InstallScript` no longer requests a binary that no release has (macOS,
+  Windows). It says why and what you can do instead (#366).
+- On macOS, the first message of the Composer plugin no longer advises the `native-binaries` setting
+  or a checksum pin, which download nothing there (#366).
 - Exception messages of the symbologies, of `ElementString` and of `Symbol` text regions no longer
   quote the data, which can be secret. They give a length, a position or what is accepted (#367).
 - The digits-only symbologies (EAN, UPC, ITF) refuse data with a trailing newline.
