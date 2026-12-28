@@ -78,6 +78,11 @@ static int get_ecl_from_enum(zval* ecl_obj) {
         return -1;
     }
 
+    /* The core uses the level as a table index. Check before the cast to int. */
+    if (Z_LVAL_P(value_prop) < 0 || Z_LVAL_P(value_prop) > 3) {
+        return -1;
+    }
+
     return (int)Z_LVAL_P(value_prop);
 }
 
@@ -92,8 +97,9 @@ static PHP_METHOD(NativeEncoderExt, encodeRaw) {
 
     int ecl_value = get_ecl_from_enum(ecl_obj);
     if (ecl_value < 0) {
-        zend_throw_exception(zend_ce_exception,
-                             "ErrorCorrectionLevel must be an integer backed enum", 0);
+        zend_throw_exception(
+            zend_ce_exception,
+            "ErrorCorrectionLevel must be an integer backed enum with a value from 0 to 3", 0);
         return;
     }
 
@@ -133,8 +139,9 @@ static PHP_METHOD(NativeEncoderExt, encodeMatrix) {
 
     int ecl_value = get_ecl_from_enum(ecl_obj);
     if (ecl_value < 0) {
-        zend_throw_exception(zend_ce_exception,
-                             "ErrorCorrectionLevel must be an integer backed enum", 0);
+        zend_throw_exception(
+            zend_ce_exception,
+            "ErrorCorrectionLevel must be an integer backed enum with a value from 0 to 3", 0);
         return;
     }
 

@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
 ### Fixed
 
+- The extension no longer crashes on an error correction value outside 0-3:
+  `NativeEncoderCore::encodeRaw()` and `encodeMatrix()` throw an `Exception`. The C API returns an
+  error for such a level: `scanme_qr_encode()` returns -1 and `scanme_qr_encode_matrix()` returns
+  `NULL` (#305).
 - An unreadable root `composer.json` no longer aborts `composer install` with a `TypeError`. No
   checksum is pinned then (#261).
 - `Matrix::getPackedRows()`, `getPackedCols()` and `applyXorMask()` throw `LengthException` for
