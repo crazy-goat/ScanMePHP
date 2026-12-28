@@ -10,6 +10,7 @@ use CrazyGoat\ScanMePHP\Encoding\MatrixBuilder;
 use CrazyGoat\ScanMePHP\Encoding\Mode;
 use CrazyGoat\ScanMePHP\Encoding\ReedSolomon;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 class Encoder implements EncoderInterface
@@ -89,6 +90,10 @@ class Encoder implements EncoderInterface
             throw InvalidDataException::emptyData();
         }
 
+        if ($requestedVersion < 0 || $requestedVersion > 40) {
+            throw InvalidConfigurationException::invalidVersion($requestedVersion);
+        }
+
         $mode = Mode::Byte;
 
         // Determine version
@@ -123,7 +128,9 @@ class Encoder implements EncoderInterface
 
         $this->matrixBuilder->applyMaskAndFormatInfo($matrix, $errorCorrectionLevel, $maskPattern);
 
-        return $matrix;
+        // A fresh matrix drops the reserved bitmap (one array element per
+        // module) that the pipeline cached on the working one.
+        return Matrix::fromModuleString($version, $matrix->toModuleString());
     }
 
     public function getMinimumVersion(

@@ -7,23 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
+### Added
 
-- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
-  `cmake` commands to run by hand (#49).
-
-### Deprecated
-
-- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
-  scripts. It will be removed in 2.0.0 (#175).
-- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
-  removed in 2.0.0 (#49).
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 
 ### Changed
 
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
+- The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
+  `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
+  below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
+  An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
+- The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
+  matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
+  peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
+- CI retries the download of the build tools and stops that step after 5 minutes (#179).
+
+### Deprecated
+
+- `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
+  work, also as the fourth positional argument (#77).
+
+### Fixed
+
+- `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
+  message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
+  extension class `NativeEncoderCore` do not change (#79).
+- `DataEncoder` throws `InvalidDataException` for an invalid or incomplete Kanji byte pair. It
+  skipped the pair, so the data did not match the character count (#78).
+- `QRCodeConfig` throws `InvalidConfigurationException` for a version outside 0-40, and when
+  `version` and `size` differ (#77).
+- A fixed version is no longer ignored by the FFI encoder, the `scanmeqr` extension or a custom
+  encoder. `QRCode` uses the PHP `Encoder` for such a code (#77).
+- `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
+  0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
+  negative version (#76).
+
+### Security
+
+- `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
+  version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
+  downloads nothing when the version is unknown or is not a release version (#81, #50).
+- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
+  the pins (#68).
+- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
+  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
+- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
+  (#59).
+
+## [0.6.0] - 2026-12-28
+
 ### Added
 
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
@@ -40,6 +72,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
   library (#178).
 
+### Changed
+
+- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
+  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
+  classes does not change (#41).
+- Composer plugin: a SHA-256 pinned for the installed version in `extra.scanmephp.checksums` is the
+  opt-in for native binaries. Without one, the plugin starts no shell, creates no directory, opens no
+  connection and prints one line. It still removes a binary that cannot be verified. Before a
+  download it prints the URL and the target path (#66).
+- Composer plugin: nothing is downloaded when `COMPOSER_DISABLE_NETWORK` is set (#66).
+- README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
+  `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
+- The extension allocates the `data` array of `encodeRaw()` once, so the method is about 1.5 to
+  2 times as fast. The result does not change (#106).
+
+### Deprecated
+
+- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
+  scripts. It will be removed in 2.0.0 (#175).
+- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
+  removed in 2.0.0 (#49).
+
 ### Fixed
 
 - `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
@@ -48,15 +102,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read (#175).
 - When `BinaryDownloader` cannot create a file in the target directory, the exception message
   now names that directory (#123).
-
-### Changed
-
-- README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
-  `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
-- The extension allocates the `data` array of `encodeRaw()` once, so the method is about 1.5 to
-  2 times as fast. The result does not change (#106).
-### Fixed
-
 - The extension no longer crashes on an error correction value outside 0-3:
   `NativeEncoderCore::encodeRaw()` and `encodeMatrix()` throw an `Exception`. The C API returns an
   error for such a level: `scanme_qr_encode()` returns -1 and `scanme_qr_encode_matrix()` returns
@@ -88,6 +133,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parameter of `SvgRenderer` is listed under 0.4.0, not 0.4.6 (#151).
 - The 0.4.5 and 0.4.6 sections of this changelog no longer list the download classes twice; they
   are under 0.4.5. The 0.5.0 section has one `Fixed` list (#149).
+
+### Security
+
+- `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
+  other users can write to the file, or to its directory without the sticky bit. The next place or
+  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
+  `new FfiEncoder($path)` is unchanged (#67).
+- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
+  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
+  data (#51).
+- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
+  `cmake` commands to run by hand (#49).
 
 ## [0.5.3] - 2026-12-28
 
@@ -707,7 +764,8 @@ No GitHub release was published for this tag.
 - Comprehensive test suite with PHPUnit
 - Full documentation and usage examples
 
-[Unreleased]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/crazy-goat/ScanMePHP/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.3...v0.6.0
 [0.5.3]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/crazy-goat/ScanMePHP/compare/v0.5.0...v0.5.1
