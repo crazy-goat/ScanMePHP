@@ -18,7 +18,7 @@ FROM php:${PHP_VERSION}-cli
 # on the next point release.
 # hadolint ignore=DL3008
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends cmake g++ make git libpng-dev libffi-dev \
+    && apt-get install -y --no-install-recommends cmake g++ make git unzip libpng-dev libffi-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # PHP extensions used by the project and its tests.
