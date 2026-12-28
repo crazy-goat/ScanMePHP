@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Removed the undated `OPTIMIZATION_RESULTS.md`, which had outdated claims (#166).
 - The copyright year in `LICENSE` is 2024-2026 (#165).
 - `composer.json` has a fuller description, more keywords and `support` links (#164).
 - README explains the names `scanmeqr`, `scanme_qr`, `libscanme_qr` and `scanmephp` (#173).
