@@ -18,7 +18,13 @@ if (extension_loaded('scanmeqr')) {
             ErrorCorrectionLevel $errorCorrectionLevel,
         ): Matrix {
             // Delegate to NativeEncoderCore (defined in C)
-            return parent::encodeMatrix($url, $errorCorrectionLevel);
+            try {
+                return parent::encodeMatrix($url, $errorCorrectionLevel);
+            } catch (\Exception $e) {
+                // The extension gives no reason. This throws DataTooLargeException, as the PHP encoder does.
+                (new Encoder())->getMinimumVersion($url, $errorCorrectionLevel);
+                throw $e;
+            }
         }
     }
 } else {

@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
+  message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
+  extension class `NativeEncoderCore` do not change (#79).
 - `DataEncoder` throws `InvalidDataException` for an invalid or incomplete Kanji byte pair. It
   skipped the pair, so the data did not match the character count (#78).
 - `QRCodeConfig` throws `InvalidConfigurationException` for a version outside 0-40, and when

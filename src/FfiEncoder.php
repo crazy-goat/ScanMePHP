@@ -65,6 +65,8 @@ class FfiEncoder implements EncoderInterface
         );
 
         if ($ret !== 0 || FFI::isNull($out->modules)) {
+            // The C API gives no reason. This throws DataTooLargeException, as the PHP encoder does.
+            (new Encoder())->getMinimumVersion($data, $errorCorrectionLevel);
             throw new \RuntimeException('Native QR encoding failed');
         }
 

@@ -168,4 +168,34 @@ class FfiEncoderTest extends TestCase
 
         $this->assertSame($expected, $actual->getData());
     }
+
+    public function testTooMuchDataThrowsDataTooLarge(): void
+    {
+        foreach (ErrorCorrectionLevel::cases() as $level) {
+            $data = str_repeat('a', 2954);
+            $expected = \CrazyGoat\ScanMePHP\Exception\DataTooLargeException::dataExceedsMaximumCapacity(2954, $level);
+
+            try {
+                (new FfiEncoder($this->libraryPath))->encode($data, $level);
+                $this->fail('No exception for level ' . $level->name);
+            } catch (\CrazyGoat\ScanMePHP\Exception\DataTooLargeException $e) {
+                $this->assertSame($expected->getMessage(), $e->getMessage());
+            }
+        }
+    }
+
+    public function testNativeEncoderThrowsDataTooLarge(): void
+    {
+        foreach (ErrorCorrectionLevel::cases() as $level) {
+            $data = str_repeat('a', 2954);
+            $expected = \CrazyGoat\ScanMePHP\Exception\DataTooLargeException::dataExceedsMaximumCapacity(2954, $level);
+
+            try {
+                (new \CrazyGoat\ScanMePHP\NativeEncoder())->encode($data, $level);
+                $this->fail('No exception for level ' . $level->name);
+            } catch (\CrazyGoat\ScanMePHP\Exception\DataTooLargeException $e) {
+                $this->assertSame($expected->getMessage(), $e->getMessage());
+            }
+        }
+    }
 }
