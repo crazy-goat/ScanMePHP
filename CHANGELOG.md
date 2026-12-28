@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
   matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
   peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
+  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
+  encoder must throw one of these two exceptions for data that it cannot encode (#85).
 - PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
   `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
   classes does not change (#41).
