@@ -70,8 +70,8 @@ class MaskSelector
         [$rows, $columns, $freeRows, $freeColumns] = $layers;
 
         // XOR with "\1" turns '0' into '1' and back.
-        $rows ^= $this->buildPattern($size, $maskPattern, false) & $freeRows;
-        $columns ^= $this->buildPattern($size, $maskPattern, true) & $freeColumns;
+        $rows ^= self::buildPattern($size, $maskPattern, false) & $freeRows;
+        $columns ^= self::buildPattern($size, $maskPattern, true) & $freeColumns;
         $this->applyFormatInfo($rows, $columns, $size, $ecl, $maskPattern);
 
         $lines = [...str_split($rows, $size), ...str_split($columns, $size)];
@@ -94,8 +94,13 @@ class MaskSelector
     /**
      * The mask condition for every module, "\1" where the module is inverted.
      * All eight conditions repeat every 12 modules in both directions.
+     * With $transposed the string goes column by column, not row by row.
+     *
+     * This is the only PHP copy of the mask formulas.
+     *
+     * @internal Shared with MatrixBuilder and FastEncoder.
      */
-    private function buildPattern(int $size, int $maskPattern, bool $transposed): string
+    public static function buildPattern(int $size, int $maskPattern, bool $transposed): string
     {
         $tiles = [];
         for ($a = 0; $a < 12; $a++) {

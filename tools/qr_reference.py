@@ -7,7 +7,8 @@ shared by our encoders becomes the expected result.
 The payloads are in qr_reference_payloads.txt, each at all four error
 correction levels. The mask is qrcodegen's automatic choice.
 
-The script also writes two generated sets: qr_reference_versions.csv (every
+The script also writes three generated sets: qr_reference_modes.csv (Numeric,
+Alphanumeric and Kanji at exact capacity, every version and level), qr_reference_versions.csv (every
 version and level, with one payload that fills the symbol to exact capacity and
 one shorter payload that needs pad codewords) and qr_capacities.csv (the byte
 mode capacity of every version and level).
@@ -15,6 +16,7 @@ mode capacity of every version and level).
 Run with:  composer reference:qr
 """
 import base64
+import hashlib
 import pathlib
 import random
 import sys
@@ -30,6 +32,11 @@ PAYLOADS = ROOT / "tools" / "qr_reference_payloads.txt"
 
 VERSIONS_FIXTURE = ROOT / "tests" / "fixtures" / "qr_reference_versions.csv"
 CAPACITIES = ROOT / "tests" / "fixtures" / "qr_capacities.csv"
+MODES = ROOT / "tests" / "fixtures" / "qr_reference_modes.csv"
+
+ALPHANUMERIC = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
+# Shift JIS: the two examples of ISO/IEC 18004 and the ends of both ranges.
+KANJI = bytes.fromhex("935fe4aa81409ffce040ebbf")
 
 LEVELS = {
     "L": QrCode.Ecc.LOW,
@@ -115,6 +122,55 @@ def write_capacities() -> None:
     CAPACITIES.write_text("\n".join(lines) + "\n", newline="\n")
 
 
+def kanji_segment(data: bytes) -> QrSegment:
+    """qrcodegen has no Kanji factory, so pack the 13 bit values of ISO 18004 here."""
+    bits = []
+    for high, low in zip(data[::2], data[1::2]):
+        value = (high << 8 | low) - (0x8140 if high <= 0x9F else 0xC140)
+        value = (value >> 8) * 0xC0 + (value & 0xFF)
+        bits += [(value >> i) & 1 for i in range(12, -1, -1)]
+    return QrSegment(QrSegment.Mode.KANJI, len(data) // 2, bits)
+
+
+def write_modes() -> int:
+    """Numeric, Alphanumeric and Kanji symbols, each filled to exact capacity.
+
+    The payload is an alphabet repeated to `characters`, and only a hash of the
+    modules is stored, to keep the file small.
+    """
+    modes = {
+        # name: (alphabet, bytes per character, factory)
+        "Numeric": (b"0123456789", 1, lambda d: QrSegment.make_numeric(d.decode())),
+        "Alphanumeric": (ALPHANUMERIC, 1, lambda d: QrSegment.make_alphanumeric(d.decode())),
+        "Kanji": (KANJI, 2, kanji_segment),
+    }
+    lines = ["mode,ecl,version,characters,sha256"]
+    for mode, (alphabet, width, segment) in modes.items():
+        for version in range(1, 41):
+            for name, ecc in LEVELS.items():
+                bits = QrCode._get_num_data_codewords(version, ecc) * 8
+                characters, too_many = 0, 8000
+                while too_many - characters > 1:
+                    middle = (characters + too_many) // 2
+                    length = middle * width
+                    data = (alphabet * (length // len(alphabet) + 1))[:length]
+                    used = QrSegment.get_total_bits([segment(data)], version)
+                    if used is None or used > bits:
+                        too_many = middle
+                    else:
+                        characters = middle
+                length = characters * width
+                data = (alphabet * (length // len(alphabet) + 1))[:length]
+                qr = QrCode.encode_segments([segment(data)], ecc, boostecl=False)
+                if qr.get_version() != version:
+                    sys.exit(f"{characters} {mode} characters do not give version {version}-{name}")
+                digest = hashlib.sha256(modules(qr).encode()).hexdigest()
+                lines.append(f"{mode},{name},{version},{characters},{digest}")
+
+    MODES.write_text("\n".join(lines) + "\n", newline="\n")
+    return len(lines) - 1
+
+
 def main() -> int:
     payloads = [line for line in PAYLOADS.read_text().splitlines() if line]
     lines = ["url,ecl,version,size,bits"]
@@ -128,6 +184,7 @@ def main() -> int:
     print(f"{len(lines) - 1} rows from {len(payloads)} payloads")
     print(f"{write_versions()} rows with generated payloads")
     write_capacities()
+    print(f"{write_modes()} rows in the other modes")
     return 0
 
 

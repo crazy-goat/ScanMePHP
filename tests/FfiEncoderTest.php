@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Tests;
 
+use CrazyGoat\ScanMePHP\Encoding\Mode;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\FfiEncoder;
 use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\NativeEncoder;
@@ -54,6 +56,18 @@ class FfiEncoderTest extends TestCase
                 $this->assertIsBool($module);
             }
         }
+    }
+
+    public function testRejectsModesOtherThanByte(): void
+    {
+        $encoder = new FfiEncoder($this->libraryPath);
+
+        $byte = $encoder->encode('123', ErrorCorrectionLevel::Low, 0, Mode::Byte);
+        $this->assertSame(1, $byte->getVersion());
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('FfiEncoder encodes only Byte mode, got Numeric');
+        $encoder->encode('123', ErrorCorrectionLevel::Low, 0, Mode::Numeric);
     }
 
     public function testEncodeMatchesFastEncoder(): void

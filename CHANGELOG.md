@@ -81,11 +81,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
   `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
   encoder must throw one of these two exceptions for data that it cannot encode (#85).
+- `MatrixBuilder` reads the reserved bitmap once when it places the data, not once per module.
+  The output does not change (#111).
+- The PHP mask formulas exist only in `MaskSelector`. `MatrixBuilder` and `FastEncoder` use
+  them, and applying a mask is several times faster. The output does not change (#112).
+- `QRCode` accepts any non-empty data, not only URLs: text, WiFi settings, vCard or binary
+  bytes. Code that used `QRCode` to reject a value that is not a URL must check it itself (#54).
+- `Encoder` packs Byte mode data into codewords without an array with one element per bit
+  (versions 28-40). The output does not change (#110).
 
 ### Deprecated
 
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
   work, also as the fourth positional argument (#77).
+- `InvalidDataException::invalidUrl()`: ScanMePHP does not throw it any more (#54).
 
 ### Removed
 
@@ -143,6 +152,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   capacity. It returned too many codewords, and the excess was lost in the matrix (#83).
 - `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
   17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
+- `Encoder` honours `$forcedMode` (Numeric, Alphanumeric, Kanji, Byte) in `encode()`,
+  `getMinimumVersion()` and `validateDataFits()`, and in `QRCode::getMinimumVersion()`. Before, it
+  was ignored. Data that does not fit the mode throws `InvalidDataException`. Without a mode the
+  output does not change (#84).
+- `DataAnalyzer` no longer accepts digits with a trailing newline as numeric, or a pair with a
+  byte that is not a Shift JIS trail byte as Kanji (#84).
+- `FfiEncoder` throws `InvalidConfigurationException` for a mode other than Byte. Before, it
+  ignored the mode (#84).
 
 ### Security
 
