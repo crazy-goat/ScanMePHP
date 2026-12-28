@@ -121,7 +121,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - Constructor with property promotion preferred
 - Public methods follow
 - Private helper methods last
-- No docblocks unless complex logic requires explanation
+- Public API: add docblocks only for what the signature does not say, and `@throws` on entry points
+- Internal code: no docblocks unless complex logic requires explanation
 
 ### Testing
 - `phpunit.xml` is strict: a deprecation, warning, notice, risky test or test output fails the run.
@@ -168,7 +169,8 @@ examples/             # Usage examples
 ## CI/CD
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
-`changes` (skips the heavy jobs for documentation-only changes), `docs`, `lint`
+`changes` (skips the heavy jobs for documentation-only changes; `README.md` is not one, because
+a test runs its PHP examples), `docs`, `lint`
 (`bin/lint.sh`), `test` on PHP 8.4 and 8.5 (C++ tests, extension build, PHPUnit) and
 `windows-path` (only the build-tool detection on Windows). The PHP 8.4 `test` job also fails when the
 line coverage of `src/` is below the minimum in `ci.yml` (`bin/check-coverage.php`).

@@ -26,7 +26,7 @@ class Encoder implements EncoderInterface
     // [version-1][errorCorrectionLevel][mode] = capacity
     // Modes: 0=Numeric, 1=Alphanumeric, 2=Byte, 3=Kanji
     // Source: ISO/IEC 18004:2015 Table 7
-    private const CAPACITY_TABLE = [
+    private const array CAPACITY_TABLE = [
         [[41, 25, 17, 10], [34, 20, 14, 8], [27, 16, 11, 7], [17, 10, 7, 4]],           // v1
         [[77, 47, 32, 20], [63, 38, 26, 16], [48, 29, 20, 12], [34, 20, 14, 8]],         // v2
         [[127, 77, 53, 32], [101, 61, 42, 26], [77, 47, 32, 20], [58, 35, 24, 15]],      // v3
@@ -80,6 +80,14 @@ class Encoder implements EncoderInterface
         $this->maskSelector = new MaskSelector();
     }
 
+    /**
+     * @param int $requestedVersion 1-40, or 0 for the smallest version that fits. Not part of EncoderInterface.
+     * @param Mode|null $forcedMode Null means Byte mode. Not part of EncoderInterface.
+     *
+     * @throws InvalidDataException when $url is empty or $forcedMode cannot encode it
+     * @throws DataTooLargeException when $url does not fit in $requestedVersion, or in version 40
+     * @throws InvalidConfigurationException when $requestedVersion is outside 0-40
+     */
     public function encode(
         string $url,
         ErrorCorrectionLevel $errorCorrectionLevel,
@@ -173,6 +181,9 @@ class Encoder implements EncoderInterface
         );
     }
 
+    /**
+     * @throws InvalidDataException when $data has characters that $forcedMode cannot encode
+     */
     public function validateDataFits(
         string $data,
         int $version,
@@ -226,7 +237,7 @@ class Encoder implements EncoderInterface
         }
     }
 
-    private const TOTAL_CODEWORDS = [
+    private const array TOTAL_CODEWORDS = [
         0,
         26, 44, 70, 100, 134, 172, 196, 242, 292, 346,
         404, 466, 532, 581, 655, 733, 815, 901, 991, 1085,

@@ -19,9 +19,12 @@ build() {
   docker build -t "$IMAGE" --build-arg "PHP_VERSION=${PHP_VERSION}" "$ROOT_DIR/docker"
 }
 
+# run <tty: true|false> <command...>
 run() {
+  local tty="$1"
+  shift
   # The user of the host, so that the container can write to the mounted tree.
-  docker run --rm \
+  docker run --rm --interactive="$tty" --tty="$tty" \
     --user "$(id -u):$(id -g)" \
     -v "$ROOT_DIR":/app \
     -e SCANMEPHP_PHP="$PHP_VERSION" \
@@ -30,7 +33,7 @@ run() {
 
 case "${1:-run}" in
   build) build ;;
-  shell) run bash ;;
-  run)   build; run ;;
-  *)     build; run "$@" ;;
+  shell) run true bash ;;
+  run)   build; run false ;;
+  *)     build; run false "$@" ;;
 esac

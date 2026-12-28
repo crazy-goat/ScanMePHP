@@ -37,5 +37,6 @@ USER 1000:1000
 WORKDIR /app
 
 # Default action: build the FFI library and run the test suite,
-# mirroring the CI "test" job.
-CMD ["sh", "-c", "test -d clib/build || (cd clib && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF && cmake --build build -j$(nproc)) && composer install --prefer-dist --no-progress && composer run-script test"]
+# mirroring the CI "test" job. CMake always runs: it rejects a clib/build from the host
+# and does not rebuild what is up to date.
+CMD ["sh", "-c", "cmake -S clib -B clib/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF && cmake --build clib/build -j$(nproc) && composer install --prefer-dist --no-progress && composer run-script test"]

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Matrix;
@@ -17,6 +19,7 @@ use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
 use CrazyGoat\ScanMePHP\RendererInterface;
 use CrazyGoat\ScanMePHP\RenderOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -89,6 +92,7 @@ class RendererTest extends TestCase
         }
     }
 
+    /** @param class-string<FullBlocksRenderer|SimpleRenderer> $renderer */
     #[DataProvider('filledAsciiProvider')]
     public function testFilledAsciiRenderersMatchPerModuleReference(
         string $renderer,
@@ -192,7 +196,8 @@ class RendererTest extends TestCase
         $this->assertSame(3 * 33, substr_count($svg, 'rx="1.5"'));
 
         // Every dark module outside the finders is covered by exactly one run.
-        preg_match('/<path fill="#000000" d="([^"]*)"/', $svg, $m);
+        $this->assertSame(1, preg_match('/<path fill="#000000" d="([^"]*)"/', $svg, $m));
+        $this->assertTrue(isset($m[1]));
         preg_match_all('/M(\d+) (\d+)h(\d+)v10h-\3z/', $m[1], $runs, PREG_SET_ORDER);
         $covered = 0;
         foreach ($runs as [, $px, $py, $pw]) {
@@ -384,6 +389,7 @@ class RendererTest extends TestCase
         $this->assertSame($dark, $drawn);
     }
 
+    #[RequiresPhpExtension('gd')]
     public function testPngPixelsMatchMatrixAtEveryCompressionLevel(): void
     {
         [$matrix] = $this->matrices();
@@ -400,7 +406,9 @@ class RendererTest extends TestCase
                 for ($x = -2; $x < $size + 2; $x++) {
                     $dark = $matrix->get($x, $y) !== $invert;
                     // sample the centre pixel of the module (1-bit PNG → palette index)
-                    $colour = imagecolorsforindex($image, imagecolorat($image, ($x + 2) * 3 + 1, ($y + 2) * 3 + 1));
+                    $index = imagecolorat($image, ($x + 2) * 3 + 1, ($y + 2) * 3 + 1);
+                    $this->assertNotFalse($index);
+                    $colour = imagecolorsforindex($image, $index);
                     $this->assertSame($dark, $colour['red'] < 128, "module ($x,$y) at level $level");
                 }
             }
@@ -428,7 +436,9 @@ class RendererTest extends TestCase
                 $expected = PngEncoder::packBits($case, $bytes, true);
                 $this->assertSame($bytes, \strlen($expected));
                 $this->assertSame($expected, PngEncoder::packBits($case, $bytes, false), "length $length");
-                $this->assertSame($case, implode('', array_map(static fn (int $b): string => sprintf('%08b', $b), array_values(unpack('C*', $expected)))));
+                $unpacked = unpack('C*', $expected);
+                $this->assertIsArray($unpacked);
+                $this->assertSame($case, implode('', array_map(static fn (int $b): string => sprintf('%08b', $b), array_values($unpacked))));
             }
         }
     }

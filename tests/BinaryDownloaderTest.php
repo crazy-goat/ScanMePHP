@@ -25,7 +25,7 @@ class BinaryDownloaderTest extends TestCase
     protected function tearDown(): void
     {
         if (is_dir($this->tempDir)) {
-            array_map(unlink(...), glob($this->tempDir . '/*'));
+            array_map(unlink(...), glob($this->tempDir . '/*') ?: []);
             rmdir($this->tempDir);
         }
     }

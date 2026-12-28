@@ -9,6 +9,10 @@ use CrazyGoat\ScanMePHP\Matrix;
 
 class MatrixBuilder
 {
+    /**
+     * @param array<int, int> $dataCodewords
+     * @param array<int, int> $eccCodewords
+     */
     public function build(
         int $version,
         array $dataCodewords,
@@ -23,6 +27,10 @@ class MatrixBuilder
         return $matrix;
     }
 
+    /**
+     * @param array<int, int> $dataCodewords
+     * @param array<int, int> $eccCodewords
+     */
     public function buildUnmasked(
         int $version,
         array $dataCodewords,
@@ -120,7 +128,7 @@ class MatrixBuilder
         }
     }
 
-    private const ALIGNMENT_POSITIONS = [
+    private const array ALIGNMENT_POSITIONS = [
         [],
         [],
         [6, 18],
@@ -313,6 +321,9 @@ class MatrixBuilder
         return ($data << 12) | $versionInfo;
     }
 
+    /**
+     * @param array<int, int> $codewords
+     */
     private function placeDataRaw(Matrix $matrix, array $codewords): void
     {
         $size = $matrix->getSize();

@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\EncoderInterface;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\Exception\FileWriteException;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use CrazyGoat\ScanMePHP\FastEncoder;
@@ -29,7 +32,6 @@ class QRCodeTest extends TestCase
         $qr = new QRCode('https://example.com');
         $output = $qr->render();
 
-        $this->assertIsString($output);
         $this->assertStringContainsString('█', $output);
     }
 
@@ -39,7 +41,6 @@ class QRCodeTest extends TestCase
         $qr = new QRCode('https://example.com', $config);
         $output = $qr->render();
 
-        $this->assertIsString($output);
         $this->assertStringContainsString('<?xml', $output);
         $this->assertStringContainsString('<svg', $output);
     }
@@ -63,7 +64,7 @@ class QRCodeTest extends TestCase
 
         $config = new QRCodeConfig(engine: new HalfBlocksRenderer());
         $qr = new QRCode($url, $config);
-        $this->assertIsString($qr->render());
+        $this->assertMatchesRegularExpression('/[▀▄]/u', $qr->render());
 
         $config = new QRCodeConfig(engine: new SimpleRenderer());
         $qr = new QRCode($url, $config);
@@ -72,39 +73,30 @@ class QRCodeTest extends TestCase
 
     public function testSvgWithDifferentStyles(): void
     {
-        $url = 'https://example.com';
+        $render = static fn (ModuleStyle $style): string => (new QRCode(
+            'https://example.com',
+            new QRCodeConfig(engine: new SvgRenderer(), moduleStyle: $style)
+        ))->render();
 
-        $config = new QRCodeConfig(
-            engine: new SvgRenderer(),
-            moduleStyle: ModuleStyle::Square
-        );
-        $qr = new QRCode($url, $config);
-        $this->assertIsString($qr->render());
+        $square = $render(ModuleStyle::Square);
+        // Only the 99 finder modules are rounded in every style
+        $this->assertSame(99, substr_count($square, 'rx='));
+        $this->assertStringNotContainsString('<circle', $square);
 
-        $config = new QRCodeConfig(
-            engine: new SvgRenderer(),
-            moduleStyle: ModuleStyle::Rounded
-        );
-        $qr = new QRCode($url, $config);
-        $this->assertIsString($qr->render());
-
-        $config = new QRCodeConfig(
-            engine: new SvgRenderer(),
-            moduleStyle: ModuleStyle::Dot
-        );
-        $qr = new QRCode($url, $config);
-        $this->assertIsString($qr->render());
+        $this->assertStringContainsString('rx="3.0"', $render(ModuleStyle::Rounded));
+        $this->assertStringContainsString('<circle', $render(ModuleStyle::Dot));
     }
 
     public function testErrorCorrectionLevels(): void
     {
-        $url = 'https://example.com';
-
-        foreach (ErrorCorrectionLevel::cases() as $level) {
+        $versions = [];
+        foreach ([ErrorCorrectionLevel::Low, ErrorCorrectionLevel::Medium, ErrorCorrectionLevel::Quartile, ErrorCorrectionLevel::High] as $level) {
             $config = new QRCodeConfig(errorCorrectionLevel: $level);
-            $qr = new QRCode($url, $config);
-            $this->assertIsString($qr->render());
+            $versions[] = (new QRCode(str_repeat('a', 100), $config))->getMatrix()->getVersion();
         }
+
+        // 100 bytes: a higher level needs a larger symbol
+        $this->assertSame([5, 6, 8, 10], $versions);
     }
 
     public function testDataUri(): void
@@ -129,8 +121,7 @@ class QRCodeTest extends TestCase
         $qr = new QRCode('https://example.com');
         $base64 = $qr->toBase64();
 
-        $this->assertIsString($base64);
-        $this->assertTrue(base64_decode($base64, true) !== false);
+        $this->assertSame($qr->render(), base64_decode($base64, true));
     }
 
     public function testToString(): void
@@ -138,8 +129,7 @@ class QRCodeTest extends TestCase
         $qr = new QRCode('https://example.com');
         $output = (string) $qr;
 
-        $this->assertIsString($output);
-        $this->assertStringContainsString('█', $output);
+        $this->assertSame($qr->render(), $output);
     }
 
     public function testValidation(): void
@@ -179,8 +169,8 @@ class QRCodeTest extends TestCase
 
     private function qrCodeWithFailingEncoder(\Throwable $failure): QRCode
     {
-        $encoder = new class ($failure) implements EncoderInterface {
-            public function __construct(private readonly \Throwable $failure)
+        $encoder = new readonly class ($failure) implements EncoderInterface {
+            public function __construct(private \Throwable $failure)
             {
             }
 
@@ -200,9 +190,8 @@ class QRCodeTest extends TestCase
             ErrorCorrectionLevel::Medium
         );
 
-        $this->assertIsInt($version);
-        $this->assertGreaterThanOrEqual(1, $version);
-        $this->assertLessThanOrEqual(40, $version);
+        // 19 bytes: version 1-M holds 14, version 2-M holds 26
+        $this->assertSame(2, $version);
     }
 
     public function testSaveToFile(): void
@@ -213,12 +202,38 @@ class QRCodeTest extends TestCase
             $qr = new QRCode('https://example.com');
             $qr->saveToFile($tempFile);
 
-            $this->assertFileExists($tempFile);
-            $this->assertIsString(file_get_contents($tempFile));
+            $this->assertSame($qr->render(), file_get_contents($tempFile));
         } finally {
             if (file_exists($tempFile)) {
                 unlink($tempFile);
             }
+        }
+    }
+
+    public function testSaveToFileNamesTheMissingDirectory(): void
+    {
+        $directory = sys_get_temp_dir() . '/scanme_missing_' . uniqid();
+
+        $this->expectException(FileWriteException::class);
+        $this->expectExceptionMessage('Directory is not writable: ' . $directory);
+
+        (new QRCode('https://example.com'))->saveToFile($directory . '/qr.txt');
+    }
+
+    public function testSaveToFileNamesTheFileItCannotWrite(): void
+    {
+        // A directory cannot be written as a file, also not by root. Its parent must be writable.
+        $path = sys_get_temp_dir() . '/scanme_dir_' . uniqid();
+        mkdir($path);
+
+        $this->expectException(FileWriteException::class);
+        $this->expectExceptionMessage('Cannot write to file: ' . $path);
+
+        try {
+            // file_put_contents() also raises a warning; the exception is what is under test
+            @(new QRCode('https://example.com'))->saveToFile($path);
+        } finally {
+            rmdir($path);
         }
     }
 
@@ -233,7 +248,6 @@ class QRCodeTest extends TestCase
         $qr = new QRCode('https://example.com', $config);
         $output = $qr->render();
 
-        $this->assertIsString($output);
         $this->assertStringContainsString('fill="#FFFFFF"', $output);
     }
 
@@ -366,10 +380,8 @@ class QRCodeTest extends TestCase
         $qr = new QRCode('https://example.com', $config);
         $output = $qr->render();
 
-        $this->assertIsString($output);
-        $this->assertStringContainsString('width="', $output);
-        // With moduleSize=20 and default margin=4, total size should be larger
-        $this->assertStringContainsString('viewBox="0 0 ', $output);
+        // Version 2 has 25 modules; margin 4 on both sides, 20 per module
+        $this->assertStringContainsString('viewBox="0 0 660 660"', $output);
     }
 
     public function testSvgRendererDefaultModuleSize(): void
@@ -379,8 +391,8 @@ class QRCodeTest extends TestCase
         $qr = new QRCode('https://example.com', $config);
         $output = $qr->render();
 
-        $this->assertIsString($output);
         $this->assertStringContainsString('<?xml', $output);
+        $this->assertStringContainsString('viewBox="0 0 330 330"', $output);
     }
 
     public function testSvgRendererInvalidModuleSize(): void

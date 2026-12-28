@@ -9,6 +9,7 @@ use CrazyGoat\ScanMePHP\Encoding\Mode;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use CrazyGoat\ScanMePHP\FfiEncoder;
 use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\NativeEncoder;
@@ -54,7 +55,7 @@ class FfiEncoderTest extends TestCase
 
         foreach ($data as $row) {
             foreach ($row as $module) {
-                $this->assertIsBool($module);
+                $this->assertContains($module, [true, false]);
             }
         }
     }
@@ -130,7 +131,8 @@ class FfiEncoderTest extends TestCase
     public function testEncodeEmptyThrows(): void
     {
         $encoder = new FfiEncoder($this->libraryPath);
-        $this->expectException(\Exception::class);
+        $this->expectException(InvalidDataException::class);
+        $this->expectExceptionMessage('Data cannot be empty');
         $encoder->encode('', ErrorCorrectionLevel::Medium);
     }
 
@@ -182,7 +184,6 @@ class FfiEncoderTest extends TestCase
         $encoder = new FfiEncoder($this->libraryPath);
         $version = $encoder->getLibraryVersion();
 
-        $this->assertIsString($version);
         $this->assertNotEmpty($version);
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
     }

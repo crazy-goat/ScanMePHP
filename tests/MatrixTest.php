@@ -168,6 +168,87 @@ final class MatrixTest extends TestCase
         new Matrix($version);
     }
 
+    #[TestWith([0])]
+    #[TestWith([440])]
+    #[TestWith([442])]
+    public function testConstructorRejectsDataOfTheWrongLength(int $length): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('Module data for version 1 must hold 441 entries, got %d', $length));
+
+        new Matrix(1, array_fill(0, $length, false));
+    }
+
+    /** @return iterable<string, array{array<mixed>}> */
+    public static function wrongGrids(): iterable
+    {
+        $row = array_fill(0, 21, true);
+
+        yield 'too few rows' => [array_fill(0, 20, $row)];
+        yield 'too many rows' => [array_fill(0, 22, $row)];
+        yield 'short row' => [[...array_fill(0, 20, $row), array_fill(0, 20, true)]];
+        yield 'long row' => [[...array_fill(0, 20, $row), array_fill(0, 22, true)]];
+        yield 'row that is not an array' => [[...array_fill(0, 20, $row), true]];
+        yield 'rows with other keys' => [array_fill(1, 21, $row)];
+        yield 'columns with other keys' => [array_fill(0, 21, array_fill(1, 21, true))];
+    }
+
+    /** @param array<mixed> $data */
+    #[DataProvider('wrongGrids')]
+    public function testSetDataRejectsAWrongGridAndKeepsTheMatrix(array $data): void
+    {
+        $matrix = Matrix::fromModuleString(1, str_repeat('0', 441));
+
+        try {
+            $matrix->setData($data);
+            self::fail('setData() accepted a wrong grid');
+        } catch (\InvalidArgumentException $e) {
+            self::assertSame('Matrix data for version 1 must hold 21 rows of 21 modules', $e->getMessage());
+        }
+
+        self::assertSame(str_repeat('0', 441), $matrix->toModuleString());
+    }
+
+    public function testRawDataKeepsItsKeysInAnyInsertionOrder(): void
+    {
+        $data = [];
+        for ($x = 0; $x < 21; $x++) {
+            for ($y = 0; $y < 21; $y++) {
+                $data[$y * 21 + $x] = $x === 3 && $y === 0;
+            }
+        }
+        $set = new Matrix(1);
+        $set->setRawData($data);
+
+        foreach ([$set, new Matrix(1, $data)] as $matrix) {
+            self::assertTrue($matrix->get(3, 0));
+            self::assertTrue($matrix->getRawData()[3]);
+            self::assertFalse($matrix->getRawData()[3 * 21]);
+            self::assertSame(3, strpos($matrix->toModuleString(), '1'));
+        }
+    }
+
+    public function testCloneOfASubclassIsAPlainMatrix(): void
+    {
+        $matrix = new class (1) extends Matrix {
+            public function __clone()
+            {
+                throw new \LogicException('clone() must not run __clone() of a subclass');
+            }
+        };
+        $matrix->set(3, 4, true);
+
+        $clone = $matrix->clone();
+        $clone->set(5, 6, true);
+
+        self::assertSame(Matrix::class, $clone::class);
+        self::assertTrue($clone->get(3, 4));
+        self::assertFalse($matrix->get(5, 6));
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
     public static function everyVersion(): iterable
     {
         foreach (range(1, 40) as $version) {

@@ -56,7 +56,7 @@ fi
 
 step "php-cs-fixer" vendor/bin/php-cs-fixer fix --dry-run --diff --allow-risky=yes
 step "rector" vendor/bin/rector process --dry-run --no-progress-bar
-step "phpstan" vendor/bin/phpstan analyse --no-progress
+step "phpstan" vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 step "clang-format" bash -c "$(declare -f cpp_files); cpp_files | xargs -0 -r clang-format --dry-run --Werror"
 step "clang-tidy" clang_tidy
 step "shellcheck" bash -c "$(declare -f shell_scripts); shell_scripts | xargs -0 -r shellcheck"

@@ -13,14 +13,12 @@ class PlatformDetectorTest extends TestCase
     public function testDetectsOperatingSystem(): void
     {
         $os = PlatformDetector::getOperatingSystem();
-        $this->assertIsString($os);
         $this->assertContains($os, ['linux', 'macos', 'windows']);
     }
 
     public function testDetectsArchitecture(): void
     {
         $arch = PlatformDetector::getArchitecture();
-        $this->assertIsString($arch);
         $this->assertContains($arch, ['x86_64', 'arm64']);
     }
 
@@ -31,7 +29,6 @@ class PlatformDetectorTest extends TestCase
         }
 
         $variant = PlatformDetector::getLinuxVariant();
-        $this->assertIsString($variant);
         $this->assertContains($variant, ['glibc', 'musl']);
     }
 
@@ -81,6 +78,7 @@ class PlatformDetectorTest extends TestCase
     {
         $script = (string) file_get_contents(__DIR__ . '/../bin/release-assets.sh');
         $this->assertSame(1, preg_match('/^ASSETS=\(\n(.*?)^\)/ms', $script, $list));
+        $this->assertTrue(isset($list[1]));
         $assets = preg_split('/\s+/', trim($list[1]));
         $this->assertIsArray($assets);
 

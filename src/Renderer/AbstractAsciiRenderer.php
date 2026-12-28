@@ -10,6 +10,9 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 abstract class AbstractAsciiRenderer implements RendererInterface
 {
+    use EscapesLabel;
+    use LimitsSize;
+
     /**
      * @param int|null $sideMargin Left and right quiet zone in modules; null uses RenderOptions::$margin
      */
@@ -52,6 +55,8 @@ abstract class AbstractAsciiRenderer implements RendererInterface
     protected function assemble(string $block, int $size, RenderOptions $options, string $bgChar): string
     {
         $sideMargin = max(0, $this->sideMargin ?? $options->margin);
+        $this->limitModules($size, $options->margin);
+        $this->limitModules($size, $sideMargin);
         if ($sideMargin > 0) {
             $side = str_repeat($bgChar, $sideMargin);
             $block = $side . str_replace("\n", $side . "\n" . $side, $block) . $side;
@@ -84,7 +89,8 @@ abstract class AbstractAsciiRenderer implements RendererInterface
 
     protected function centerText(string $text, int $width, string $fillChar = ' '): string
     {
-        $textLength = mb_strlen($text);
+        // UTF-8 characters: every byte that is not a continuation byte.
+        $textLength = strlen((string) preg_replace('/[\x80-\xBF]/', '', $text));
         if ($textLength >= $width) {
             return $text;
         }
@@ -94,9 +100,13 @@ abstract class AbstractAsciiRenderer implements RendererInterface
         return str_repeat($fillChar, $leftPad) . $text . str_repeat($fillChar, $rightPad);
     }
 
+    /**
+     * @param list<string> $lines
+     */
     protected function appendLabel(array &$lines, ?string $label, int $totalWidth, string $bgChar = ' '): void
     {
-        if ($label !== null && $label !== '') {
+        $label = $this->plainLabel($label ?? '');
+        if ($label !== '') {
             $lines[] = str_repeat($bgChar, $totalWidth);
             $lines[] = $this->centerText(' ' . $label . ' ', $totalWidth, $bgChar);
         }

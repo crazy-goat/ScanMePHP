@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 /** The `$forcedMode` argument of Encoder (#84). */
 final class EncoderModeTest extends TestCase
 {
-    private const ALPHABETS = [
+    private const array ALPHABETS = [
         'Numeric' => '0123456789',
         'Alphanumeric' => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:',
         'Kanji' => "\x93\x5f\xe4\xaa\x81\x40\x9f\xfc\xe0\x40\xeb\xbf",
@@ -73,6 +73,7 @@ final class EncoderModeTest extends TestCase
     public function testDataThatDoesNotFitTheModeThrows(string $data, Mode $mode): void
     {
         $this->expectException(InvalidDataException::class);
+        $this->expectExceptionMessage(sprintf('Data of %d bytes is incompatible with forced encoding mode: %s', strlen($data), $mode->name));
 
         (new Encoder())->encode($data, ErrorCorrectionLevel::Low, 0, $mode);
     }
@@ -94,6 +95,7 @@ final class EncoderModeTest extends TestCase
     public function testFixedVersionTooSmallForTheModeThrows(): void
     {
         $this->expectException(DataTooLargeException::class);
+        $this->expectExceptionMessage('does not fit in version 1 with error correction level Low. Minimum required version: 2');
 
         (new Encoder())->encode(str_repeat('1', 42), ErrorCorrectionLevel::Low, 1, Mode::Numeric);
     }

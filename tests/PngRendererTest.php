@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\Exception\RenderException;
 use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\QRCode;
@@ -12,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 class PngRendererTest extends TestCase
 {
-    private const PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
+    private const string PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
 
     public function testOutputStartsWithPngSignature(): void
     {
@@ -139,6 +141,7 @@ class PngRendererTest extends TestCase
 
             $this->assertFileExists($tempFile);
             $content = file_get_contents($tempFile);
+            $this->assertIsString($content);
             $this->assertStringStartsWith(self::PNG_SIGNATURE, $content);
         } finally {
             if (file_exists($tempFile)) {
@@ -211,6 +214,7 @@ class PngRendererTest extends TestCase
             for ($x = 0; $x < $size; $x += 5) {
                 $isDark = $matrix->get($x, $y);
                 $colorIndex = imagecolorat($image, $x, $y);
+                $this->assertNotFalse($colorIndex);
                 $color = imagecolorsforindex($image, $colorIndex);
                 $red = $color['red'];
 
@@ -275,8 +279,13 @@ class PngRendererTest extends TestCase
             for ($x = 0; $x < $size; $x += 5) {
                 $isDark = $matrix->get($x, $y);
 
-                $colorNormal = imagecolorsforindex($image, imagecolorat($image, $x, $y));
-                $colorInverted = imagecolorsforindex($imageInverted, imagecolorat($imageInverted, $x, $y));
+                $indexNormal = imagecolorat($image, $x, $y);
+                $indexInverted = imagecolorat($imageInverted, $x, $y);
+                $this->assertNotFalse($indexNormal);
+                $this->assertNotFalse($indexInverted);
+
+                $colorNormal = imagecolorsforindex($image, $indexNormal);
+                $colorInverted = imagecolorsforindex($imageInverted, $indexInverted);
 
                 $isNormalDark = $colorNormal['red'] <= 128;
                 $isInvertedDark = $colorInverted['red'] <= 128;

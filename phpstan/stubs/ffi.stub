@@ -19,7 +19,7 @@ namespace FFI {
      * Fields of scanme_qr_result_t.
      *
      * @property \FFI\CData $modules
-     * @property int $size
+     * @property int<0, max> $size
      * @property int $version
      */
     final class CData

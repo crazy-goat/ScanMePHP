@@ -20,7 +20,10 @@ use CrazyGoat\ScanMePHP\ChecksumManager;
 use CrazyGoat\ScanMePHP\Composer\Plugin;
 use CrazyGoat\ScanMePHP\Exception\DownloadException;
 use CrazyGoat\ScanMePHP\PlatformDetector;
+use CrazyGoat\ScanMePHP\Tests\DetectionProbes;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class PluginTest extends TestCase
@@ -80,6 +83,63 @@ class PluginTest extends TestCase
         $this->assertStringNotContainsString('downloaded successfully', $output);
         $this->assertStringNotContainsString('extension=', $output);
         $this->assertFileDoesNotExist($binaryDir . '/' . $binaryName);
+    }
+
+    public function testPackageInstallSeesTheLoadedExtension(): void
+    {
+        if (!extension_loaded('scanmeqr')) {
+            if (getenv('SCANME_REQUIRE_EXTENSION') === '1') {
+                self::fail('The scanmeqr extension is not loaded');
+            }
+
+            $this->markTestSkipped('The scanmeqr extension is not loaded');
+        }
+
+        $output = $this->runPackageInstall($this->pinnedComposerJson());
+
+        $this->assertContains('✓ PHP extension scanmeqr is already loaded', $output);
+    }
+
+    /** @return iterable<string, array{string, string, bool, string}> */
+    public static function unknownPlatformInstalls(): iterable
+    {
+        foreach ([true, false] as $enabled) {
+            $setting = $enabled ? 'on' : 'off';
+            $skipped = 'native binaries are off';
+            yield 'processor, native binaries ' . $setting => ['Linux', 'riscv64', $enabled,
+                $enabled ? 'Unsupported architecture: riscv64' : $skipped];
+            yield 'system, native binaries ' . $setting => ['BSD', 'amd64', $enabled,
+                $enabled ? 'Unsupported OS: BSD' : $skipped];
+        }
+    }
+
+    #[DataProvider('unknownPlatformInstalls')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testPackageInstallDoesNotStopOnAnUnknownPlatform(
+        string $osFamily,
+        string $machine,
+        bool $nativeBinaries,
+        string $expected
+    ): void {
+        DetectionProbes::$osFamily = $osFamily;
+        DetectionProbes::$machine = $machine;
+        require dirname(__DIR__) . '/fixtures/detection-stubs.inc';
+
+        mkdir($this->installPath, 0777, true);
+        file_put_contents($this->installPath . '/checksums.json', (string) json_encode([
+            'version' => '0.4.6',
+            'sha256' => ['some-binary' => hash('sha256', 'binary')],
+        ]));
+        $plugin = new UrlRecordingPlugin();
+
+        // Returns normally: an exception here would abort composer install.
+        $output = $this->runPackageInstall([
+            'extra' => ['scanmephp' => ['native-binaries' => $nativeBinaries]],
+        ], $plugin);
+
+        $this->assertStringContainsString($expected, implode("\n", $output));
+        $this->assertSame([], $plugin->urls);
     }
 
     public function testPackageInstallRefusesBinaryDownloadWithoutChecksums(): void
@@ -321,13 +381,16 @@ class PluginTest extends TestCase
         foreach (['linux', 'macos'] as $os) {
             $job = '/^  build-ext-' . $os . ':\n(.*?)(?=^  [\w-]+:\n)/ms';
             $this->assertSame(1, preg_match($job, $workflow, $block), "No build-ext-$os job");
+            $this->assertTrue(isset($block[1]));
             $this->assertSame(1, preg_match('/cp scanmeqr\.so "([^"]+)"/', $block[1], $template));
+            $this->assertTrue(isset($template[1]));
 
             if ($os === 'linux') {
                 preg_match_all('/\{ variant: (\w+), arch: x86_64,/', $block[1], $matches);
                 $platforms = array_map(fn (string $variant): array => [$variant, 'x86_64'], $matches[1]);
             } else {
                 $this->assertSame(1, preg_match('/arch: \[([^\]]+)\]/', $block[1], $matches));
+                $this->assertTrue(isset($matches[1]));
                 $platforms = array_map(fn (string $arch): array => [null, trim($arch)], explode(',', $matches[1]));
             }
             $this->assertNotEmpty($platforms);

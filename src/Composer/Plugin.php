@@ -18,10 +18,10 @@ use CrazyGoat\ScanMePHP\PlatformDetector;
 
 class Plugin implements PluginInterface, EventSubscriberInterface
 {
-    private const PACKAGE_NAME = 'crazy-goat/scanmephp';
-    private const FFI_BINARY_DIR = 'ffi-binaries';
-    private const EXT_BINARY_DIR = 'ext-binaries';
-    private const OPT_IN_URL = 'https://github.com/crazy-goat/ScanMePHP#checksum-verification';
+    private const string PACKAGE_NAME = 'crazy-goat/scanmephp';
+    private const string FFI_BINARY_DIR = 'ffi-binaries';
+    private const string EXT_BINARY_DIR = 'ext-binaries';
+    private const string OPT_IN_URL = 'https://github.com/crazy-goat/ScanMePHP#checksum-verification';
 
     private Composer $composer;
     private IOInterface $io;
@@ -76,7 +76,9 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     {
         // Get installation path
         $installManager = $this->composer->getInstallationManager();
-        $installPath = $installManager->getInstallPath($package);
+        // Null only for a metapackage, and this package is a plugin
+        $installPath = $installManager->getInstallPath($package)
+            ?? throw new \RuntimeException('Composer reports no install path for ' . self::PACKAGE_NAME);
 
         // Get version - skip download for dev versions
         $isRelease = BinaryDownloader::isReleaseVersion($package->getPrettyVersion());

@@ -86,15 +86,8 @@ class BinaryDownloader
     public function download(string $binaryName, ?string $expectedChecksum = null): string
     {
         // Fail-closed: downloading without a checksum is never allowed.
-        if ($expectedChecksum === null) {
-            $hasChecksum = $this->checksumManager instanceof ChecksumManager
-                && $this->checksumManager->hasChecksum($this->version, $binaryName);
-            if (!$hasChecksum) {
-                throw DownloadException::checksumMissing($binaryName);
-            }
-
-            $expectedChecksum = $this->checksumManager->getChecksum($this->version, $binaryName);
-        }
+        $expectedChecksum ??= $this->checksumManager?->getChecksum($this->version, $binaryName)
+            ?? throw DownloadException::checksumMissing($binaryName);
 
         // Missing or disabled: without this the next lines throw an Error that no caller catches
         if (!function_exists('curl_init')) {

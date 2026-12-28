@@ -9,6 +9,7 @@ use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
 use CrazyGoat\ScanMePHP\RenderOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 class PngColorTest extends TestCase
@@ -22,6 +23,7 @@ class PngColorTest extends TestCase
         yield 'one colour changed' => ['#000000', '#EEEEEE', false];
     }
 
+    #[RequiresPhpExtension('gd')]
     #[DataProvider('colorProvider')]
     public function testPixelsHaveTheConfiguredColors(string $foreground, string $background, bool $invert): void
     {

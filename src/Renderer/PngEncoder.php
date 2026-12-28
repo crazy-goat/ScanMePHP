@@ -18,10 +18,10 @@ use CrazyGoat\ScanMePHP\Exception\RenderException;
  */
 final class PngEncoder
 {
-    private const PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
+    private const string PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
 
     /** zlib's own default, spelled out so the output does not depend on the library build. */
-    private const DEFAULT_COMPRESSION_LEVEL = 6;
+    private const int DEFAULT_COMPRESSION_LEVEL = 6;
 
     /**
      * Encode a boolean pixel grid into a PNG binary string.

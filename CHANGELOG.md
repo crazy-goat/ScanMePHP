@@ -47,6 +47,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not tested (#133).
 - A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
   skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
+- Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
+- The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
+  fall back to pure PHP (#159).
+- `EncoderInterface` documents the exceptions of `encode()` and that a requested version is not part
+  of the interface (#156).
+- README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
+- The README says how `NativeEncoder` relates to the extension class `NativeEncoderCore`, and the
+  benchmark scripts and C comments use these names, not `NativeEncoderExt` (#152).
+- Tests: the `scanmeqr` extension is checked against the QR reference fixtures; the download
+  integration test now uses a local HTTP server; behaviour is asserted where tests asserted only a
+  type, source text or nothing (#134, #137, #139, #141, #142, #268).
 
 ### Changed
 
@@ -103,6 +114,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   change (#117).
 - The capacity and ECC tables of `Encoder` and `ReedSolomon` are class constants. The output does
   not change (#116).
+- Composer now requires 64-bit PHP (`php-64bit`). On 32-bit PHP the default `QRCode` and
+  `PngRenderer` failed; only `Encoder` with mode other than Byte or with version 28-40 worked (#342).
+- The message of `InvalidDataException` for data that does not fit the forced mode gives the length
+  of the data and the mode, not the data, which can be secret (#347).
+- `new Matrix()` with module data of the wrong length and `Matrix::setData()` with a wrong grid throw
+  `InvalidArgumentException`. A refused `setData()` does not change the matrix (#347).
+- Mask selection and `Matrix::clone()` use less memory: about 0.5 MB instead of 1.2 MB for mask
+  selection and about 0.2 KB instead of 516 KB for a clone at version 40 (#347).
+- `bench/benchmark_all.php` stops with an error without the FFI library, as
+  `benchmark_encoder.php` does (#348).
+- `composer.json` pins exact versions of PHP-CS-Fixer, PHPStan and Rector. A new tool release can
+  no longer change the lint result. Dependabot updates the pins (#251).
+- Rector now applies the PHP 8.4 rule sets, and the private constants are typed. The behaviour and
+  the public API do not change (#271).
+- `bin/lint.sh` runs PHPStan with `--memory-limit=1G` (#271).
+- PHPStan runs at level 8 (was 5) and has no baseline. PHPDoc types are more exact, and
+  `Matrix::getData()` is documented as `list<list<bool>>`. The behaviour does not change (#242).
 
 ### Deprecated
 
@@ -116,6 +144,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `cpuid.hpp`, which nothing included, and the `shr()`/`shl()` helpers, which shifted by 64 for a
   zero shift. The SIMD mask kernels do not change. Wrong comments about the alignment table are
   fixed (#98).
+- The unused C++ function `scanme_qr_debug_penalties()`, which the shared library did not export, and
+  the unused `shl1()` and `andnot()` of `Row3` (#348).
 
 ### Fixed
 
@@ -196,6 +226,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AGENTS.md` names the real namespace, `CrazyGoat\ScanMePHP\` (#153).
 - README and `BENCHMARK.md` use the real class name `NativeEncoder`, state one speed range and
   no longer claim that 32-bit PHP works (#153).
+- The ASCII renderers no longer need `ext-mbstring`, which `composer.json` did not require (#345).
+- `NativeEncoder::encode()` with the `scanmeqr` extension throws `InvalidDataException` for empty
+  data, as the other encoders do. It threw a plain `\Exception` (#156).
+- `new QRCode()` no longer throws `RuntimeException` ("Unsupported architecture" or "Unsupported
+  OS") without the `scanmeqr` extension on a system or processor that has no prebuilt binaries, for
+  example riscv64 or FreeBSD. It uses a library in `clib/build`, or else the PHP encoder (#350).
+- `php-ext/php_scanme_qr.h` declares the module entry of `scanmeqr` and tests
+  `COMPILE_DL_SCANMEQR` (#348).
+- `docker/test.sh shell` opens an interactive shell. The default command of the test image does not
+  use a `clib/build/` from the host: CMake stops with an error (#348).
+- `bench/benchmark_e2e.php` loads the FFI library on Linux too (#348).
+- Tests that need `ext-gd` are skipped without it, `tests/make-jobs-darwin.test.sh` passes with GNU
+  `nproc` in `PATH`, and the tests run the PHP examples of the README (#348).
+- `new Matrix()` and `Matrix::setRawData()` accept module data whose keys are in another insertion order.
+  The renderers drew a wrong symbol for it (#242).
+- `Composer\InstallScript` no longer throws `TypeError` when the working directory was removed
+  (#242).
 
 ### Security
 
@@ -224,6 +271,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when that file cannot be read or names no libc (#61).
 - The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
   trailing newline. Only such a version becomes part of the download URL (#55).
+- The ASCII renderers remove control characters from the label, so a label cannot send escape
+  sequences to the terminal. Line breaks and tabs become a space, and bytes that are not valid
+  UTF-8 become U+FFFD (#345).
+- The ASCII and HTML renderers throw `InvalidConfigurationException` before they allocate memory
+  when the output would be larger than 500 modules per side, quiet zone included. The SVG and HTML
+  renderers throw it when the image would be wider than 100000 pixels (#345).
 
 ## [0.6.0] - 2026-12-28
 

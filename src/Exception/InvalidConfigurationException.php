@@ -55,6 +55,14 @@ class InvalidConfigurationException extends Exception
         ));
     }
 
+    public static function tooManyModules(int $maxModules): self
+    {
+        return new self(sprintf(
+            'Output would be wider or taller than %d modules, reduce the margin',
+            $maxModules
+        ));
+    }
+
     public static function imageTooLarge(int $maxWidth): self
     {
         return new self(sprintf(

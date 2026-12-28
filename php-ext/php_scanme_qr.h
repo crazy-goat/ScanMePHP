@@ -19,12 +19,12 @@
 #ifndef PHP_SCANME_QR_H
 #define PHP_SCANME_QR_H
 
-extern zend_module_entry scanme_qr_module_entry;
-#define phpext_scanme_qr_ptr &scanme_qr_module_entry
+extern zend_module_entry scanmeqr_module_entry;
+#define phpext_scanmeqr_ptr &scanmeqr_module_entry
 
 #define PHP_SCANME_QR_VERSION "0.6.0"
 
-#if defined(ZTS) && defined(COMPILE_DL_SCANME_QR)
+#if defined(ZTS) && defined(COMPILE_DL_SCANMEQR)
 ZEND_TSRMLS_CACHE_EXTERN()
 #endif
 

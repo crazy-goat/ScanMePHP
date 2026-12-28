@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 /** A copy of FfiEncoder without its header file, as a packaging mistake would leave it (#92). */
 class FfiHeaderTest extends TestCase
 {
-    private const SCRIPT = <<<'PHP'
+    private const string SCRIPT = <<<'PHP'
         <?php
         require __DIR__ . '/src/EncoderInterface.php';
         require __DIR__ . '/src/PlatformDetector.php';

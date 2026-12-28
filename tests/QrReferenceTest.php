@@ -9,6 +9,7 @@ use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\FastEncoder;
 use CrazyGoat\ScanMePHP\FfiEncoder;
+use CrazyGoat\ScanMePHP\NativeEncoder;
 use CrazyGoat\ScanMePHP\Tests\Support\RequiresFfiLibrary;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +29,9 @@ class QrReferenceTest extends TestCase
         };
     }
 
+    /**
+     * @param array<array<bool>> $data
+     */
     private function matrixToBits(array $data, int $size): string
     {
         $bits = '';
@@ -63,9 +67,12 @@ class QrReferenceTest extends TestCase
     private static function versionRows(): \Generator
     {
         $handle = fopen(__DIR__ . '/fixtures/qr_reference_versions.csv', 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
+            self::assertIsString($row[0]);
             $payload = base64_decode($row[0], true);
+            self::assertNotFalse($payload);
             $label = sprintf('version %d ECL=%s %d bytes', $row[2], $row[1], strlen($payload));
             yield $label => [$payload, $row[1], (int)$row[2], (int)$row[3], $row[4]];
         }
@@ -80,11 +87,13 @@ class QrReferenceTest extends TestCase
         }
 
         $handle = fopen($csv, 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
             if (count($row) < 5) {
                 continue;
             }
+            self::assertIsString($row[0]);
             $label = sprintf('%s ECL=%s', substr($row[0], 0, 60), $row[1]);
             yield $label => [$row[0], $row[1], (int)$row[2], (int)$row[3], $row[4]];
         }
@@ -94,6 +103,7 @@ class QrReferenceTest extends TestCase
     public static function capacityProvider(): \Generator
     {
         $handle = fopen(__DIR__ . '/fixtures/qr_capacities.csv', 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
             yield sprintf('version %d ECL=%s', $row[0], $row[1]) => [(int)$row[0], $row[1], (int)$row[2]];
@@ -183,5 +193,23 @@ class QrReferenceTest extends TestCase
         $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
         $bits = $this->matrixToBits($matrix->getData(), $size);
         $this->assertSame($expectedBits, $bits);
+    }
+
+    /** The extension is built from the C++ core, but has its own PHP glue (#268). */
+    #[DataProvider('csvFixtureProvider')]
+    public function testNativeEncoderMatchesReference(string $url, string $ecl, int $version, int $size, string $expectedBits): void
+    {
+        if (!extension_loaded('scanmeqr')) {
+            if (getenv('SCANME_REQUIRE_EXTENSION') === '1') {
+                self::fail('The scanmeqr extension is not loaded');
+            }
+
+            self::markTestSkipped('The scanmeqr extension is not loaded');
+        }
+
+        $matrix = (new NativeEncoder())->encode($url, $this->eclFromString($ecl));
+
+        $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
+        $this->assertSame($expectedBits, $this->matrixToBits($matrix->getData(), $size));
     }
 }

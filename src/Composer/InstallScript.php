@@ -16,7 +16,7 @@ use CrazyGoat\ScanMePHP\PlatformDetector;
  */
 class InstallScript
 {
-    private const PACKAGE_NAME = 'crazy-goat/scanmephp';
+    private const string PACKAGE_NAME = 'crazy-goat/scanmephp';
 
     public static function run(): void
     {
@@ -162,7 +162,7 @@ class InstallScript
         // Start from current directory and go up until we find composer.json
         $dir = getcwd();
 
-        while ($dir !== '/') {
+        while ($dir !== false && $dir !== '/') {
             if (file_exists($dir . '/composer.json')) {
                 return $dir;
             }

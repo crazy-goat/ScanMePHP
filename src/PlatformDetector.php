@@ -9,9 +9,10 @@ namespace CrazyGoat\ScanMePHP;
  *
  * Windows is still detected and still gets a name, even though no Windows
  * binaries are published (dropped in 0.5.0): the name is only ever used to
- * probe for a file, and callers treat "not there" as "fall back". Throwing for
- * Windows instead would take down every `new QRCode()` on that platform,
- * because FfiEncoder::resolveLibraryPath() asks for the name unconditionally.
+ * probe for a file, and callers treat "not there" as "fall back".
+ *
+ * Any other system or processor throws. The installers report the message and go
+ * on; FfiEncoder::resolveLibraryPath() then looks for a local build only.
  */
 class PlatformDetector
 {

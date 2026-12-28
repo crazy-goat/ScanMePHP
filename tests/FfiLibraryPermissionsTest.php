@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
  */
 class FfiLibraryPermissionsTest extends TestCase
 {
-    private const SCRIPT = <<<'PHP'
+    private const string SCRIPT = <<<'PHP'
         <?php
         require __DIR__ . '/src/EncoderInterface.php';
         require __DIR__ . '/src/PlatformDetector.php';
