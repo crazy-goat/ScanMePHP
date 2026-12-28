@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
   alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
   of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
 
 ### Changed
 
@@ -66,6 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
   `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
   encoder must throw one of these two exceptions for data that it cannot encode (#85).
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 
 ### Deprecated
 

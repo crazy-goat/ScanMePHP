@@ -32,7 +32,7 @@ already holds the planned version. Change the milestone title if the plan change
 ## 3. Prepare the CHANGELOG (pull request)
 
 ```bash
-git switch -c chore/release-vX.Y.Z
+git switch main && git pull --ff-only && git switch -c chore/release-vX.Y.Z
 ```
 
 In `CHANGELOG.md`:
@@ -45,14 +45,94 @@ In `CHANGELOG.md`:
   `bin/build-ext-mirror.sh --push` refuses a tag that does not match it.
   `composer.json` carries no version: Packagist reads the git tag.
 
-Open a PR titled `chore: release vX.Y.Z`, wait for `ci-ok`, squash merge.
+Then do these steps in order. `X.Y.Z` is the new version.
+
+1. Bump the version: make the changes above on the branch `chore/release-vX.Y.Z`.
+2. Commit and push:
+
+   ```bash
+   git commit -am "chore: release vX.Y.Z"
+   git push -u origin chore/release-vX.Y.Z
+   ```
+
+3. Start the build for the branch:
+
+   ```bash
+   gh workflow run release-build.yml --ref chore/release-vX.Y.Z
+   ```
+
+4. Find the run of this branch and of your local commit. If the command prints nothing, wait some
+   seconds and run it again. Then wait until the run succeeds:
+
+   ```bash
+   gh run list --workflow release-build.yml --branch chore/release-vX.Y.Z --event workflow_dispatch \
+       --json databaseId,headSha --jq ".[] | select(.headSha == \"$(git rev-parse HEAD)\") | .databaseId"
+   gh run watch <run-id> --exit-status
+   ```
+
+   If the run fails, fix the cause, commit, push, and do steps 3 and 4 again.
+
+5. Pin the checksums. This writes `checksums.json`:
+
+   ```bash
+   bin/pin-checksums.sh <run-id> X.Y.Z
+   ```
+
+6. Commit and push:
+
+   ```bash
+   git add checksums.json && git commit -m "chore: pin the checksums of vX.Y.Z"
+   git push
+   ```
+
+7. Open the pull request:
+
+   ```bash
+   gh pr create --title "chore: release vX.Y.Z" --fill
+   ```
+
+8. Wait for `ci-ok`, then squash merge. If `main` moved, first merge it into the branch and push:
+
+   ```bash
+   git fetch origin && git merge origin/main && git push
+   ```
+
+   If this merge changes `clib/`, `php-ext/`, `src/ffi` or `.github/workflows/release-build.yml`,
+   do steps 3 to 6 again after the push. Then wait for `ci-ok` again.
+
+   ```bash
+   gh pr merge --squash --delete-branch
+   ```
+
+9. Run the release check on the merged default branch. It needs no tag, and it is the only way to
+   run this check before the tag (a manual run of the workflow skips the release job):
+
+   ```bash
+   git switch main && git pull --ff-only
+   mkdir -p ~/tmp && bin/verify-release.sh vX.Y.Z "$(mktemp -d ~/tmp/verify.XXXXXX)"
+   ```
+
+   If it fails, do not tag. Make the release branch again from the default branch and push it:
+
+   ```bash
+   git switch -c chore/release-vX.Y.Z && git push -u origin chore/release-vX.Y.Z
+   ```
+
+   Then do steps 3 to 8 again, and repeat this step.
+
+10. Tag (section 4).
+
+`checksums.json` ships in the Composer package. Between releases it holds the last release.
+
+**Workflow artifacts expire after 90 days** in this repository. The tag workflow downloads them, so
+push the tag within 90 days of the build run. After that, build and pin again.
 
 ## 4. Tag
 
-Tag the merge commit on the default branch with an **annotated** tag:
+After step 9 passes, tag the commit that it checked with an **annotated** tag. You are still on that
+commit. Do not pull between step 9 and the tag: a new commit on the default branch is not checked.
 
 ```bash
-git switch <default-branch> && git pull --ff-only
 git tag -a vX.Y.Z -m "Release vX.Y.Z"
 git push origin vX.Y.Z
 ```
@@ -63,7 +143,8 @@ Pushing the tag starts `.github/workflows/release-build.yml`. GitHub runs the wo
 file from the **tagged commit**, so the release PR with the `## [X.Y.Z]` section
 must be **merged before** you tag.
 
-The workflow builds the binaries and attaches them to the release:
+On a tag the workflow builds nothing. It publishes the binaries of the run that `checksums.json`
+names:
 
 | Asset | Platforms |
 |---|---|
@@ -73,25 +154,28 @@ The workflow builds the binaries and attaches them to the release:
 | `php-ext-macos-{x86_64,arm64}-php8.4.so` | PHP extension, macOS (2 files) |
 | `checksums.txt` | SHA-256 of every asset above, in `sha256sum` format |
 
-The `release` job runs only when every build job succeeded. It extracts the notes of the
-matching `CHANGELOG.md` section (cut at 120000 characters, below the GitHub limit of
-125000), computes the SHA-256 of every artifact and runs `gh release create --verify-tag`
-with the assets. It fails when the section is missing or empty. Tags with a `-` (for
-example `v0.6.0-rc.1`) become pre-releases. If the release already exists (also as a draft),
-the workflow uploads the assets to it and publishes it.
+`bin/verify-release.sh` downloads them and fails the release when:
 
-`checksums.txt` is the only published record of the digests: the installer trusts only checksums
-pinned in the project's own `composer.json`, so this file is where a user copies them from.
+- `checksums.json` is missing or its version is not the tag,
+- the run is not a successful manual run of `release-build.yml`,
+- a file is missing, is extra, or has another SHA-256,
+- `clib/`, `php-ext/`, `src/ffi` or `.github/workflows/release-build.yml` differ between the commit of the run and the tag.
 
-Running the workflow by hand (`workflow_dispatch`) from a branch builds every binary and
-publishes nothing. Do this before tagging when you touched the toolchain, `clib/` or `php-ext/`.
+The job then extracts the notes of the matching `CHANGELOG.md` section (cut at 120000 characters,
+below the GitHub limit of 125000), writes `checksums.txt` and runs `gh release create --verify-tag`
+with the assets. It fails when the section is missing or empty. Tags with a `-` (for example
+`v0.6.0-rc.1`) become pre-releases. If the release already exists (also as a draft), the workflow
+uploads the assets to it and publishes it.
+
+Running the workflow by hand (`workflow_dispatch`) builds every binary and publishes nothing. Do
+this also before the release when you touched the toolchain, `clib/` or `php-ext/`.
 
 ```bash
 gh run watch
 gh release view vX.Y.Z
 ```
 
-The release job needs every build job, so a failed build means no release is created.
+A failed check means no release is created.
 For a transient failure, use "Re-run failed jobs". Otherwise fix forward with the next
 patch release: Packagist already holds the tag and it cannot be moved.
 
@@ -114,15 +198,18 @@ Make sure the next milestone `vX.Y.(Z+1)` (or the next minor) exists.
   ```
 
 - Check that install instructions work with the new version (`composer require
-  crazy-goat/scanmephp`, `pie install crazy-goat/qrcode-ext`).
+  crazy-goat/scanmephp`, `pie install crazy-goat/qrcode-ext`). In a clean project with
+  `"native-binaries": true` in `extra.scanmephp`, check that the plugin downloads a verified binary.
 - If something is wrong, do not move the tag. Fix forward with a patch release.
 
 ## Checklist
 
 - [ ] Milestone has no open issues, CI is green
 - [ ] CHANGELOG section `[X.Y.Z] - date` written, `[Unreleased]` is empty
+- [ ] `checksums.json` written by `bin/pin-checksums.sh` for `X.Y.Z`
 - [ ] Release PR merged
 - [ ] `PHP_SCANME_QR_VERSION` bumped
+- [ ] `bin/verify-release.sh vX.Y.Z` passed on the merged default branch
 - [ ] Annotated tag `vX.Y.Z` pushed
 - [ ] GitHub Release exists with the CHANGELOG notes, all binaries and `checksums.txt`
 - [ ] `qrcode-ext` mirror published
