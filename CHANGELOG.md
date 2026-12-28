@@ -61,8 +61,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The release job does not change a published release. A new run of it only completes a draft
-  (`bin/publish-release.sh`) (#346).
 - The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
   `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
   below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
@@ -131,6 +129,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bin/lint.sh` runs PHPStan with `--memory-limit=1G` (#271).
 - PHPStan runs at level 8 (was 5) and has no baseline. PHPDoc types are more exact, and
   `Matrix::getData()` is documented as `list<list<bool>>`. The behaviour does not change (#242).
+- The release job does not change a published release. A new run of it only completes a draft
+  (`bin/publish-release.sh`) (#346).
 
 ### Deprecated
 
@@ -246,12 +246,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- Release binaries and PIE zips have a keyless GitHub build provenance attestation, made by the
-  manual run that builds them. The release check verifies it; `gh attestation verify` checks a
-  downloaded file (#182).
-- The release build pins its container images by digest (the musl FFI library is built on Alpine
-  3.25, not `alpine:latest`), and CI checks the SHA-256 of shellcheck and hadolint. The `apt-get`
-  steps of the release build retry and time out (#346).
 - `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
   version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
   downloads nothing when the version is unknown or is not a release version (#81, #50).
@@ -277,6 +271,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The ASCII and HTML renderers throw `InvalidConfigurationException` before they allocate memory
   when the output would be larger than 500 modules per side, quiet zone included. The SVG and HTML
   renderers throw it when the image would be wider than 100000 pixels (#345).
+- Release binaries and PIE zips have a keyless GitHub build provenance attestation, made by the
+  manual run that builds them. The release check verifies it; `gh attestation verify` checks a
+  downloaded file (#182).
+- The release build pins its container images by digest (the musl FFI library is built on Alpine
+  3.25, not `alpine:latest`), and CI checks the SHA-256 of shellcheck and hadolint. The `apt-get`
+  steps of the release build retry and time out (#346).
 
 ## [0.6.0] - 2026-12-28
 
