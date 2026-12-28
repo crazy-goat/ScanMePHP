@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use CrazyGoat\ScanMePHP\EncoderInterface;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
+use CrazyGoat\ScanMePHP\FastEncoder;
+use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\ModuleStyle;
 use CrazyGoat\ScanMePHP\QRCode;
 use CrazyGoat\ScanMePHP\QRCodeConfig;
@@ -14,6 +17,8 @@ use CrazyGoat\ScanMePHP\Renderer\HtmlDivRenderer;
 use CrazyGoat\ScanMePHP\Renderer\HtmlTableRenderer;
 use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
 use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 class QRCodeTest extends TestCase
@@ -140,6 +145,51 @@ class QRCodeTest extends TestCase
     {
         $qr = new QRCode('https://example.com');
         $this->assertTrue($qr->validate());
+    }
+
+    public function testValidationIsFalseForDataThatDoesNotFit(): void
+    {
+        $url = 'https://example.com/' . str_repeat('a', 2954);
+
+        $this->assertFalse((new QRCode($url, null, new FastEncoder()))->validate());
+        $this->assertFalse((new QRCode($url, new QRCodeConfig(version: 1)))->validate());
+    }
+
+    public function testValidationIsFalseForDataThatTheEncoderRejects(): void
+    {
+        $this->assertFalse($this->qrCodeWithFailingEncoder(InvalidDataException::emptyData())->validate());
+    }
+
+    /** @return iterable<string, array{\Throwable}> */
+    public static function backendFailureProvider(): iterable
+    {
+        yield 'Error, like FFI\Exception' => [new \Error('FFI call failed')];
+        yield 'TypeError' => [new \TypeError('bad argument')];
+        yield 'RuntimeException' => [new \RuntimeException('Native QR encoding failed')];
+    }
+
+    #[DataProvider('backendFailureProvider')]
+    public function testValidationDoesNotHideABrokenBackend(\Throwable $failure): void
+    {
+        $this->expectExceptionObject($failure);
+
+        $this->qrCodeWithFailingEncoder($failure)->validate();
+    }
+
+    private function qrCodeWithFailingEncoder(\Throwable $failure): QRCode
+    {
+        $encoder = new class ($failure) implements EncoderInterface {
+            public function __construct(private readonly \Throwable $failure)
+            {
+            }
+
+            public function encode(string $url, ErrorCorrectionLevel $errorCorrectionLevel): Matrix
+            {
+                throw $this->failure;
+            }
+        };
+
+        return new QRCode('https://example.com', null, $encoder);
     }
 
     public function testGetMinimumVersion(): void
@@ -364,5 +414,55 @@ class QRCodeTest extends TestCase
         $this->expectExceptionMessage('Invalid URL provided: "0"');
 
         new QRCode('0');
+    }
+
+    public function testVersionAndDeprecatedSizeAreAliases(): void
+    {
+        $this->assertSame(7, (new QRCodeConfig(version: 7))->size);
+        $this->assertSame(7, (new QRCodeConfig(size: 7))->version);
+        $positional = new QRCodeConfig(new SvgRenderer(), ErrorCorrectionLevel::Low, null, 7, 2);
+        $this->assertSame(7, $positional->version);
+        $this->assertSame(2, $positional->margin);
+    }
+
+    #[TestWith([1])]
+    #[TestWith([40])]
+    public function testConfigAcceptsVersionAtRangeLimit(int $version): void
+    {
+        $this->assertSame($version, (new QRCodeConfig(version: $version))->version);
+        $this->assertSame($version, (new QRCodeConfig(size: $version))->version);
+    }
+
+    #[TestWith([-1, 0])]
+    #[TestWith([41, 0])]
+    #[TestWith([0, -1])]
+    #[TestWith([0, 41])]
+    #[TestWith([3, 4])]
+    public function testConfigRejectsBadVersion(int $version, int $size): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        new QRCodeConfig(size: $size, version: $version);
+    }
+
+    public function testFixedVersionIsNotIgnoredByOtherEncoders(): void
+    {
+        $encoder = new class () implements EncoderInterface {
+            public function encode(string $url, ErrorCorrectionLevel $errorCorrectionLevel): Matrix
+            {
+                throw new \LogicException('This encoder cannot honour a version');
+            }
+        };
+
+        $qr = new QRCode('https://example.com', new QRCodeConfig(version: 5), $encoder);
+
+        $this->assertSame(5, $qr->getMatrix()->getVersion());
+    }
+
+    public function testDefaultEncoderHonoursFixedVersion(): void
+    {
+        $qr = new QRCode('https://example.com', new QRCodeConfig(version: 30));
+
+        $this->assertSame(30, $qr->getMatrix()->getVersion());
     }
 }

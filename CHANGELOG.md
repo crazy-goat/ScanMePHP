@@ -9,8 +9,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.6.0] - 2026-12-28
 
+### Deprecated
+
+- `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
+  work, also as the fourth positional argument (#77).
+
+### Security
+
+- `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
+  other users can write to the file, or to its directory without the sticky bit. The next place or
+  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
+  `new FfiEncoder($path)` is unchanged (#67).
+
+- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
+  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
+  data (#51).
+- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
+  `cmake` commands to run by hand (#49).
+
+### Deprecated
+
+- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
+  scripts. It will be removed in 2.0.0 (#175).
+- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
+  removed in 2.0.0 (#49).
+
+### Changed
+
+- `QRCode::validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`.
+  Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
+  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented (#85).
+- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
+  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
+  classes does not change (#41).
 ### Added
 
+- Tests for `FastEncoder` with empty input and with data that fills version 40 (#129).
+- Tests for `Matrix`: size of every version, coordinates of `set()` and `get()`, writes out of range,
+  `getPackedRows()` against `getData()` and a repeated XOR mask (#130).
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
+  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
+  of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).
@@ -22,6 +62,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the skip message says how to build it (#125).
 - A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
   library (#178).
+
+### Fixed
+
+- `DataEncoder::addTerminatorAndPadding()` throws `DataTooLargeException` for more bits than the
+  capacity. It returned too many codewords, and the excess was lost in the matrix (#83).
+- `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
+  17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
+- `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
+  message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
+  extension class `NativeEncoderCore` do not change (#79).
+- `DataEncoder` throws `InvalidDataException` for an invalid or incomplete Kanji byte pair. It
+  skipped the pair, so the data did not match the character count (#78).
+- `QRCodeConfig` throws `InvalidConfigurationException` for a version outside 0-40, and when
+  `version` and `size` differ (#77).
+- A fixed version is no longer ignored by the FFI encoder, the `scanmeqr` extension or a custom
+  encoder. `QRCode` uses the PHP `Encoder` for such a code (#77).
+- `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
+  0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
+  negative version (#76).
+- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
+  no longer reports this as a failed download (#183).
+- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
+  read (#175).
+- When `BinaryDownloader` cannot create a file in the target directory, the exception message
+  now names that directory (#123).
 
 ### Changed
 

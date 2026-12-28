@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Encoding;
 
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 class DataEncoder
@@ -118,8 +119,9 @@ class DataEncoder
 
         // Simplified Kanji encoding - assumes Shift-JIS
         for ($i = 0; $i < strlen($data); $i += 2) {
+            // The character count already includes this pair, so it cannot be skipped.
             if ($i + 1 >= strlen($data)) {
-                break;
+                throw InvalidDataException::incompatibleMode('Kanji', $data);
             }
 
             $byte1 = ord($data[$i]);
@@ -132,7 +134,7 @@ class DataEncoder
             } elseif ($value >= 0xe040 && $value <= 0xebbf) {
                 $value -= 0xc140;
             } else {
-                continue; // Skip invalid Kanji
+                throw InvalidDataException::incompatibleMode('Kanji', $data);
             }
 
             $value = (($value >> 8) * 0xc0) + ($value & 0xff);
@@ -166,9 +168,13 @@ class DataEncoder
         return $bytes;
     }
 
+    /** @throws DataTooLargeException when $bits do not fit in $totalCapacity codewords */
     public function addTerminatorAndPadding(array $bits, int $totalCapacity): array
     {
         $totalBits = $totalCapacity * 8;
+        if (count($bits) > $totalBits) {
+            throw DataTooLargeException::forSymbolSize(count($bits), $totalBits, 'the symbol', 'bits');
+        }
 
         $terminatorLength = min(4, $totalBits - count($bits));
         for ($i = 0; $i < $terminatorLength; $i++) {

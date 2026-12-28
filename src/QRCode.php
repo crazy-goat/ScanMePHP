@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Exception\FileWriteException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
@@ -66,17 +67,16 @@ class QRCode
         if (!$this->matrix instanceof \CrazyGoat\ScanMePHP\Matrix) {
             $encoder = $this->encoder;
 
-            // If a specific version is requested and we're using FastEncoder,
-            // fall back to Encoder which supports the $requestedVersion parameter
-            if ($this->config->size !== 0 && $encoder instanceof FastEncoder) {
+            // Only Encoder honours a fixed version. The other encoders would ignore it.
+            if ($this->config->version !== 0 && !$encoder instanceof Encoder) {
                 $encoder = new Encoder();
             }
 
-            if ($this->config->size !== 0 && $encoder instanceof Encoder) {
+            if ($encoder instanceof Encoder) {
                 $this->matrix = $encoder->encode(
                     $this->url,
                     $this->config->errorCorrectionLevel,
-                    $this->config->size
+                    $this->config->version
                 );
             } else {
                 $this->matrix = $encoder->encode(
@@ -141,12 +141,18 @@ class QRCode
         return $this->ensureMatrix();
     }
 
+    /**
+     * False means that the data does not fit or is invalid. Any other failure, for example a
+     * broken native backend, is not an answer about the data, so it is not caught.
+     *
+     * @throws \Throwable when the encoder fails for another reason, such as \FFI\Exception
+     */
     public function validate(): bool
     {
         try {
             $this->ensureMatrix();
             return true;
-        } catch (\Exception) {
+        } catch (DataTooLargeException | InvalidDataException) {
             return false;
         }
     }

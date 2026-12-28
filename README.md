@@ -482,7 +482,7 @@ $config = new QRCodeConfig(
     engine: new SvgRenderer(),                          // renderer instance
     errorCorrectionLevel: ErrorCorrectionLevel::Medium,  // Low, Medium, Quartile, High
     label: 'My QR Code',                                // optional label below QR
-    size: 0,                                             // QR version 1-40, 0 = auto
+    version: 0,                                          // QR version 1-40, 0 = auto
     margin: 4,                                           // quiet zone in modules
     foregroundColor: '#000000',
     backgroundColor: '#FFFFFF',
@@ -490,6 +490,9 @@ $config = new QRCodeConfig(
     invert: false,                                       // swap foreground/background
 );
 ```
+
+`size` is a deprecated alias of `version`. With a fixed version, `QRCode` uses the PHP `Encoder`,
+because the other encoders cannot honour it. Data that does not fit throws `DataTooLargeException`.
 
 ## Dark Mode (Inverted)
 
@@ -529,9 +532,14 @@ $qr->getDataUri();          // data:image/svg+xml;base64,...
 $qr->toBase64();            // raw base64
 $qr->toHttpResponse();      // sends Content-Type header, outputs, exits
 $qr->getMatrix();           // raw Matrix object
-$qr->validate();            // true if data fits in QR version
+$qr->validate();            // false if the data does not fit or is invalid
 echo $qr;                   // __toString() calls render()
 ```
+
+`validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`. It does
+not catch other failures, for example `FFI\Exception` or `RuntimeException` from a broken native
+backend, because they say nothing about the data. A custom encoder must throw one of these two
+exceptions to reject data.
 
 ## Custom Renderer
 
