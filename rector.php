@@ -39,6 +39,7 @@ return RectorConfig::configure()
         // make them safer and makes them hard to read.
         StringClassNameToClassConstantRector::class => [
             __DIR__ . '/tests/QRCodeTest.php',
+            __DIR__ . '/tests/GdRendererTest.php',
             __DIR__ . '/tests/ImagickRendererTest.php',
         ],
     ]);
