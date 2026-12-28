@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CrazyGoat\ScanMePHP\Tests;
+
+use CrazyGoat\ScanMePHP\FfiEncoder;
+use CrazyGoat\ScanMePHP\PlatformDetector;
+use CrazyGoat\ScanMePHP\QRCode;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\TestCase;
+
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
+class EnvironmentDetectionTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        require __DIR__ . '/fixtures/detection-stubs.inc';
+    }
+
+    public function testEnvironmentIsDetectedOncePerProcess(): void
+    {
+        new QRCode('https://example.com');
+        $fileChecks = DetectionProbes::$fileExists;
+        new QRCode('https://example.com');
+        new QRCode('https://example.com');
+
+        $this->assertSame(1, DetectionProbes::$shellExec);
+        $this->assertSame($fileChecks, DetectionProbes::$fileExists);
+        $this->assertNull(FfiEncoder::resolveLibraryPath());
+    }
+
+    public function testLinuxVariantIsProbedOncePerProcess(): void
+    {
+        PlatformDetector::getLinuxVariant();
+        PlatformDetector::getLinuxVariant();
+
+        $this->assertSame(1, DetectionProbes::$shellExec);
+    }
+
+    public function testResolvedLibraryPathIsReused(): void
+    {
+        DetectionProbes::$libraryExists = true;
+        $path = FfiEncoder::resolveLibraryPath();
+        $fileChecks = DetectionProbes::$fileExists;
+
+        $this->assertNotNull($path);
+        $this->assertSame($path, FfiEncoder::resolveLibraryPath());
+        $this->assertSame($fileChecks, DetectionProbes::$fileExists);
+    }
+}

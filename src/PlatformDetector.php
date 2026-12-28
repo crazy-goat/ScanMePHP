@@ -15,6 +15,8 @@ namespace CrazyGoat\ScanMePHP;
  */
 class PlatformDetector
 {
+    private static ?string $linuxVariant = null;
+
     public static function getOperatingSystem(): string
     {
         return match (PHP_OS_FAMILY) {
@@ -42,6 +44,13 @@ class PlatformDetector
             throw new \RuntimeException('Linux variant detection only works on Linux');
         }
 
+        // Cached: the libc cannot change under a running process, and probing it
+        // starts a shell (#102).
+        return self::$linuxVariant ??= self::detectLinuxVariant();
+    }
+
+    private static function detectLinuxVariant(): string
+    {
         // Check for musl by looking at ldd output or /proc/version
         $lddOutput = shell_exec('ldd --version 2>&1');
         if ($lddOutput !== null && str_contains($lddOutput, 'musl')) {
