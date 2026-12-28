@@ -24,7 +24,7 @@ composer decoders:install
 # Write tests/fixtures/golden/ again after an intended change of renderer output, then review the diff
 UPDATE_GOLDEN=1 vendor/bin/phpunit tests/GoldenTest.php
 
-# Regenerate tests/fixtures/qr_reference.csv with Nayuki's qrcodegen
+# Regenerate the QR reference fixtures (tests/fixtures/qr_*.csv) with Nayuki's qrcodegen
 composer reference:qr
 
 # Validate composer files

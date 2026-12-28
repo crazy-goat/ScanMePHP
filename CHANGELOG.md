@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `crazy-goat/qrcode-ext` and compiles on every other system. PIE 1.3.8 to 1.3.13 always compiles;
   PIE 1.3.7 and older cannot install a release with this setting. The glibc binaries need glibc 2.34
   or newer (#30).
+- Tests for `FastEncoder` with empty input and with data that fills version 40 (#129).
+- Tests for `Matrix`: size of every version, coordinates of `set()` and `get()`, writes out of range,
+  `getPackedRows()` against `getData()` and a repeated XOR mask (#130).
+- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
+  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
+  of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
 
 ### Changed
 
@@ -71,6 +77,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DownloadException` (#184).
 - `PlatformDetector::getExtensionBinaryName()` returns the name of a prebuilt extension. The
   Composer plugin and the tests use it (#194).
+- `QRCode::validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`.
+  Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
+  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
+  encoder must throw one of these two exceptions for data that it cannot encode (#85).
 
 ### Deprecated
 
@@ -129,6 +139,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (#324).
 - The deprecated `Builder` throws `BuildException` with the path when it cannot create the build
   directory, not a CMake failure (#189).
+- `DataEncoder::addTerminatorAndPadding()` throws `DataTooLargeException` for more bits than the
+  capacity. It returned too many codewords, and the excess was lost in the matrix (#83).
+- `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
+  17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
 
 ### Security
 

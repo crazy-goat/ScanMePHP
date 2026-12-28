@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Encoding;
 
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 class DataEncoder
@@ -167,9 +168,13 @@ class DataEncoder
         return $bytes;
     }
 
+    /** @throws DataTooLargeException when $bits do not fit in $totalCapacity codewords */
     public function addTerminatorAndPadding(array $bits, int $totalCapacity): array
     {
         $totalBits = $totalCapacity * 8;
+        if (count($bits) > $totalBits) {
+            throw DataTooLargeException::forSymbolSize(count($bits), $totalBits, 'the symbol', 'bits');
+        }
 
         $terminatorLength = min(4, $totalBits - count($bits));
         for ($i = 0; $i < $terminatorLength; $i++) {

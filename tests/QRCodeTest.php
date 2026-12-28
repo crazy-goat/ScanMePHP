@@ -6,6 +6,7 @@ use CrazyGoat\ScanMePHP\EncoderInterface;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
+use CrazyGoat\ScanMePHP\FastEncoder;
 use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\ModuleStyle;
 use CrazyGoat\ScanMePHP\QRCode;
@@ -16,6 +17,7 @@ use CrazyGoat\ScanMePHP\Renderer\HtmlDivRenderer;
 use CrazyGoat\ScanMePHP\Renderer\HtmlTableRenderer;
 use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
 use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
@@ -143,6 +145,51 @@ class QRCodeTest extends TestCase
     {
         $qr = new QRCode('https://example.com');
         $this->assertTrue($qr->validate());
+    }
+
+    public function testValidationIsFalseForDataThatDoesNotFit(): void
+    {
+        $url = 'https://example.com/' . str_repeat('a', 2954);
+
+        $this->assertFalse((new QRCode($url, null, new FastEncoder()))->validate());
+        $this->assertFalse((new QRCode($url, new QRCodeConfig(version: 1)))->validate());
+    }
+
+    public function testValidationIsFalseForDataThatTheEncoderRejects(): void
+    {
+        $this->assertFalse($this->qrCodeWithFailingEncoder(InvalidDataException::emptyData())->validate());
+    }
+
+    /** @return iterable<string, array{\Throwable}> */
+    public static function backendFailureProvider(): iterable
+    {
+        yield 'Error, like FFI\Exception' => [new \Error('FFI call failed')];
+        yield 'TypeError' => [new \TypeError('bad argument')];
+        yield 'RuntimeException' => [new \RuntimeException('Native QR encoding failed')];
+    }
+
+    #[DataProvider('backendFailureProvider')]
+    public function testValidationDoesNotHideABrokenBackend(\Throwable $failure): void
+    {
+        $this->expectExceptionObject($failure);
+
+        $this->qrCodeWithFailingEncoder($failure)->validate();
+    }
+
+    private function qrCodeWithFailingEncoder(\Throwable $failure): QRCode
+    {
+        $encoder = new class ($failure) implements EncoderInterface {
+            public function __construct(private readonly \Throwable $failure)
+            {
+            }
+
+            public function encode(string $url, ErrorCorrectionLevel $errorCorrectionLevel): Matrix
+            {
+                throw $this->failure;
+            }
+        };
+
+        return new QRCode('https://example.com', null, $encoder);
     }
 
     public function testGetMinimumVersion(): void

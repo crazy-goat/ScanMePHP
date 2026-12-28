@@ -639,9 +639,14 @@ $qr->getDataUri();          // data:image/svg+xml;base64,...
 $qr->toBase64();            // raw base64
 $qr->toHttpResponse();      // sends Content-Type header, outputs, exits
 $qr->getMatrix();           // raw Matrix object
-$qr->validate();            // true if data fits in QR version
+$qr->validate();            // false if the data does not fit or is invalid
 echo $qr;                   // __toString() calls render()
 ```
+
+`validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`. It does
+not catch other failures, for example `FFI\Exception` or `RuntimeException` from a broken native
+backend, because they say nothing about the data. A custom encoder must throw one of these two
+exceptions to reject data.
 
 ## Custom Renderer
 
