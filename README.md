@@ -601,6 +601,14 @@ ScanMePHP includes four encoder implementations. `QRCode` auto-selects the faste
 `NativeEncoderCore`. When the extension is loaded, `NativeEncoder` extends `NativeEncoderCore`.
 Without the extension, `NativeEncoder` uses the FFI library.
 
+**`NativeEncoder` has no pure-PHP fallback.** `QRCode` picks an available encoder and ends at pure
+PHP. `NativeEncoder` requires native code. Without the `scanmeqr` extension and without a usable
+library in the [search paths](#ffi-library-search-paths), `encode()` throws `\RuntimeException`:
+
+```text
+No native ScanMePHP library available: build the FFI library (cmake -S clib -B clib/build && cmake --build clib/build), check that other users cannot write to it (see the PHP error log), enable the ext-ffi extension and allow it with ffi.enable, or install the scanmeqr PHP extension.
+```
+
 ### Capacity (Byte Mode)
 
 Maximum data length in bytes (Byte mode) at different QR versions:

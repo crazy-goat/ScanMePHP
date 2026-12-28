@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
+- The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
+  fall back to pure PHP (#159).
 - `EncoderInterface` documents its contract: extra optional parameters are not part of it (#156).
 - README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
