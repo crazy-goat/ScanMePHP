@@ -567,7 +567,7 @@ Maximum data length in bytes (Byte mode) at different QR versions:
 | v27 | 125×125 | 1465 | 1125 | 805 | 625 |
 | v40 | 177×177 | **2953** | **2331** | **1663** | **1273** |
 
-**Note:** FastEncoder supports up to v27 (1465 bytes max). For larger data, the portable Encoder's v28–v40 pipeline is automatically used.
+**Note:** The v27 limit applies only to FastEncoder's own fast path (1465 bytes at ECL L). For larger data, `FastEncoder::encode()` passes the work to the portable `Encoder`, so it accepts the same data up to v40. The native encoders handle v1–v40 themselves.
 
 ### Benchmark Results
 
