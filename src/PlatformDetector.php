@@ -19,18 +19,26 @@ class PlatformDetector
 
     public static function getOperatingSystem(): string
     {
-        return match (PHP_OS_FAMILY) {
+        return self::operatingSystemFrom(PHP_OS_FAMILY);
+    }
+
+    private static function operatingSystemFrom(string $family): string
+    {
+        return match ($family) {
             'Linux' => 'linux',
             'Darwin' => 'macos',
             'Windows' => 'windows',
-            default => throw new \RuntimeException('Unsupported OS: ' . PHP_OS_FAMILY),
+            default => throw new \RuntimeException('Unsupported OS: ' . $family),
         };
     }
 
     public static function getArchitecture(): string
     {
-        $arch = php_uname('m');
+        return self::architectureFrom(php_uname('m'));
+    }
 
+    private static function architectureFrom(string $arch): string
+    {
         return match ($arch) {
             'x86_64', 'amd64' => 'x86_64',
             'aarch64', 'arm64' => 'arm64',
