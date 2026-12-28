@@ -164,8 +164,10 @@ examples/             # Usage examples
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
 `changes` (skips the heavy jobs for documentation-only changes), `docs`, `lint`
 (`bin/lint.sh`) and `test` on PHP 8.4 (C++ tests, extension build, PHPUnit).
-The required check is `ci-ok`. `release-build.yml` builds the binaries and creates the GitHub
-Release when a `v*` tag is pushed.
+The required check is `ci-ok`. `release-build.yml` builds the binaries when it is run by hand. The
+release branch commits their SHA-256 values to `checksums.json` (`bin/pin-checksums.sh`). A pushed
+`v*` tag builds nothing: it verifies those files (`bin/verify-release.sh`) and creates the GitHub
+Release.
 
 ## Workflow
 
