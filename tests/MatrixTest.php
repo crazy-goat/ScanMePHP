@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Tests;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Matrix;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -144,6 +146,24 @@ final class MatrixTest extends TestCase
 
         $this->assertNotSame($matrix->get(0, 0), $clone->get(0, 0));
         $this->assertSame($matrix->getPackedRows()[1], $clone->getPackedRows()[1]);
+    }
+
+    #[TestWith([1, 21])]
+    #[TestWith([40, 177])]
+    public function testConstructorAcceptsVersionAtRangeLimit(int $version, int $size): void
+    {
+        $this->assertSame($size, (new Matrix($version))->getSize());
+    }
+
+    #[TestWith([-1])]
+    #[TestWith([0])]
+    #[TestWith([41])]
+    public function testConstructorRejectsVersionOutOfRange(int $version): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(sprintf('QR version must be between 1 and 40, got %d', $version));
+
+        new Matrix($version);
     }
 
     public function testFromModuleStringRejectsWrongLength(): void

@@ -16,6 +16,14 @@ class InvalidConfigurationException extends Exception
         ));
     }
 
+    public static function invalidMatrixVersion(int $version): self
+    {
+        return new self(sprintf(
+            'QR version must be between 1 and 40, got %d',
+            $version
+        ));
+    }
+
     public static function conflictingVersion(int $version, int $size): self
     {
         return new self(sprintf(

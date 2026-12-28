@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
+  17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).

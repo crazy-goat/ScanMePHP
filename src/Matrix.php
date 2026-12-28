@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+
 class Matrix
 {
     /**
@@ -37,9 +39,14 @@ class Matrix
      *        entries, [y * size + x]); null allocates an all-light matrix.
      * @param bool $normalized Pass false when $data holds 0/1 ints instead of
      *        bools; the public raw getters then convert lazily on first use.
+     * @throws InvalidConfigurationException for a version outside 1-40
      */
     public function __construct(int $version, ?array $data = null, bool $normalized = true)
     {
+        if ($version < 1 || $version > 40) {
+            throw InvalidConfigurationException::invalidMatrixVersion($version);
+        }
+
         $this->version = $version;
         $this->size = 17 + ($version * 4);
         $this->data = $data ?? array_fill(0, $this->size * $this->size, false);
