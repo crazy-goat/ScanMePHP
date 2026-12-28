@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
+  does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
+  Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
 - `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
   other users can write to the file, or to its directory without the sticky bit. The next place or
   encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
@@ -32,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `SvgRenderer` draws the label in the foreground colour, or in the background colour with
+  `invert`. Before, it was always `#000000` (#53).
 - `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
   `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
   error. A colour with a trailing newline is now refused too (#274).

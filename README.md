@@ -417,6 +417,8 @@ $qr = new QRCode('https://example.com', $config);
 $qr->saveToFile('qrcode.svg');
 ```
 
+**Labels:** the SVG and HTML renderers accept a label of at most 4096 bytes and throw `RenderException` for a longer one. Characters that XML 1.0 does not allow are removed, and bytes that are not valid UTF-8 become U+FFFD.
+
 ### PNG — PngRenderer
 
 **Examples:** [qrcode.png](examples/generated-assets/qrcode.png) | [qrcode_small.png](examples/generated-assets/qrcode_small.png) | [qrcode_large.png](examples/generated-assets/qrcode_large.png) | [qrcode_high_ecc.png](examples/generated-assets/qrcode_high_ecc.png)
