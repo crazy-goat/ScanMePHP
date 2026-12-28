@@ -84,8 +84,9 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - **Classes/Interfaces/Enums**: PascalCase (e.g., `QRCode`, `RendererInterface`)
 - **Methods/Properties**: camelCase (e.g., `render()`, `errorCorrectionLevel`)
 - **Enum Cases**: PascalCase (e.g., `ErrorCorrectionLevel::Medium`)
-- **Constants**: No constants used - prefer enums
-- **Namespaces**: `ScanMePHP\` for src, `ScanMePHP\Tests\` for tests
+- **Constants**: UPPER_SNAKE_CASE. Prefer enums for closed sets of values; class constants are fine for
+  lookup tables, limits and configuration
+- **Namespaces**: `CrazyGoat\ScanMePHP\` for src, `CrazyGoat\ScanMePHP\Tests\` for tests
 
 ### Imports & Organization
 - Group use statements together (no blank lines between)
@@ -93,9 +94,9 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - No unused imports
 - Example:
   ```php
-  use ScanMePHP\Encoding\Mode;
-  use ScanMePHP\Exception\FileWriteException;
-  use ScanMePHP\Exception\InvalidDataException;
+  use CrazyGoat\ScanMePHP\Encoding\Mode;
+  use CrazyGoat\ScanMePHP\Exception\FileWriteException;
+  use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
   ```
 
 ### Type Declarations
@@ -132,7 +133,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - Test file naming: `ClassNameTest.php`
 
 ### Zero Dependencies Principle
-- **NO external runtime dependencies** (except PHPUnit for dev)
+- **NO runtime libraries**: `require` holds only `php` and `composer-plugin-api` (for the installer
+  plugin). Dev tools are in `require-dev`: PHPUnit, paratest, PHPStan, PHP-CS-Fixer, Rector, Composer
 - **NO PHP extensions required** (except ext-gd: for dev/testing, and optional at runtime for `GdRenderer`; ext-imagick: optional at runtime for `ImagickRenderer`)
 - Implement everything in pure PHP
 - The PNG, SVG, HTML and ASCII renderers are pure PHP implementations; only `GdRenderer` uses ext-gd and only `ImagickRenderer` uses ext-imagick
@@ -142,7 +144,7 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - Renderers implement `RendererInterface`
 - Config uses immutable readonly properties via `QRCodeConfig`
 - Matrix encoding in `Encoding/` namespace
-- Enums for: `ErrorCorrectionLevel`, `ModuleStyle`, `Mode`
+- Enums for: `ErrorCorrectionLevel`, `ModuleStyle`, `Mode`, `GdFormat`, `ImagickFormat`
 - Renderers in `Renderer/` subdirectory
 
 ## Project Structure

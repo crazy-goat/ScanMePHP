@@ -2,7 +2,7 @@
 
 **The fastest pure PHP QR code generator with optional native C++ acceleration.**
 
-Generate QR codes in PHP without dependencies — then go **100× faster** with a single C++ library. Zero bloat, maximum speed, production-ready.
+Generate QR codes in PHP without dependencies — then go **5–8× faster** with a single C++ library. Zero bloat, maximum speed, production-ready.
 
 QR encoding algorithms are based on [Nayuki's QR Code generator](https://www.nayuki.io/page/qr-code-generator-library).
 
@@ -10,9 +10,8 @@ QR encoding algorithms are based on [Nayuki's QR Code generator](https://www.nay
 
 **🚀 Blazing Fast — 3-Tier Performance**
 - **Fast pure PHP**: bitwise mask selection and packed Reed–Solomon — a v10 code in ~60 µs with the JIT, no extensions needed
-- **Native C++ via FFI / extension**: another 6–8× (a v10 code in ~8–9 µs); SIMD mask selection with runtime AVX2/AVX-512 dispatch on x86-64, NEON on arm64
-- **64-bit Optimized**: 2× faster with int-pair bit packing (no extensions needed)
-- **Portable Fallback**: Works on any PHP 8.4+, 32-bit or 64-bit
+- **Native C++ via FFI / extension**: another 5–8× (a v10 code in ~8–9 µs); SIMD mask selection with runtime AVX2/AVX-512 dispatch on x86-64, NEON on arm64
+- **64-bit Optimized**: int-pair bit packing (no extensions needed), on PHP 8.4+
 
 Auto-selects the fastest encoder available — no configuration needed.
 
@@ -21,11 +20,11 @@ Auto-selects the fastest encoder available — no configuration needed.
 - No GD, Imagick, or extensions required
 - Single `composer require`, instant QR codes
 
-**🎨 7 Output Formats**
-SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in terminals, browsers, emails, and print.
+**🎨 9 Renderers**
+SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles), and raster or PDF output through the optional `ext-gd` and `ext-imagick`. Works in terminals, browsers, emails, and print.
 
 **🔧 Full QR Spec Support**
-- All versions v1–v40 (17 to 2953 bytes)
+- All versions v1–v40 (17 to 2953 bytes at level L)
 - All error correction levels (L/M/Q/H)
 - Custom styling, colors, labels, dark mode
 
@@ -34,7 +33,7 @@ SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in termina
 - **Zero dependencies** — no external packages, no PHP extensions required
 - **9 built-in renderers** — SVG, PNG, GD (PNG/JPEG/WebP/GIF/AVIF, needs `ext-gd`), Imagick (also PDF and TIFF, needs `ext-imagick`), HTML (div/table), ASCII (full/half/simple blocks)
 - **All QR versions** — v1–v40, all error correction levels (L/M/Q/H)
-- **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 6–8×
+- **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 5–8×
 - **Customizable** — module styles, colors, labels, dark mode, margins
 - **Type-safe** — strict types, enums, readonly properties, PHP 8.4+ idioms
 
@@ -100,11 +99,11 @@ When you install or update the package via Composer, and you have
 [turned the download on](#checksum-verification), the plugin will:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
-2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster).
+2. Try to download and install the PHP extension (`scanmeqr`) — the first choice of `QRCode`.
    Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
    FrankenPHP) or a debug build the plugin skips it
-3. Fall back to FFI library if extension is not available — **90–130× faster**
-4. Use pure PHP encoder as final fallback — works everywhere
+3. Fall back to FFI library if extension is not available
+4. Use pure PHP encoder as final fallback — works on every 64-bit PHP 8.4+
 
 If no binary matches your platform, the extension can be installed with
 [PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`.
@@ -176,7 +175,7 @@ Without the setting or a pin, `composer install` installs no native code and the
 
 ### PHP Extension Installation (Recommended)
 
-The PHP extension provides the best performance. The Composer plugin downloads it if you [turned the download on](#checksum-verification).
+`QRCode` uses the PHP extension before the FFI library and pure PHP. The Composer plugin downloads it if you [turned the download on](#checksum-verification).
 
 #### Auto-Download
 
@@ -201,6 +200,8 @@ The recommended way to enable the extension is [PIE](#installing-with-pie):
 | Linux (musl/Alpine) | `php-ext-linux-musl-x86_64-php8.4.so` |
 | macOS Intel | `php-ext-macos-x86_64-php8.4.so` |
 | macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` |
+
+The releases have no prebuilt file of this kind for PHP 8.5. On PHP 8.5, use PIE.
 
 The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
 `php:8.4-cli-alpine` images.
@@ -302,7 +303,7 @@ turned the download on.
 #### Manual Binary Installation
 
 If auto-download doesn't work, you can manually download a binary from the
-[GitHub releases page](https://github.com/crazy-goat/scanmephp/releases). Put it in the
+[GitHub releases page](https://github.com/crazy-goat/ScanMePHP/releases). Put it in the
 package directory and keep the file name from the table below:
 
 ```bash
@@ -646,10 +647,11 @@ $qr->validate();            // false if the data does not fit or is invalid
 echo $qr;                   // __toString() calls render()
 ```
 
-`validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`. It does
+`validate()` encodes the data. It returns `false` only for `DataTooLargeException` and
+`InvalidDataException`, for example when the data does not fit in the requested `version`. It does
 not catch other failures, for example `FFI\Exception` or `RuntimeException` from a broken native
 backend, because they say nothing about the data. A custom encoder must throw one of these two
-exceptions to reject data.
+exceptions to reject data. An empty string never reaches `validate()`: the constructor throws first.
 
 ## Custom Renderer
 
@@ -664,12 +666,13 @@ class MyCustomRenderer implements RendererInterface
 {
     public function render(Matrix $matrix, RenderOptions $options): string
     {
+        $output = '';
         $size = $matrix->getSize();
         for ($y = 0; $y < $size; $y++) {
             for ($x = 0; $x < $size; $x++) {
-                $isDark = $matrix->get($x, $y);
-                // ... your rendering logic
+                $output .= $matrix->fastGet($x, $y) ? '#' : ' ';
             }
+            $output .= "\n";
         }
         return $output;
     }
@@ -681,14 +684,23 @@ class MyCustomRenderer implements RendererInterface
 }
 ```
 
+Read modules with one of two methods:
+
+- `$matrix->get($x, $y)` checks the bounds and returns `false` outside the symbol. Use it when the
+  coordinates can be out of range.
+- `$matrix->fastGet($x, $y)` does not check the bounds. Use it only when `0 <= $x, $y < getSize()`,
+  as in the loop above.
+
+`fastSet($x, $y, $value)` is the matching write without a bounds check. The same condition applies.
+
 ## Performance
 
 ScanMePHP includes four encoder implementations. `QRCode` auto-selects the fastest available:
 
 | Encoder | Versions | Requirements | Relative Speed |
 |---|---|---|---|
-| `NativeEncoderExt` | v1–v40 | 64-bit PHP + `scanmeqr` extension | **7–9×** faster (a v10 code in ~7 µs) |
-| `FfiEncoder` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr` library | **6–8×** faster (a v10 code in ~8 µs) |
+| `NativeEncoder` | v1–v40 | 64-bit PHP + `scanmeqr` extension | **6.5–8×** faster (a v10 code in ~9 µs) |
+| `FfiEncoder` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr` library | **5–8×** faster (a v10 code in ~8 µs) |
 | `FastEncoder` | v1–v27 | 64-bit PHP | baseline (bitset fast path) |
 | `Encoder` | v1–v40 | 64-bit PHP 8.4+ | baseline — same fast path for v1–v27, scalar pipeline for v28–v40 |
 
@@ -707,9 +719,9 @@ Maximum data length in bytes (Byte mode) at different QR versions:
 
 ### Benchmark Results
 
-Measured on PHP 8.5 (`opcache.jit=tracing`) / Apple M-series, 500 iterations per case, median latency:
+Measured in August 2026 on PHP 8.5 (`opcache.jit=tracing`) / Apple M-series, 500 iterations per case, median latency:
 
-| Test case | Encoder | FastEncoder | FfiEncoder | NativeEncoderExt | Speedup (Encoder/Ext) |
+| Test case | Encoder | FastEncoder | FfiEncoder | NativeEncoder | Speedup (Encoder/Ext) |
 |---|---|---|---|---|---|
 | v1 (21×21) L | 0.016 ms | 0.015 ms | 0.003 ms | 0.002 ms | **7×** |
 | v5 (37×37) L | 0.031 ms | 0.031 ms | 0.004 ms | 0.004 ms | **8×** |
@@ -723,7 +735,7 @@ mostly for high-volume generation. Without the JIT pure PHP is ~4× slower.
 The C++ library alone encodes v1 in ~1.5 µs, v10 in ~6 µs and v40 in ~80 µs
 (`clib/bench/scanme_bench`); the rest is the PHP boundary.
 
-All four encoders produce identical, spec-compliant QR codes verified against [nayuki's reference implementation](https://www.nayuki.io/page/qr-code-generator-library).
+All four encoders produce identical, spec-compliant QR codes. The tests compare `Encoder`, `FastEncoder` and `FfiEncoder` with [nayuki's reference implementation](https://www.nayuki.io/page/qr-code-generator-library), and `NativeEncoder` with `FastEncoder` on a sample of the same data.
 
 Run the benchmark yourself:
 
@@ -818,9 +830,20 @@ the whole `vendor/crazy-goat/scanmephp/` directory. A library that you copied or
 removed, so you must copy or build it again. For a permanent setup, keep the library outside
 `vendor/` and pass its path to `FfiEncoder`, as shown above.
 
+## Names
+
+| Name | What it is |
+|---|---|
+| `ScanMePHP` | The project and the GitHub repository; PHP namespace `CrazyGoat\ScanMePHP` |
+| `crazy-goat/scanmephp` | The Composer package of the library |
+| `scanmeqr` | The PHP extension: the module name (`extension=scanmeqr.so`, `php -m`) |
+| `crazy-goat/qrcode-ext` | The PIE package that builds `scanmeqr` |
+| `libscanme_qr` | The C++ library that `FfiEncoder` loads |
+| `scanme_qr.c`, `php_scanme_qr.h`, `PHP_SCANME_QR_VERSION` | Extension sources and version macro. They keep the old name of the module, which 0.4.x renamed to `scanmeqr` |
+
 ## Requirements
 
-- PHP >= 8.4 (CI tests 8.4 and 8.5 on Linux)
+- PHP >= 8.4, 64-bit (CI tests 8.4 and 8.5 on Linux)
 - On Windows only the pure-PHP path is expected to work, and it is not tested
 - No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
@@ -856,6 +879,8 @@ See the `examples/` directory. Run any example:
 
 ```bash
 php examples/ascii_fullblocks.php
+php examples/ascii_halfblocks.php
+php examples/ascii_simple.php
 php examples/svg_example.php
 php examples/png_example.php
 php examples/gd_example.php
@@ -863,6 +888,8 @@ php examples/imagick_example.php
 php examples/html_div.php
 php examples/html_table.php
 ```
+
+`gd_example.php` needs `ext-gd` and `imagick_example.php` needs `ext-imagick`.
 
 Generated output files are saved to `examples/generated-assets/`.
 
