@@ -9,7 +9,8 @@ use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 class RenderOptions
 {
     /**
-     * @param string|null $label SVG and HTML renderers accept at most 4096 bytes
+     * @param string|null $label SVG and HTML renderers accept at most 4096 bytes;
+     *        ASCII renderers remove control characters
      */
     public function __construct(
         public readonly int $margin = 4,

@@ -10,6 +10,24 @@ use CrazyGoat\ScanMePHP\Exception\RenderException;
 trait EscapesLabel
 {
     /**
+     * Makes a label safe for a terminal: one line without control characters.
+     *
+     * Line breaks and tabs become a space, other control characters are removed,
+     * and bytes that are not valid UTF-8 become U+FFFD.
+     */
+    private function plainLabel(string $label): string
+    {
+        // htmlspecialchars() replaces the invalid bytes without ext-mbstring.
+        $utf8 = htmlspecialchars_decode(htmlspecialchars($label, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8'), ENT_NOQUOTES);
+
+        return (string) preg_replace(
+            ['/\r\n|[\t\n\x0B\x0C\r\x{85}\x{2028}\x{2029}]/u', '/\p{Cc}/u'],
+            [' ', ''],
+            $utf8
+        );
+    }
+
+    /**
      * Escapes a label for SVG or HTML markup.
      *
      * Bytes that are not valid UTF-8 become U+FFFD, and characters that XML 1.0
