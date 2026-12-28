@@ -23,7 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pin. It says that the release has none (#370).
 - On Windows and unsupported systems or processors, and for a development version on macOS too, the
   Composer plugin no longer advises the `native-binaries` setting, a pin or a tagged release (#370).
-
+- With v0.6.0 or older, the Composer plugin does not request a file for Linux arm64 or PHP 8.5, also
+  with a pin. Those releases have none (#370).
+- The platform detection accepts the processor name in any letter case, so `AMD64` on Windows is
+  x86_64 (#370).
+- `docker/test.sh` builds a non-thread-safe test image for PHP 8.6 too (#370).
 - The deprecated `Composer\InstallScript` no longer requests a binary that no release has (macOS,
   Windows). It says why and what you can do instead (#366).
 - On macOS, the first message of the Composer plugin no longer advises the `native-binaries` setting

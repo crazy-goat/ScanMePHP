@@ -66,7 +66,8 @@ class PlatformDetector
 
     private static function architectureFrom(string $arch): string
     {
-        return match ($arch) {
+        // Windows says "AMD64" and "ARM64"
+        return match (strtolower($arch)) {
             'x86_64', 'amd64' => 'x86_64',
             'aarch64', 'arm64' => 'arm64',
             default => throw new \RuntimeException('Unsupported architecture: ' . $arch),

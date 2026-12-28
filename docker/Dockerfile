@@ -10,7 +10,11 @@
 #         docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD":/app scanmephp-test bash
 
 ARG PHP_VERSION=8.4
-FROM php:${PHP_VERSION}-cli
+# The image must be NTS, as CI is. For PHP 8.6 and newer the "cli" tag is ZTS: use "nts".
+ARG PHP_VARIANT=cli
+FROM php:${PHP_VERSION}-${PHP_VARIANT}
+RUN php -r 'exit((int) PHP_ZTS);' \
+    || { echo "This image has a ZTS PHP: add --build-arg PHP_VARIANT=nts" >&2; exit 1; }
 
 # Build tools for the C++ FFI library (clib/) and FFI extension build deps,
 # same as CI (which uses shivammathur/setup-php with ffi,gd extensions).

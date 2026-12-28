@@ -263,6 +263,77 @@ class PluginTest extends TestCase
         }
     }
 
+    /** @return iterable<string, array{string, string, string, ?string}> */
+    public static function filesAddedAfterV060(): iterable
+    {
+        yield 'arm64 extension' => ['aarch64', '8.4', '0.6.0', 'Releases up to v0.6.0 have no file for Linux arm64'];
+        yield 'arm64 extension, next release' => ['aarch64', '8.4', '0.7.0', null];
+        yield 'PHP 8.5' => ['x86_64', '8.5', '0.6.0', 'Releases up to v0.6.0 have no extension for PHP 8.5'];
+        yield 'PHP 8.5, next release' => ['x86_64', '8.5', '0.7.0', null];
+        yield 'PHP 8.4' => ['x86_64', '8.4', '0.6.0', null];
+    }
+
+    #[DataProvider('filesAddedAfterV060')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testNoFileIsRequestedThatV060DoesNotHave(
+        string $machine,
+        string $phpVersion,
+        string $version,
+        ?string $reason
+    ): void {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        DetectionProbes::$osFamily = 'Linux';
+        DetectionProbes::$machine = $machine;
+        DetectionProbes::$maps = '/usr/lib/libc.so.6';
+        require dirname(__DIR__) . '/fixtures/detection-stubs.inc';
+
+        $arch = $machine === 'aarch64' ? 'arm64' : $machine;
+        $names = [
+            "php-ext-linux-glibc-$arch-php$phpVersion.so",
+            "libscanme_qr-linux-glibc-$arch.so",
+        ];
+        $plugin = new class ($phpVersion) extends Plugin {
+            /** @var list<string> */
+            public array $directories = [];
+
+            public function __construct(private readonly string $phpVersion)
+            {
+            }
+
+            protected function getPhpVersion(): string
+            {
+                return $this->phpVersion;
+            }
+
+            protected function createDownloader(string $binaryPath, string $version, ChecksumManager $checksumManager): \CrazyGoat\ScanMePHP\Tests\Composer\FailingStubBinaryDownloader
+            {
+                $this->directories[] = basename($binaryPath);
+
+                return new FailingStubBinaryDownloader($binaryPath);
+            }
+        };
+
+        $pins = array_fill_keys($names, hash('sha256', 'pinned'));
+        $output = implode("\n", $this->runPackageInstall([
+            'extra' => ['scanmephp' => ['checksums' => [$version => $pins]]],
+        ], $plugin, 'vendor', 'v' . $version));
+
+        // The stubs report ext-ffi, so the FFI library is tried after the extension
+        $expected = match (true) {
+            $reason === null => ['ext-binaries', 'ffi-binaries'],
+            $arch === 'arm64' => [],
+            default => ['ffi-binaries'],
+        };
+        $this->assertSame($expected, $plugin->directories);
+        if ($reason !== null) {
+            $this->assertStringContainsString($reason, $output);
+        }
+    }
+
     /** @return iterable<string, array{string, string, string}> */
     public static function platformsWithNoReleaseFile(): iterable
     {
@@ -1296,10 +1367,10 @@ class EveryPlatformPlugin extends Plugin
         ));
     }
 
-    protected function releaseHasExtension(string $version, string $phpVersion): bool
+    protected function missingFromRelease(string $version, string $binaryName): ?string
     {
-        // The tests install 0.4.6, on any PHP
-        return true;
+        // The tests install 0.4.6, on any PHP and processor
+        return null;
     }
 
     protected function isMacos(): bool

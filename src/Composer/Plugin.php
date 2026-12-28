@@ -26,6 +26,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     private const string NO_MACOS_FILE = 'No release after v0.6.0 has a file for macOS';
     private const string SOURCE_ALTERNATIVES = 'The pure PHP encoder works. For native speed, build the extension with PIE '
         . '(pie install crazy-goat/qrcode-ext) or build clib/.';
+    // v0.6.0 is the last release without files for Linux arm64 and PHP 8.5, v0.7.0 the last without PHP 8.6
+    private const string LAST_VERSION_WITHOUT_ARM64_AND_PHP85 = '0.6.0';
     private const string LAST_VERSION_WITHOUT_PHP86 = '0.7.0';
 
     private Composer $composer;
@@ -216,7 +218,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             if (!$this->removeUnverifiedBinary($targetFile)) {
                 return false;
             }
-            if ($this->isPublished($binaryName) && $this->releaseHasExtension($version, $phpVersion)) {
+            if ($this->isPublished($binaryName) && $this->missingFromRelease($version, $binaryName) === null) {
                 $this->io->write('   Re-downloading the verified binary.');
             }
         }
@@ -228,9 +230,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         }
 
         // An older version has no such file, also with a pin: say so instead of asking for a 404
-        if (!$this->releaseHasExtension($version, $phpVersion)) {
+        $missing = $this->missingFromRelease($version, $binaryName);
+        if ($missing !== null) {
             $this->writeNoReleaseBinary($binaryName);
-            $this->io->write('   Releases up to v' . self::LAST_VERSION_WITHOUT_PHP86 . ' have no extension for PHP 8.6.');
+            $this->io->write('   ' . $missing);
             return false;
         }
 
@@ -303,9 +306,24 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         return null;
     }
 
-    protected function releaseHasExtension(string $version, string $phpVersion): bool
+    /** Why the release of an older version lacks a file that releases have now; null when it has the file */
+    protected function missingFromRelease(string $version, string $binaryName): ?string
     {
-        return $phpVersion !== '8.6' || version_compare($version, self::LAST_VERSION_WITHOUT_PHP86, '>');
+        if (version_compare($version, self::LAST_VERSION_WITHOUT_ARM64_AND_PHP85, '<=')) {
+            $prefix = 'Releases up to v' . self::LAST_VERSION_WITHOUT_ARM64_AND_PHP85 . ' have no ';
+            if (str_contains($binaryName, '-linux-') && str_contains($binaryName, '-arm64')) {
+                return $prefix . 'file for Linux arm64.';
+            }
+            if (str_ends_with($binaryName, '-php8.5.so')) {
+                return $prefix . 'extension for PHP 8.5.';
+            }
+        }
+
+        if (str_ends_with($binaryName, '-php8.6.so') && version_compare($version, self::LAST_VERSION_WITHOUT_PHP86, '<=')) {
+            return 'Releases up to v' . self::LAST_VERSION_WITHOUT_PHP86 . ' have no extension for PHP 8.6.';
+        }
+
+        return null;
     }
 
     protected function isMacos(): bool
@@ -379,13 +397,21 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             if (!$this->removeUnverifiedBinary($targetFile)) {
                 return;
             }
-            if ($this->isPublished($binaryName)) {
+            if ($this->isPublished($binaryName) && $this->missingFromRelease($version, $binaryName) === null) {
                 $this->io->write('   Re-downloading the verified library.');
             }
         }
 
         if (!$this->isPublished($binaryName)) {
             $this->writeNoReleaseBinary($binaryName);
+            $this->io->write('   The pure PHP encoder will be used instead.');
+            return;
+        }
+
+        $missing = $this->missingFromRelease($version, $binaryName);
+        if ($missing !== null) {
+            $this->writeNoReleaseBinary($binaryName);
+            $this->io->write('   ' . $missing);
             $this->io->write('   The pure PHP encoder will be used instead.');
             return;
         }
