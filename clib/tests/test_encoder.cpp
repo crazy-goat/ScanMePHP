@@ -80,11 +80,15 @@ void test_encode_huge_length_fails() {
     printf("[test_encode_huge_length_fails]\n");
     if constexpr (sizeof(size_t) > 4) {
         const char data[] = "short";
-        const size_t len = static_cast<size_t>(0x100000000ULL) + 5;
-        scanme_qr_result_t out{};
-        ASSERT(scanme_qr_encode(data, len, 0, &out) == -1, "4 GiB + 5 returns -1");
-        ASSERT(out.modules == nullptr, "modules null on error");
-        ASSERT(scanme_qr_encode_matrix(data, len, 0) == nullptr, "4 GiB + 5 returns null");
+        // As an int, the first is negative and the second is 5.
+        const unsigned long long lengths[] = {0x80000000ULL, 0x100000005ULL};
+        for (const unsigned long long huge : lengths) {
+            const size_t len = static_cast<size_t>(huge);
+            scanme_qr_result_t out{};
+            ASSERT(scanme_qr_encode(data, len, 0, &out) == -1, "huge length returns -1");
+            ASSERT(out.modules == nullptr, "modules null on error");
+            ASSERT(scanme_qr_encode_matrix(data, len, 0) == nullptr, "huge length returns null");
+        }
     }
 }
 

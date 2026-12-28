@@ -304,7 +304,7 @@ EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalti
     uint8_t all_cw[ALL_CW_SIZE];
 
     if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
-        throw std::invalid_argument("data too large");
+        throw std::runtime_error("data too large");
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
 
     QRMatrix m(version);
