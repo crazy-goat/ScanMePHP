@@ -20,7 +20,9 @@ build() {
 }
 
 run() {
+  # The user of the host, so that the container can write to the mounted tree.
   docker run --rm \
+    --user "$(id -u):$(id -g)" \
     -v "$ROOT_DIR":/app \
     -e SCANMEPHP_PHP="$PHP_VERSION" \
     "$IMAGE" "$@"

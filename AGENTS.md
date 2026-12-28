@@ -48,6 +48,7 @@ cmake --build clib/build -j && (cd clib/build && ctest --output-on-failure)
 
 # PHP extension (php-ext/), built with phpize
 (cd php-ext && phpize && ./configure && make -j && make test TESTS=tests NO_INTERACTION=1)
+# SCANME_REQUIRE_EXTENSION=1 (CI): the NativeEncoder tests fail, not skip, without the extension
 php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror
@@ -156,8 +157,10 @@ examples/             # Usage examples
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
 `changes` (skips the heavy jobs for documentation-only changes), `docs`, `lint`
 (`bin/lint.sh`) and `test` on PHP 8.4 (C++ tests, extension build, PHPUnit).
-The required check is `ci-ok`. `release-build.yml` builds the binaries and creates the GitHub
-Release when a `v*` tag is pushed.
+The required check is `ci-ok`. `release-build.yml` builds the binaries when it is run by hand. The
+release branch commits their SHA-256 values to `checksums.json` (`bin/pin-checksums.sh`). A pushed
+`v*` tag builds nothing: it verifies those files (`bin/verify-release.sh`) and creates the GitHub
+Release.
 
 ## Workflow
 
