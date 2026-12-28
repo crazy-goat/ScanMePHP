@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tests decode the rendered PNG codes with zxing-cpp (all error correction levels, versions 1,
+  10, 25 and 40, four kinds of payload). CI installs the decoder and requires it; locally run
+  `composer decoders:install` (#121).
+- `composer reference:qr` regenerates `tests/fixtures/qr_reference.csv` with Nayuki's
+  qrcodegen. All earlier rows are unchanged, so the fixture agrees with an independent
+  encoder (#121).
 - `bin/lint.sh` runs PHP-CS-Fixer, Rector, PHPStan, clang-format (new `.clang-format`),
   shellcheck and hadolint; `--fix` applies fixes first. `composer lint` and
   `composer lint-fix` call it. CI has a `lint` job that runs only this script (#241).
