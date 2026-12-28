@@ -52,8 +52,9 @@ class PlatformDetector
     private static function detectLinuxVariant(): string
     {
         // Check for musl by looking at ldd output or /proc/version
-        $lddOutput = shell_exec('ldd --version 2>&1');
-        if ($lddOutput !== null && str_contains($lddOutput, 'musl')) {
+        // A function in disable_functions does not exist, and shell_exec() returns false on failure
+        $lddOutput = function_exists('shell_exec') ? shell_exec('ldd --version 2>&1') : null;
+        if (is_string($lddOutput) && str_contains($lddOutput, 'musl')) {
             return 'musl';
         }
 

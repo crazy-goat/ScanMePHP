@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 
+### Changed
+
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
+- CI retries the download of the build tools and stops that step after 5 minutes (#179).
+
 ### Deprecated
 
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
@@ -38,15 +44,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
   With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
   extension is not loaded (#127, #128).
-
-### Changed
-
-- A release publishes the binaries of the build run that `checksums.json` names and does not build
-  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
-- CI retries the download of the build tools and stops that step after 5 minutes (#179).
-
-### Fixed
-
 - The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
   `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
 - On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
@@ -55,6 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
   copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
   names an old release (#280).
+- Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
+  disabled (#94).
 
 ### Security
 

@@ -10,4 +10,6 @@ final class DetectionProbes
     public static int $shellExec = 0;
     public static int $fileExists = 0;
     public static bool $libraryExists = false;
+    public static bool $shellAvailable = true;
+    public static string|false|null $lddOutput = 'ldd (GNU libc) 2.39';
 }
