@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- README gives the correct number of built-in renderers: 7, not 8 (#147).
+
 ## [0.5.3] - 2026-12-28
 
 ### Added
