@@ -69,12 +69,17 @@ class InstallScript
         // Get package version
         try {
             $version = self::getPackageVersion($projectRoot);
-            echo "✓ Package version: $version\n";
         } catch (\RuntimeException $e) {
-            echo '⚠️  Could not determine package version: ' . $e->getMessage() . "\n";
-            echo "   Skipping binary download.\n";
+            echo '⚠️  ' . $e->getMessage() . ". No binary downloaded.\n";
             return;
         }
+
+        if (preg_match('/^\d+\.\d+\.\d+$/', $version) !== 1) {
+            echo "⚠️  Not a release version: $version. No binary downloaded.\n";
+            return;
+        }
+
+        echo "✓ Package version: $version\n";
 
         // Download binary
         echo "\n📥 Downloading binary...\n";
@@ -135,15 +140,7 @@ class InstallScript
 
     public static function getPackageVersion(string $projectRoot): string
     {
-        // Try to get version from git tag (preferred for development/root project)
-        if (is_dir($projectRoot . '/.git')) {
-            $tag = trim(shell_exec('git describe --tags --abbrev=0 2>/dev/null') ?: '');
-            if ($tag !== '') {
-                return ltrim($tag, 'v');
-            }
-        }
-
-        // Fallback: try to read from composer/installed.json
+        // Composer metadata only: a git tag here would belong to the project that installs ScanMePHP
         $installedJsonPath = $projectRoot . '/vendor/composer/installed.json';
 
         if (is_readable($installedJsonPath)) {
@@ -163,7 +160,7 @@ class InstallScript
             }
         }
 
-        throw new \RuntimeException('Cannot determine package version: no git tag and package not found in installed.json');
+        throw new \RuntimeException('Cannot determine package version: package not found in vendor/composer/installed.json');
     }
 
     private static function findProjectRoot(): string
