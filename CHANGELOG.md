@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 
+### Changed
+
+- The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
+  `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
+  below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
+  An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
+
 ### Deprecated
 
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
@@ -32,14 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   negative version (#76).
 
 ## [0.6.0] - 2026-12-28
-
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
-- The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
-  `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
-  below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
-  An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
 
 ### Added
 
