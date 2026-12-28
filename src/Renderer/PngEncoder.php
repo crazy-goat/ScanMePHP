@@ -94,6 +94,8 @@ final class PngEncoder
      * Same input as encodeScanlines(), but split into pieces of any length, which
      * are compressed one by one. A generator keeps the raw image out of memory.
      *
+     * @internal Used by PngRenderer.
+     *
      * @param iterable<string> $chunks Together height × (1 + ceil(width/8)) bytes
      * @param int $compressionLevel zlib level 0–9 (-1 = zlib default)
      */

@@ -26,6 +26,19 @@ class PngEncoderTest extends TestCase
         $this->assertSame($png, $encoder->encodeChunks(str_split($raw, 4), 11, 5));
     }
 
+    public function testStreamingDoesNotBufferTheImage(): void
+    {
+        // 8192 rows of 1 + 256 bytes: about 2 MB of raw scanlines
+        $row = array_fill(0, 2048, false);
+        $encoder = new PngEncoder();
+
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $encoder->encodeStreaming(static fn (int $y): array => $row, 2048, 8192);
+
+        $this->assertLessThan(1024 * 1024, memory_get_peak_usage() - $before);
+    }
+
     public function testChunksOfTheWrongTotalLengthAreRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
