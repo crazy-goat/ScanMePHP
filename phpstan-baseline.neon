@@ -1,43 +1,7 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Comparison operation "\>\=" between 0 and \*NEVER\* results in an error\.$#'
-			identifier: greaterOrEqual.invalid
-			count: 4
-			path: src/Encoding/MaskSelector.php
-
-		-
-			message: '#^Comparison operation "\>\=" between 0 and int\<1, max\> is always false\.$#'
-			identifier: greaterOrEqual.alwaysFalse
-			count: 2
-			path: src/Encoding/MaskSelector.php
-
-		-
-			message: '#^Comparison operation "\>\=" between 0 and int\<4, max\> is always false\.$#'
-			identifier: greaterOrEqual.alwaysFalse
-			count: 2
-			path: src/Encoding/MaskSelector.php
-
-		-
-			message: '#^Comparison operation "\>\=" between int\<0, max\> and \*NEVER\* results in an error\.$#'
-			identifier: greaterOrEqual.invalid
-			count: 4
-			path: src/Encoding/MaskSelector.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 8
-			path: src/Encoding/MaskSelector.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between 0 and \*NEVER\* will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 2
-			path: src/Encoding/MaskSelector.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between 0 and int\<1, max\> will always evaluate to false\.$#'
+			message: '#^Strict comparison using \=\=\= between int\<1, max\> and 0 will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 2
 			path: src/Encoding/MaskSelector.php

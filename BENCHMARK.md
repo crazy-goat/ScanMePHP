@@ -2,7 +2,7 @@
 
 Benchmark comparing four encoder implementations across QR versions 1–40.
 
-- **Encoder (portable)** — v1–v40, any 64-bit PHP 8.2+. Byte-mode symbols up to v27 take the same bitset fast path as `FastEncoder` (identical output); v28–v40 use the readable scalar pipeline
+- **Encoder (portable)** — v1–v40, any 64-bit PHP 8.4+. Byte-mode symbols up to v27 take the same bitset fast path as `FastEncoder` (identical output); v28–v40 use the readable scalar pipeline
 - **FastEncoder (64-bit)** — monolithic int-packed encoder using int-pair `[$hi, $lo]` rows *and* columns, v1–v27, Byte mode only; penalty rules evaluated bitwise on whole lines
 - **FfiEncoder (native C++)** — C++20 library via PHP FFI, SIMD mask kernel, precomputed RS factor tables, v1–v40, Byte mode only
 - **NativeEncoderExt (php-ext)** — C extension using clib, v1–v40, Byte mode only, requires extension loaded

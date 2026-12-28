@@ -6,7 +6,7 @@
     "homepage": "https://github.com/crazy-goat/ScanMePHP",
     "keywords": ["qr", "qrcode", "barcode", "generator", "extension", "simd"],
     "require": {
-        "php": ">=8.2"
+        "php": ">=8.4"
     },
     "suggest": {
         "crazy-goat/scanmephp": "The PHP API this extension accelerates; on its own the extension exposes only NativeEncoderCore, which builds a CrazyGoat\\ScanMePHP\\Matrix and therefore needs the library loaded"

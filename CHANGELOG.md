@@ -37,12 +37,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- PHP 8.2 and 8.3 support is dropped; `composer.json` now requires `^8.4`.
 - The proof-of-work process: `.workflow/`, `bin/gh-branch`, `bin/pick-issue.php`,
   `bin/kb-lint.php` and `bin/README.md`.
 - The committed `vendor/` placeholder and the stray `php-ext/configure~` autoconf backup.
 
 ### Fixed
 
+- Build-tool detection uses `where` on Windows instead of Unix-only `which`, and falls back
+  to `clang++` when `g++` is unavailable (#188).
+- Building the C library on macOS no longer calls `nproc`. `make -j` uses
+  `sysctl -n hw.ncpu`, then `getconf _NPROCESSORS_ONLN`, then 1 (#95).
+- The source-build installer copies the FFI library under the platform-specific name used
+  by the FFI resolver, so successful fallback builds can be found (#71).
+- `BinaryDownloader::download()` no longer calls `curl_close()`, which is a no-op since PHP 8.0
+  and deprecated since PHP 8.5 (#193).
 - The binary download sets explicit cURL limits: HTTPS only (also for redirects), at most 3
   redirects, a 10 s connect timeout and `CURLOPT_SSL_VERIFYHOST` 2 (#64).
 - `BinaryDownloader::download()` throws a `DownloadException` when cURL rejects one of the
@@ -71,6 +80,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   polarity (dark modules drawn as `'█'` when inverted, and the SVG path covering the *light*
   modules), so they locked the defect in. They assert the polarity of the matrix now, and
   `SimpleRenderer` has the reference test it never had.
+- `Encoder::encode()` no longer rejects the payload `"0"` as empty data. Emptiness was
+  checked with `empty($data)`, and `empty("0")` is `true` in PHP, so a perfectly valid
+  one-character payload threw `InvalidDataException: Data cannot be empty` while
+  `FastEncoder` encoded it. The check now compares against `''` explicitly (#75).
+- `QRCode` no longer reports `"0"` as empty data either. The same `empty($url)` check ran
+  before URL validation, so `"0"` was rejected with "Data cannot be empty" instead of the
+  accurate "Invalid URL provided". `QRCode` still requires a valid URL, so `"0"` remains
+  unencodable there — use an encoder directly for non-URL payloads (#75).
 
 ### Security
 

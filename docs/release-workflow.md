@@ -69,8 +69,8 @@ The workflow builds the binaries and attaches them to the release:
 |---|---|
 | `libscanme_qr-linux-glibc-x86_64.so`, `libscanme_qr-linux-musl-x86_64.so` | FFI library, Linux |
 | `libscanme_qr-macos-x86_64.dylib`, `libscanme_qr-macos-arm64.dylib` | FFI library, macOS |
-| `php-ext-linux-{glibc,musl}-x86_64-php{8.2,8.3,8.4}.so` | PHP extension, Linux (6 files) |
-| `php-ext-macos-{x86_64,arm64}-php{8.2,8.3,8.4}.so` | PHP extension, macOS (6 files) |
+| `php-ext-linux-{glibc,musl}-x86_64-php8.4.so` | PHP extension, Linux (2 files) |
+| `php-ext-macos-{x86_64,arm64}-php8.4.so` | PHP extension, macOS (2 files) |
 | `checksums.txt` | SHA-256 of every asset above, in `sha256sum` format |
 
 The `release` job runs only when every build job succeeded. It extracts the notes of the
