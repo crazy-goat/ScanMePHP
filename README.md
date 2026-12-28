@@ -699,6 +699,10 @@ The build creates `libscanme_qr.so` on Linux and `libscanme_qr.dylib` on macOS. 
 in `clib/build/`; you do not need to copy it. In a Composer project,
 [a ScanMePHP update removes this build](#composer-updates-remove-manual-files).
 
+`clib/build/` is not rebuilt when you update the sources. After you pull a new version, run
+`cmake --build clib/build -j` again, or delete the directory. Do not copy `clib/build/` from a
+development machine to a production server.
+
 #### ffi.enable
 
 The default, `ffi.enable=preload`, allows FFI on the command line, but not in a web SAPI such as
