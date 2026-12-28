@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
+- README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and

@@ -77,6 +77,11 @@ class Encoder implements EncoderInterface
         $this->maskSelector = new MaskSelector();
     }
 
+    /**
+     * @throws InvalidDataException
+     * @throws DataTooLargeException
+     * @throws InvalidConfigurationException when $requestedVersion is outside 0-40
+     */
     public function encode(
         string $url,
         ErrorCorrectionLevel $errorCorrectionLevel,
@@ -131,6 +136,9 @@ class Encoder implements EncoderInterface
         return $matrix;
     }
 
+    /**
+     * @throws DataTooLargeException
+     */
     public function getMinimumVersion(
         string $data,
         ErrorCorrectionLevel $errorCorrectionLevel,

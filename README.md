@@ -536,6 +536,26 @@ $qr->validate();            // true if data fits in QR version
 echo $qr;                   // __toString() calls render()
 ```
 
+## Errors and exceptions
+
+The classes are in `CrazyGoat\ScanMePHP\Exception`. They have no common base class.
+
+| Exception | When | What to do |
+|---|---|---|
+| `InvalidDataException` | The data is empty (`new QRCode()`, `encode()`), or `new QRCode()` gets a string that is not a URL. | Check the input. See [Accepted input](#accepted-input). |
+| `DataTooLargeException` | The data does not fit in version 40, or in the fixed `version`. Thrown when the code is encoded (`render()`, `getMatrix()`, `encode()`, `getMinimumVersion()`), not by `new QRCode()`. | Use shorter data, a lower error correction level, or a larger or automatic `version`. |
+| `InvalidConfigurationException` | `version` or `size` is outside 0-40, the two differ, or `SvgRenderer` gets a `moduleSize` below 1. | Correct the argument. |
+| `RenderException` | `PngRenderer` gets a label. | Remove the label, or use another renderer. |
+| `FileWriteException` | `saveToFile()`: the directory does not exist or is not writable, or the write fails. | Create the directory or change its permissions. |
+| `\InvalidArgumentException` | `PngRenderer` gets a `compressionLevel` outside 0-9. | Correct the argument. |
+| `\RuntimeException` | `NativeEncoder` finds no native library. `new FfiEncoder()`: `ext-ffi` is missing, or the file does not exist. `new FastEncoder()` on 32-bit PHP. | Install the native code, or use `Encoder`. |
+| `\FFI\Exception` | `new FfiEncoder()`: PHP does not allow FFI ([`ffi.enable`](#ffienable)), or the file is not a usable library. It is an `Error`, so `catch (\Exception)` does not catch it. | Set `ffi.enable`, or correct the path. |
+
+With the `scanmeqr` extension, `NativeEncoder::encode()` throws a plain `\Exception` for empty data.
+
+`validate()` returns `false` when encoding throws an `\Exception`. It does not render, so it does
+not report `RenderException`.
+
 ## Custom Renderer
 
 Implement `RendererInterface`:

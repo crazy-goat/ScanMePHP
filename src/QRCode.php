@@ -15,6 +15,9 @@ class QRCode
     private ?Matrix $matrix = null;
     private readonly EncoderInterface $encoder;
 
+    /**
+     * @throws InvalidDataException when $url is empty or is not a URL
+     */
     public function __construct(string $url, ?QRCodeConfig $config = null, ?EncoderInterface $encoder = null)
     {
         $this->validateUrl($url);
@@ -88,6 +91,10 @@ class QRCode
         return $this->matrix;
     }
 
+    /**
+     * @throws Exception\DataTooLargeException
+     * @throws Exception\RenderException
+     */
     public function render(): string
     {
         $matrix = $this->ensureMatrix();
@@ -96,6 +103,11 @@ class QRCode
         return $this->config->engine->render($matrix, $renderOptions);
     }
 
+    /**
+     * @throws Exception\DataTooLargeException
+     * @throws Exception\RenderException
+     * @throws FileWriteException
+     */
     public function saveToFile(string $path): void
     {
         $directory = dirname($path);
@@ -111,6 +123,10 @@ class QRCode
         }
     }
 
+    /**
+     * @throws Exception\DataTooLargeException
+     * @throws Exception\RenderException
+     */
     public function getDataUri(): string
     {
         $content = $this->render();
@@ -120,11 +136,19 @@ class QRCode
         return 'data:' . $contentType . ';base64,' . $base64;
     }
 
+    /**
+     * @throws Exception\DataTooLargeException
+     * @throws Exception\RenderException
+     */
     public function toBase64(): string
     {
         return base64_encode($this->render());
     }
 
+    /**
+     * @throws Exception\DataTooLargeException
+     * @throws Exception\RenderException
+     */
     public function toHttpResponse(): never
     {
         $content = $this->render();
@@ -135,6 +159,9 @@ class QRCode
         exit;
     }
 
+    /**
+     * @throws Exception\DataTooLargeException
+     */
     public function getMatrix(): Matrix
     {
         return $this->ensureMatrix();
@@ -150,11 +177,18 @@ class QRCode
         }
     }
 
+    /**
+     * @throws Exception\DataTooLargeException
+     * @throws Exception\RenderException
+     */
     public function __toString(): string
     {
         return $this->render();
     }
 
+    /**
+     * @throws Exception\DataTooLargeException
+     */
     public static function getMinimumVersion(
         string $data,
         ErrorCorrectionLevel $level,

@@ -19,6 +19,7 @@ class PngRenderer implements RendererInterface
      *        are stored with the PNG "Up" filter so every repeated pixel row is
      *        all zeros; level 1 already shrinks that to a few KB and is ~7×
      *        faster than zlib's default 6 (v10: 31 vs 206 µs for 2.4 vs 1.5 KB).
+     * @throws \InvalidArgumentException when $compressionLevel is outside 0-9
      */
     public function __construct(
         private readonly int $moduleSize = 10,
@@ -35,6 +36,9 @@ class PngRenderer implements RendererInterface
         return 'image/png';
     }
 
+    /**
+     * @throws RenderException when a label is set
+     */
     public function render(Matrix $matrix, RenderOptions $options): string
     {
         if ($options->label !== null && $options->label !== '') {

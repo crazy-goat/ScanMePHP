@@ -12,6 +12,9 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class SvgRenderer implements RendererInterface
 {
+    /**
+     * @throws InvalidConfigurationException when $moduleSize is below 1
+     */
     public function __construct(
         private readonly int $moduleSize = 10,
     ) {

@@ -17,6 +17,7 @@ class QRCodeConfig
 
     /**
      * @param int $size Deprecated alias of $version.
+     * @throws InvalidConfigurationException when a version is outside 0-40, or $version and $size differ
      */
     public function __construct(
         public readonly RendererInterface $engine = new FullBlocksRenderer(),

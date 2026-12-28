@@ -169,6 +169,10 @@ class FastEncoder implements EncoderInterface
         }
     }
 
+    /**
+     * @throws InvalidDataException
+     * @throws Exception\DataTooLargeException
+     */
     public function encode(
         string $url,
         ErrorCorrectionLevel $errorCorrectionLevel,

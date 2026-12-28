@@ -31,6 +31,10 @@ class FfiEncoder implements EncoderInterface
 
     private readonly FFI $ffi;
 
+    /**
+     * @throws \RuntimeException when ext-ffi is missing or the file does not exist
+     * @throws \FFI\Exception when FFI is not allowed or the file is not a usable library
+     */
     public function __construct(string $libraryPath)
     {
         if (!extension_loaded('ffi')) {
@@ -46,6 +50,11 @@ class FfiEncoder implements EncoderInterface
         $this->ffi = self::load($libraryPath);
     }
 
+    /**
+     * @throws InvalidDataException
+     * @throws Exception\DataTooLargeException
+     * @throws \RuntimeException when the library fails for another reason
+     */
     public function encode(
         string $data,
         ErrorCorrectionLevel $errorCorrectionLevel,

@@ -13,6 +13,10 @@ if (extension_loaded('scanmeqr')) {
     // This gives the speed of C and the type compatibility of PHP.
     final class NativeEncoder extends NativeEncoderCore implements EncoderInterface
     {
+        /**
+         * @throws \Exception for empty data
+         * @throws Exception\DataTooLargeException
+         */
         public function encode(
             string $url,
             ErrorCorrectionLevel $errorCorrectionLevel,
@@ -31,6 +35,11 @@ if (extension_loaded('scanmeqr')) {
     // Fallback when the extension is not loaded
     final class NativeEncoder implements EncoderInterface
     {
+        /**
+         * @throws Exception\InvalidDataException
+         * @throws Exception\DataTooLargeException
+         * @throws \RuntimeException when no native library is available
+         */
         public function encode(
             string $url,
             ErrorCorrectionLevel $errorCorrectionLevel,
