@@ -395,12 +395,22 @@ The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `modu
 `PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
 (`(modules + 2 × margin) × moduleSize`).
 
+A too large output is refused by `render()` with `InvalidConfigurationException`:
+
+- ASCII and HTML renderers: at most 500 modules per side (`modules + 2 × margin`, also with
+  `sideMargin` for the ASCII renderers).
+- SVG and HTML renderers: at most 100000 pixels wide (`(modules + 2 × margin) × moduleSize`).
+
 The SVG, PNG and HTML renderers accept `foregroundColor` and `backgroundColor` only as `#RRGGBB` (six hex
 digits, upper or lower case). For any other value, for example `red` or `#FFF`, `render()` throws
 `RenderException`. The ASCII renderers do not use these two options and do not check them.
 
 The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
 left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
+
+The ASCII renderers print the label as one line without control characters: line breaks and tabs
+become a space, other control characters are removed, and bytes that are not valid UTF-8 become
+U+FFFD.
 
 ### ASCII — FullBlocksRenderer (default)
 
@@ -662,7 +672,7 @@ The classes are in `CrazyGoat\ScanMePHP\Exception`. They have no common base cla
 | `InvalidDataException` | The data is empty (`new QRCode()`, `encode()`), or the forced mode cannot encode it. | Check the input, or use Byte mode. See [Accepted input](#accepted-input). |
 | `DataTooLargeException` | The data does not fit in version 40, or in the fixed `version`. Thrown when the data is encoded (`render()`, `getMatrix()`, `encode()`, `getMinimumVersion()`), not by `new QRCode()`. | Use shorter data, a lower error correction level, or a larger or automatic `version`. |
 | `InvalidConfigurationException` | `version` or `size` is outside 0-40, the two differ, `margin` is negative, a `moduleSize` is below 1, or `FfiEncoder` gets a mode other than Byte. | Correct the argument. |
-| `InvalidConfigurationException` | `render()`: the image would be too large. The limit per side is 20000 pixels for `PngRenderer` and `GdRenderer` (WebP 16383), and 10000 for `ImagickRenderer`. | Use a smaller `moduleSize` or `margin`. |
+| `InvalidConfigurationException` | `render()`: the image would be too large. The limit per side is 20000 pixels for `PngRenderer` and `GdRenderer` (WebP 16383), 10000 for `ImagickRenderer`, and 100000 for the SVG and HTML renderers. The ASCII and HTML renderers also accept at most 500 modules per side, with the margin. | Use a smaller `moduleSize` or `margin`. |
 | `RenderException` | `render()`: a colour is not `#RRGGBB` (the ASCII renderers do not check). | Correct the colour. |
 | `RenderException` | `render()`: `PngRenderer` gets a label; SVG and HTML get one over 4096 bytes; `GdRenderer` gets one that is not printable ASCII; `ImagickRenderer` gets one that is not one line of valid UTF-8, or a missing font file. | Change or remove the label, or use another renderer. |
 | `RenderException` | `render()`: `ext-gd`, `ext-imagick` or the image format is missing, or the image cannot be compressed or written. | Install the extension, or use another format or renderer. |

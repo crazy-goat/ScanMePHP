@@ -12,6 +12,7 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 class HtmlTableRenderer implements RendererInterface
 {
     use EscapesLabel;
+    use LimitsSize;
     use ValidatesColor;
 
     /**
@@ -33,6 +34,7 @@ class HtmlTableRenderer implements RendererInterface
 
     /**
      * @throws \CrazyGoat\ScanMePHP\Exception\RenderException when a colour is not #RRGGBB or the label is longer than 4096 bytes
+     * @throws InvalidConfigurationException when the image would be wider than 100000 pixels or 500 modules
      */
     public function render(Matrix $matrix, RenderOptions $options): string
     {
@@ -41,6 +43,8 @@ class HtmlTableRenderer implements RendererInterface
         $fgColor = $options->getEffectiveForegroundColor();
         $bgColor = $options->getEffectiveBackgroundColor();
         $mod = $this->moduleSize;
+        $this->limitModules($size, $margin);
+        $this->limitWidth($size, $margin, $mod, 100000);
         $totalModules = $size + (2 * $margin);
         $escBg = $this->validColor($bgColor);
         $escFg = $this->validColor($fgColor);

@@ -12,6 +12,7 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class PngRenderer implements RendererInterface
 {
+    use LimitsSize;
     use ValidatesColor;
 
     /** Widest (and tallest) image in pixels that is rendered. */
@@ -62,11 +63,7 @@ class PngRenderer implements RendererInterface
         $size = $matrix->getSize();
         $margin = $options->margin;
         $mod = $this->moduleSize;
-        $totalModules = $size + (2 * $margin);
-        $totalPixels = $totalModules * $mod; // a float on integer overflow
-        if ($totalPixels > self::MAX_IMAGE_SIZE) {
-            throw InvalidConfigurationException::imageTooLarge(self::MAX_IMAGE_SIZE);
-        }
+        $totalPixels = $this->limitWidth($size, $margin, $mod, self::MAX_IMAGE_SIZE);
         $bytesPerRow = intdiv($totalPixels + 7, 8);
 
         // Default black and white stays a grayscale image. Any other pair of
