@@ -14,7 +14,7 @@ permissions:
 
 # Only the newest run matters; older runs that are still queued are cancelled.
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
