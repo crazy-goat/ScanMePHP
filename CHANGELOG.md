@@ -75,7 +75,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The automatic lookup logs the message and uses the next encoder (#92).
 - Without the PHP curl extension, `BinaryDownloader` throws `DownloadException` with a clear
   message. Before, an `Error` about an undefined constant or function stopped the Composer plugin
-  (#184).
+  (#324).
 - The deprecated `Builder` throws `BuildException` with the path when it cannot create the build
   directory, not a CMake failure (#189).
 

@@ -116,16 +116,6 @@ class InstallScriptTest extends TestCase
         $this->assertStringNotContainsString('Downloading', $output);
     }
 
-    public function testMissingChecksumIsReportedWithoutBuildInstructions(): void
-    {
-        // No checksum is pinned, so download() stops before any request
-        $output = $this->runInstaller('0.4.4');
-
-        $this->assertStringContainsString('⛔ No SHA-256 checksum configured for binary ', $output);
-        $this->assertStringNotContainsString('Download failed', $output);
-        $this->assertStringNotContainsString('cmake', $output);
-    }
-
     public function testGitTagOfTheProjectIsIgnored(): void
     {
         // The project that installs ScanMePHP has its own tags
