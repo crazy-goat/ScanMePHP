@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
   `cmake` commands to run by hand (#49).
+- `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
+  version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
+  downloads nothing when the version is unknown or is not a release version (#81, #50).
 
 ### Deprecated
 
