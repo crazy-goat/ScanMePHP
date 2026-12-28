@@ -19,18 +19,26 @@ class PlatformDetector
 
     public static function getOperatingSystem(): string
     {
-        return match (PHP_OS_FAMILY) {
+        return self::operatingSystemFrom(PHP_OS_FAMILY);
+    }
+
+    private static function operatingSystemFrom(string $family): string
+    {
+        return match ($family) {
             'Linux' => 'linux',
             'Darwin' => 'macos',
             'Windows' => 'windows',
-            default => throw new \RuntimeException('Unsupported OS: ' . PHP_OS_FAMILY),
+            default => throw new \RuntimeException('Unsupported OS: ' . $family),
         };
     }
 
     public static function getArchitecture(): string
     {
-        $arch = php_uname('m');
+        return self::architectureFrom(php_uname('m'));
+    }
 
+    private static function architectureFrom(string $arch): string
+    {
         return match ($arch) {
             'x86_64', 'amd64' => 'x86_64',
             'aarch64', 'arm64' => 'arm64',
@@ -44,26 +52,36 @@ class PlatformDetector
             throw new \RuntimeException('Linux variant detection only works on Linux');
         }
 
-        // Cached: the libc cannot change under a running process, and probing it
-        // starts a shell (#102).
+        // Cached: the libc cannot change under a running process (#102).
         return self::$linuxVariant ??= self::detectLinuxVariant();
     }
 
     private static function detectLinuxVariant(): string
     {
-        // Check for musl by looking at ldd output or /proc/version
-        $lddOutput = shell_exec('ldd --version 2>&1');
-        if ($lddOutput !== null && str_contains($lddOutput, 'musl')) {
+        // The libc mapped into this process is the one a native binary has to link against.
+        // @: open_basedir can put /proc out of reach, and Composer turns a warning into an exception.
+        $maps = @file_get_contents('/proc/self/maps');
+
+        return self::variantFromMaps((string) $maps) ?? self::variantFromLdd();
+    }
+
+    private static function variantFromMaps(string $maps): ?string
+    {
+        // musl first: a glibc compatibility layer can be mapped next to it
+        if (preg_match('~/(ld-musl-|libc\.musl-)~', $maps) === 1) {
             return 'musl';
         }
 
-        // Check /proc/version for musl
-        $procVersion = @file_get_contents('/proc/version');
-        if ($procVersion !== false && str_contains($procVersion, 'musl')) {
-            return 'musl';
-        }
+        return preg_match('~/libc(\.so\.6|-2\.\d+\.so)$~m', $maps) === 1 ? 'glibc' : null;
+    }
 
-        return 'glibc';
+    /** Only for a process whose maps cannot be read or name no libc (a static PHP). */
+    private static function variantFromLdd(): string
+    {
+        // A function in disable_functions does not exist, and shell_exec() returns false on failure
+        $lddOutput = function_exists('shell_exec') ? shell_exec('ldd --version 2>&1') : null;
+
+        return is_string($lddOutput) && str_contains($lddOutput, 'musl') ? 'musl' : 'glibc';
     }
 
     public static function getBinaryName(string $os, ?string $variant, string $arch): string

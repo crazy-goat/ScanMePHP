@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
+  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
+  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
+  extension is not loaded (#127, #128).
+
+### Changed
+
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
+- CI retries the download of the build tools and stops that step after 5 minutes (#179).
 
 ### Changed
 
@@ -40,6 +54,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
+- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
+  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
+  cannot load. It says so and installs the FFI library instead (#294).
+- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
+  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
+  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
+  names an old release (#280).
+- Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
+  disabled (#94).
+- `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
+  directory. The Composer plugin reports it and goes on. A directory that another process creates at
+  the same time is no error (#93).
+- A missing FFI header file is reported by its path. `new FfiEncoder()` throws `RuntimeException`.
+  The automatic lookup logs the message and uses the next encoder (#92).
+
+### Security
+
+- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
+  the pins (#68).
+- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
+  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
+- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
+  (#59).
+- Linux libc detection reads `/proc/self/maps` and starts no process. It runs `ldd --version` only
+  when that file cannot be read or names no libc (#61).
+- The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
+  trailing newline. Only such a version becomes part of the download URL (#55).
 
 ### Security
 
