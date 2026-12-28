@@ -16,6 +16,8 @@ use CrazyGoat\ScanMePHP\RenderOptions;
  */
 class ImagickRenderer implements RendererInterface
 {
+    use ValidatesColor;
+
     /**
      * Widest (and tallest) image in pixels that is rendered. ImageMagick memory is not
      * counted by memory_limit, and this size already needs up to about 3.3 GB.
@@ -65,8 +67,8 @@ class ImagickRenderer implements RendererInterface
             );
         }
 
-        $foreground = $this->color($options->getEffectiveForegroundColor());
-        $background = $this->color($options->getEffectiveBackgroundColor());
+        $foreground = $this->validColor($options->getEffectiveForegroundColor());
+        $background = $this->validColor($options->getEffectiveBackgroundColor());
 
         $size = $matrix->getSize();
         $symbolPixels = ($size + 2 * $options->margin) * $this->moduleSize; // a float on integer overflow
@@ -210,14 +212,5 @@ class ImagickRenderer implements RendererInterface
         if ($width > self::MAX_IMAGE_SIZE || $height > self::MAX_IMAGE_SIZE) {
             throw InvalidConfigurationException::imageTooLarge(self::MAX_IMAGE_SIZE);
         }
-    }
-
-    private function color(string $color): string
-    {
-        if (preg_match('/^#[0-9A-Fa-f]{6}$/D', $color) !== 1) {
-            throw RenderException::renderingFailed(sprintf('invalid color "%s", expected #RRGGBB', $color));
-        }
-
-        return $color;
     }
 }

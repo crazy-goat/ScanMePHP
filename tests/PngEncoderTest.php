@@ -26,6 +26,35 @@ class PngEncoderTest extends TestCase
         $this->assertSame($png, $encoder->encodeChunks(str_split($raw, 4), 11, 5));
     }
 
+    public function testEveryChunkHasAValidCrcAndTheImageDataInflates(): void
+    {
+        $encoder = new PngEncoder();
+        // 2 rows of filter byte + 2 bytes
+        $raw = "\x00\xF0\x0F\x00\x0F\xF0";
+        $images = [
+            ['IHDR', 'IDAT', 'IEND'],
+            ['IHDR', 'PLTE', 'IDAT', 'IEND'],
+        ];
+        $pngs = [
+            $encoder->encodeScanlines($raw, 16, 2),
+            $encoder->encodeChunks([$raw], 16, 2, palette: "\x11\x22\x33\xFF\xFF\xFF"),
+        ];
+
+        foreach ($pngs as $i => $png) {
+            $this->assertSame("\x89PNG\r\n\x1a\n", substr($png, 0, 8));
+            $chunks = [];
+            for ($offset = 8; $offset < strlen($png); $offset += 12 + $length) {
+                $length = (int) hexdec(bin2hex(substr($png, $offset, 4)));
+                $typeAndData = substr($png, $offset + 4, 4 + $length);
+                $this->assertSame(hash('crc32b', $typeAndData, true), substr($png, $offset + 8 + $length, 4));
+                $chunks[substr($typeAndData, 0, 4)] = substr($typeAndData, 4);
+            }
+
+            $this->assertSame($images[$i], array_keys($chunks));
+            $this->assertSame($raw, gzuncompress($chunks['IDAT']));
+        }
+    }
+
     public function testStreamingDoesNotBufferTheImage(): void
     {
         // 8192 rows of 1 + 256 bytes: about 2 MB of raw scanlines

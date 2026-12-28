@@ -16,6 +16,8 @@ use CrazyGoat\ScanMePHP\RenderOptions;
  */
 class GdRenderer implements RendererInterface
 {
+    use ValidatesColor;
+
     /** Widest (and tallest) image in pixels that is rendered. */
     private const MAX_IMAGE_SIZE = 20000;
 
@@ -149,9 +151,7 @@ class GdRenderer implements RendererInterface
     /** @return array{int<0, 255>, int<0, 255>, int<0, 255>} */
     private function rgb(string $color): array
     {
-        if (preg_match('/^#[0-9A-Fa-f]{6}$/D', $color) !== 1) {
-            throw RenderException::renderingFailed(sprintf('invalid color "%s", expected #RRGGBB', $color));
-        }
+        $color = $this->validColor($color);
 
         return [
             (int) hexdec(substr($color, 1, 2)) & 255,
