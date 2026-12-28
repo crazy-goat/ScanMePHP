@@ -169,8 +169,11 @@ jobs:
         SCANME_REQUIRE_FFI: '1'
       run: composer run-script test
 
+    # SCANME_REQUIRE_EXTENSION: PHP only warns when an extension does not load, so without this
+    # the extension tests would be skipped and the step would pass.
     - name: Run test suite with the extension loaded
       env:
+        SCANME_REQUIRE_EXTENSION: '1'
         SCANME_REQUIRE_DECODER: '1'
         SCANME_REQUIRE_FFI: '1'
       run: php -d extension="$GITHUB_WORKSPACE/php-ext/modules/scanmeqr.so" vendor/bin/phpunit

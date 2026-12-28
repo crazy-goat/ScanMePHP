@@ -51,6 +51,7 @@ cmake --build clib/build -j && (cd clib/build && ctest --output-on-failure)
 
 # PHP extension (php-ext/), built with phpize
 (cd php-ext && phpize && ./configure && make -j && make test TESTS=tests NO_INTERACTION=1)
+# SCANME_REQUIRE_EXTENSION=1 (CI): the NativeEncoder tests fail, not skip, without the extension
 php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror

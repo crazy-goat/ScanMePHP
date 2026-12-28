@@ -101,7 +101,9 @@ When you install or update the package via Composer, and you have
 [pinned a checksum](#checksum-verification) for that version, the plugin will:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
-2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster)
+2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster).
+   Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
+   FrankenPHP) or a debug build the plugin skips it
 3. Fall back to FFI library if extension is not available — **90–130× faster**
 4. Use pure PHP encoder as final fallback — works everywhere
 
@@ -124,7 +126,8 @@ binary it wanted and does not request it. With `COMPOSER_DISABLE_NETWORK` set (a
 reads as true, as in Composer), nothing is downloaded.
 
 Checksums are read from `extra.scanmephp.checksums` in **your** `composer.json` — the installer
-never trusts a digest it fetched next to the binary it is checking. Every release publishes the
+never trusts a digest it fetched next to the binary it is checking. If the `COMPOSER` variable names
+another file, put the pin in that file. Every release publishes the
 digests of all its binaries in `checksums.txt`, so pinning the one for your platform is a
 copy-paste. That file exists from the first release that ships this feature; earlier releases have
 none, so there is nothing to copy from them and the pure PHP encoder is used until the release you
@@ -166,10 +169,15 @@ The PHP extension provides the best performance. The Composer plugin downloads i
 With a pinned checksum, `composer install` or `composer update` makes the plugin:
 
 1. Check if the `scanmeqr` extension is already loaded
-2. Download the appropriate prebuilt binary for your platform
-3. Provide instructions to enable it in `php.ini`
+2. Download the appropriate prebuilt binary for your platform (NTS, non-debug PHP only)
+3. Tell you how to enable it: with [PIE](#installing-with-pie) (recommended), or by copying the file
+   to the PHP extension directory, as in [Manual Installation](#manual-installation). Do not point
+   `php.ini` at the file in `vendor/`: a Composer update removes it
 
 #### Manual Installation
+
+The recommended way to enable the extension is [PIE](#installing-with-pie):
+`pie install crazy-goat/qrcode-ext`. To use a prebuilt binary instead:
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
@@ -183,7 +191,7 @@ With a pinned checksum, `composer install` or `composer update` makes the plugin
 The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
 `php:8.4-cli-alpine` images.
 
-> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`).
+> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds.
 
 2. Copy the file to your PHP extensions directory and rename it to `scanmeqr.so`. Use the name of
    the file that you downloaded:
@@ -796,6 +804,9 @@ The FFI tests look for the native library [in the same places as `QRCode`](#ffi-
 Without `ext-ffi` or the [built library](#building-the-c-library-optional) they are skipped.
 With `SCANME_REQUIRE_FFI=1` (CI) they fail.
 If `clib/build/` exists but `QRCode` cannot use the library in it, the suite fails (not on Windows).
+
+The `NativeEncoder` tests are skipped without the `scanmeqr` extension. With
+`SCANME_REQUIRE_EXTENSION=1` (CI) they fail.
 
 ## Examples
 
