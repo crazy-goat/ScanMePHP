@@ -60,6 +60,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The release workflow can build the musl PHP extension again. It builds on Alpine 3.21 with the
+  packages of that release, not on 3.19 with PHP from `edge` (#291).
+- The musl PHP extension contains libstdc++, so it loads in the official `php:8.4-cli-alpine`
+  image, which has no libstdc++ (#291).
 - A failed binary download (HTTP error, cURL error, write error or checksum mismatch) no longer
   leaves an empty, partial or wrong file at the final path, where it could break
   `new QRCode()`, and no longer overwrites a file that is already there. The download goes to a

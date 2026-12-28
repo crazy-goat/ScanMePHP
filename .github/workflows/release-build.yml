@@ -108,7 +108,8 @@ jobs:
             container: ubuntu:22.04
             php-version: '8.4'
           - variant: musl
-            container: alpine:3.19
+            # The oldest Alpine whose own community repository has php84-dev.
+            container: alpine:3.21
             php-version: '8.4'
     container:
       image: ${{ matrix.container }}
@@ -131,8 +132,6 @@ jobs:
         run: |
           export TZ=UTC
           apk add --no-cache g++ make linux-headers
-          # Install PHP dev from edge repository
-          echo "https://dl-cdn.alpinelinux.org/alpine/edge/community" >> /etc/apk/repositories
           # Alpine uses different naming: php81-dev instead of php8.1-dev
           ALPINE_PHP_VERSION=$(echo "${{ matrix.php-version }}" | tr -d '.')
           apk add --no-cache "php${ALPINE_PHP_VERSION}-dev"
@@ -150,6 +149,13 @@ jobs:
             ./configure --with-php-config=/usr/bin/php-config${{ matrix.php-version }} --with-scanmeqr-clib="$GITHUB_WORKSPACE/clib"
           fi
           make -j"$(nproc)"
+
+          # The official php:alpine images have no libstdc++, so the musl binary must
+          # carry it. libtool drops -static-libstdc++, so link the objects again.
+          if [ "${{ matrix.variant }}" = "musl" ]; then
+            g++ -shared -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL \
+              -Wl,-soname,scanmeqr.so -o modules/scanmeqr.so .libs/*.o
+          fi
 
       - name: Rename artifact
         working-directory: php-ext/modules

@@ -164,6 +164,9 @@ During `composer install` or `composer update`, the plugin will:
 | macOS Intel | `php-ext-macos-x86_64-php8.4.so` |
 | macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` |
 
+The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
+`php:8.4-cli-alpine` images.
+
 > **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`).
 
 2. Copy the file to your PHP extensions directory and rename it to `scanmeqr.so`. Use the name of
