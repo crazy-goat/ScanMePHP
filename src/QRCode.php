@@ -14,6 +14,7 @@ class QRCode
     private readonly string $url;
     private readonly QRCodeConfig $config;
     private ?Matrix $matrix = null;
+    private ?string $output = null;
     private readonly EncoderInterface $encoder;
 
     /**
@@ -86,10 +87,11 @@ class QRCode
 
     public function render(): string
     {
-        $matrix = $this->ensureMatrix();
-        $renderOptions = $this->config->toRenderOptions();
-
-        return $this->config->engine->render($matrix, $renderOptions);
+        // The URL and the config cannot change, so the first output stays valid.
+        return $this->output ??= $this->config->engine->render(
+            $this->ensureMatrix(),
+            $this->config->toRenderOptions()
+        );
     }
 
     public function saveToFile(string $path): void
