@@ -39,6 +39,7 @@ if (extension_loaded('scanmeqr')) {
                 ?? throw new \RuntimeException(
                     'No native ScanMePHP library available: build the FFI library '
                     . '(cmake -S clib -B clib/build && cmake --build clib/build), '
+                    . 'check that other users cannot write to it (see the PHP error log), '
                     . 'enable the ext-ffi extension and allow it with ffi.enable, '
                     . 'or install the scanmeqr PHP extension.'
                 );
