@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
+use CrazyGoat\ScanMePHP\Encoder;
+use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\QRCode;
 use CrazyGoat\ScanMePHP\QRCodeConfig;
 use CrazyGoat\ScanMePHP\Renderer\FullBlocksRenderer;
 use CrazyGoat\ScanMePHP\Renderer\HalfBlocksRenderer;
+use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
+use CrazyGoat\ScanMePHP\RendererInterface;
+use CrazyGoat\ScanMePHP\RenderOptions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -105,6 +111,36 @@ class AsciiQuietZoneTest extends TestCase
             $bottom,
             'Bottom margin should be ' . self::MARGIN_SIZE . " lines in inverted mode, got $bottom"
         );
+    }
+
+    /**
+     * Issue #80: without an explicit side margin, the render margin applies to all four sides.
+     *
+     * @param class-string<RendererInterface> $renderer
+     */
+    #[DataProvider('sideMarginProvider')]
+    public function testRenderMarginAppliesToAllSides(string $renderer, ?int $sideMargin, int $margin, int $expectedSide): void
+    {
+        $matrix = (new Encoder())->encode('Test', ErrorCorrectionLevel::Medium);
+        $size = $matrix->getSize();
+        $engine = $sideMargin === null ? new $renderer() : new $renderer($sideMargin);
+        $lines = explode("\n", $engine->render($matrix, new RenderOptions(margin: $margin, invert: true)));
+
+        foreach ($lines as $line) {
+            $this->assertSame($size + 2 * $expectedSide, mb_strlen($line));
+        }
+    }
+
+    /** @return iterable<string, array{class-string<RendererInterface>, ?int, int, int}> */
+    public static function sideMarginProvider(): iterable
+    {
+        foreach ([FullBlocksRenderer::class, HalfBlocksRenderer::class, SimpleRenderer::class] as $renderer) {
+            yield $renderer . ' default margin' => [$renderer, null, 4, 4];
+            yield $renderer . ' custom margin' => [$renderer, null, 2, 2];
+            yield $renderer . ' no margin' => [$renderer, null, 0, 0];
+            yield $renderer . ' explicit zero' => [$renderer, 0, 4, 0];
+            yield $renderer . ' explicit value' => [$renderer, 1, 4, 1];
+        }
     }
 
     /**

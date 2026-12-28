@@ -10,6 +10,7 @@ use CrazyGoat\ScanMePHP\Encoding\MatrixBuilder;
 use CrazyGoat\ScanMePHP\Encoding\Mode;
 use CrazyGoat\ScanMePHP\Encoding\ReedSolomon;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 class Encoder implements EncoderInterface
@@ -87,6 +88,10 @@ class Encoder implements EncoderInterface
         // payload "0" would be rejected as empty (#75). Compare explicitly.
         if ($data === '') {
             throw InvalidDataException::emptyData();
+        }
+
+        if ($requestedVersion < 0 || $requestedVersion > 40) {
+            throw InvalidConfigurationException::invalidVersion($requestedVersion);
         }
 
         $mode = Mode::Byte;

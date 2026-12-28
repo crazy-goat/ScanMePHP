@@ -30,6 +30,6 @@ try {
 }
 ?>
 --EXPECT--
-Exception: ErrorCorrectionLevel must be an integer backed enum
-Exception: ErrorCorrectionLevel must be an integer backed enum
+Exception: ErrorCorrectionLevel must be an integer backed enum with a value from 0 to 3
+Exception: ErrorCorrectionLevel must be an integer backed enum with a value from 0 to 3
 Exception: CrazyGoat\ScanMePHP\Matrix class not found
