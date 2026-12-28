@@ -9,6 +9,7 @@ use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\FastEncoder;
 use CrazyGoat\ScanMePHP\FfiEncoder;
+use CrazyGoat\ScanMePHP\NativeEncoder;
 use CrazyGoat\ScanMePHP\Tests\Support\RequiresFfiLibrary;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -183,5 +184,23 @@ class QrReferenceTest extends TestCase
         $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
         $bits = $this->matrixToBits($matrix->getData(), $size);
         $this->assertSame($expectedBits, $bits);
+    }
+
+    /** The extension is built from the C++ core, but has its own PHP glue (#268). */
+    #[DataProvider('csvFixtureProvider')]
+    public function testNativeEncoderMatchesReference(string $url, string $ecl, int $version, int $size, string $expectedBits): void
+    {
+        if (!extension_loaded('scanmeqr')) {
+            if (getenv('SCANME_REQUIRE_EXTENSION') === '1') {
+                self::fail('The scanmeqr extension is not loaded');
+            }
+
+            self::markTestSkipped('The scanmeqr extension is not loaded');
+        }
+
+        $matrix = (new NativeEncoder())->encode($url, $this->eclFromString($ecl));
+
+        $this->assertSame($size, $matrix->getSize(), 'Size mismatch');
+        $this->assertSame($expectedBits, $this->matrixToBits($matrix->getData(), $size));
     }
 }

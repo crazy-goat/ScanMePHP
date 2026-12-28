@@ -12,6 +12,7 @@ QR encoding algorithms are based on [Nayuki's QR Code generator](https://www.nay
 - **Fast pure PHP**: bitwise mask selection and packed Reed–Solomon — a v10 code in ~60 µs with the JIT, no extensions needed
 - **Native C++ via FFI / extension**: another 5–8× (a v10 code in ~8–9 µs); SIMD mask selection with runtime AVX2/AVX-512 dispatch on x86-64, NEON on arm64
 - **64-bit Optimized**: int-pair bit packing (no extensions needed), on PHP 8.4+
+- **Portable Fallback**: works on any 64-bit PHP 8.4+; Composer refuses 32-bit PHP
 
 Auto-selects the fastest encoder available — no configuration needed.
 

@@ -73,6 +73,7 @@ final class EncoderModeTest extends TestCase
     public function testDataThatDoesNotFitTheModeThrows(string $data, Mode $mode): void
     {
         $this->expectException(InvalidDataException::class);
+        $this->expectExceptionMessage(sprintf('Data "%s" is incompatible with forced encoding mode: %s', $data, $mode->name));
 
         (new Encoder())->encode($data, ErrorCorrectionLevel::Low, 0, $mode);
     }
@@ -94,6 +95,7 @@ final class EncoderModeTest extends TestCase
     public function testFixedVersionTooSmallForTheModeThrows(): void
     {
         $this->expectException(DataTooLargeException::class);
+        $this->expectExceptionMessage('does not fit in version 1 with error correction level Low. Minimum required version: 2');
 
         (new Encoder())->encode(str_repeat('1', 42), ErrorCorrectionLevel::Low, 1, Mode::Numeric);
     }
