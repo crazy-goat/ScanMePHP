@@ -49,7 +49,7 @@
         "test:parallel": "paratest --processes=4 --colors --testdox",
         "decoders:install": [
             "python3 -m venv .decoders",
-            ".decoders/bin/pip install --quiet -r tools/requirements.txt"
+            "CFLAGS=\"$CFLAGS -Wno-error=incompatible-pointer-types\" .decoders/bin/pip install --quiet -r tools/requirements.txt"
         ],
         "lint": "bin/lint.sh",
         "lint-fix": "bin/lint.sh --fix",

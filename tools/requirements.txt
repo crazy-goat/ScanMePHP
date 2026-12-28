@@ -1,4 +1,6 @@
 # Pinned; installed into .decoders/ by `composer decoders:install`. Needs Python 3.11+.
+# pyzint 0.1.10 has no wheel for Python 3.12+, so pip compiles it; GCC 14 rejects its C code unless
+# the CFLAGS in the decoders:install script of composer.json downgrade that error to a warning.
 zxing-cpp==3.2.2
 pillow==13.0.0
 qrcodegen==1.8.0
