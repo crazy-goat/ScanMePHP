@@ -39,13 +39,13 @@ final class Patterns
      *
      * The most significant bit is the first bar.
      */
-    public const TWO_OF_FOUR = [0b0011, 0b0101, 0b0110, 0b1001, 0b1010, 0b1100];
+    public const array TWO_OF_FOUR = [0b0011, 0b0101, 0b0110, 0b1001, 0b1010, 0b1100];
 
     /** Bars per character, in every member of the family. */
-    public const BARS_PER_CHARACTER = 4;
+    public const int BARS_PER_CHARACTER = 4;
 
     /** Ascender band, tracker band, descender band. */
-    public const ROW_HEIGHTS = [3, 2, 3];
+    public const array ROW_HEIGHTS = [3, 2, 3];
 
     /**
      * The four bars a pair of nibbles draws.

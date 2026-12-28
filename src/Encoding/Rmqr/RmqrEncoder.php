@@ -34,7 +34,7 @@ use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 final class RmqrEncoder
 {
     /** ISO/IEC 23941 pads with these two alternating, as QR does. */
-    private const PAD_CODEWORDS = [0xec, 0x11];
+    private const array PAD_CODEWORDS = [0xec, 0x11];
 
     private ?ReedSolomon256 $reedSolomon = null;
 

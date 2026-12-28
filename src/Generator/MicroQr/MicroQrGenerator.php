@@ -31,9 +31,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * and M3 have L and M, and only M4 has Q. There is no H anywhere in the
  * symbology. {@see MicroQrOptions} is where that gets enforced per version.
  */
-final class MicroQrGenerator implements GeneratorInterface
+final readonly class MicroQrGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

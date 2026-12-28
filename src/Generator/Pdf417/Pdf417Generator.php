@@ -24,9 +24,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * number, 0 to 8, and {@see Pdf417Options} carries the choice along with the
  * symbol's shape.
  */
-final class Pdf417Generator implements GeneratorInterface
+final readonly class Pdf417Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

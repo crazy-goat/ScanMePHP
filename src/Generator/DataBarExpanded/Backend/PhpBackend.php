@@ -50,13 +50,13 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class PhpBackend implements BackendInterface
 {
     /** Modules in a data character, four bars and four spaces. */
-    public const CHARACTER_MODULES = 17;
+    public const int CHARACTER_MODULES = 17;
 
     /** Modules in a finder pattern. */
-    public const FINDER_MODULES = 15;
+    public const int FINDER_MODULES = 15;
 
     /** Modules in the two guard patterns together. */
-    public const GUARD_MODULES = 4;
+    public const int GUARD_MODULES = 4;
 
     /**
      * Height in modules.
@@ -65,7 +65,7 @@ final class PhpBackend implements BackendInterface
      * need it: the height a scan line can be off by and still cross a whole
      * pair.
      */
-    public const BAR_HEIGHT = 34;
+    public const int BAR_HEIGHT = 34;
 
     public function getName(): string
     {

@@ -29,12 +29,12 @@ use CrazyGoat\ScanMePHP\Symbology;
  * be plain: 'HELLO' in extended mode is byte-for-byte the standard symbol, and
  * a decoder reports it as Code 39. That is the symbology, not a defect.
  */
-final class Code39Generator implements GeneratorInterface
+final readonly class Code39Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(
-        private readonly Mode $mode = Mode::Standard,
+        private Mode $mode = Mode::Standard,
         ?BackendSelector $selector = null,
     ) {
         $this->selector = $selector ?? new BackendSelector(new Backend\PhpBackend($mode));

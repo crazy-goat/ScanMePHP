@@ -37,9 +37,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * The rectangular sizes are available here as they are for plain Data Matrix,
  * though GS1 specifies the square ones for most applications.
  */
-final class Gs1DataMatrixGenerator implements GeneratorInterface
+final readonly class Gs1DataMatrixGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

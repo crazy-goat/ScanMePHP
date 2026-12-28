@@ -30,13 +30,13 @@ namespace CrazyGoat\ScanMePHP\Encoding;
  */
 final class ReedSolomon256
 {
-    public const QR_PRIMITIVE = 0x11d;
+    public const int QR_PRIMITIVE = 0x11d;
 
-    public const QR_GENERATOR_BASE = 0;
+    public const int QR_GENERATOR_BASE = 0;
 
-    public const DATA_MATRIX_PRIMITIVE = 0x12d;
+    public const int DATA_MATRIX_PRIMITIVE = 0x12d;
 
-    public const DATA_MATRIX_GENERATOR_BASE = 1;
+    public const int DATA_MATRIX_GENERATOR_BASE = 1;
 
     /** @var array<string, self> The factory instances: their tables never change, so all callers share them */
     private static array $shared = [];

@@ -30,13 +30,13 @@ namespace CrazyGoat\ScanMePHP\Encoding\Pdf417;
  */
 final class TextSubmodes
 {
-    public const ALPHA = 0;
+    public const int ALPHA = 0;
 
-    public const LOWER = 1;
+    public const int LOWER = 1;
 
-    public const MIXED = 2;
+    public const int MIXED = 2;
 
-    public const PUNCT = 3;
+    public const int PUNCT = 3;
 
     /**
      * The code that fills the unused half of a codeword.
@@ -44,13 +44,13 @@ final class TextSubmodes
      * It is the shift to Punctuation, which a reader at the end of the data
      * has nothing left to apply, so it is inert. There is no dedicated filler.
      */
-    public const FILLER = 29;
+    public const int FILLER = 29;
 
     /** @var array<int, array<string, int>> Submode to character to code */
     private static array $alphabets;
 
     /** @var array<int, array<int, int>> Submode to submode to latch code */
-    private const LATCH = [
+    private const array LATCH = [
         self::ALPHA => [self::LOWER => 27, self::MIXED => 28],
         self::LOWER => [self::MIXED => 28],
         self::MIXED => [self::PUNCT => 25, self::LOWER => 27, self::ALPHA => 28],
@@ -58,7 +58,7 @@ final class TextSubmodes
     ];
 
     /** @var array<int, array<int, int>> Submode to submode to shift code */
-    private const SHIFT = [
+    private const array SHIFT = [
         self::ALPHA => [self::PUNCT => 29],
         self::LOWER => [self::ALPHA => 27, self::PUNCT => 29],
         self::MIXED => [self::PUNCT => 29],
@@ -100,13 +100,7 @@ final class TextSubmodes
     /** Whether text compaction can carry $character at all. */
     public static function isTextual(string $character): bool
     {
-        foreach (self::alphabets() as $alphabet) {
-            if (isset($alphabet[$character])) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(self::alphabets(), fn (array $alphabet): bool => isset($alphabet[$character]));
     }
 
     /** The shift code from $from to $to, or null when there is no shift. */

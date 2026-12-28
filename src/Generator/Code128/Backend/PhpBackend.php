@@ -19,9 +19,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * handful of table lookups and a modulo, with no error correction and no mask
  * evaluation, so it encodes in microseconds and the C++ core stays QR-only.
  */
-final class PhpBackend implements BackendInterface
+final readonly class PhpBackend implements BackendInterface
 {
-    private readonly Encoder $encoder;
+    private Encoder $encoder;
 
     public function __construct(?Encoder $encoder = null)
     {

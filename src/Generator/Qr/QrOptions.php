@@ -19,15 +19,15 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * not line up: QR has four named levels, PDF417 has nine numbered ones, Aztec
  * takes a percentage, and DataMatrix ECC200 has none to choose.
  */
-final class QrOptions implements GeneratorOptionsInterface
+final readonly class QrOptions implements GeneratorOptionsInterface
 {
-    public const MIN_VERSION = 1;
+    public const int MIN_VERSION = 1;
 
-    public const MAX_VERSION = 40;
+    public const int MAX_VERSION = 40;
 
-    public const MIN_MASK = 0;
+    public const int MIN_MASK = 0;
 
-    public const MAX_MASK = 7;
+    public const int MAX_MASK = 7;
 
     /**
      * @param int|null $version Force a symbol version (1–40) instead of using
@@ -48,9 +48,9 @@ final class QrOptions implements GeneratorOptionsInterface
      *        say which one; everyone else should leave this alone.
      */
     public function __construct(
-        public readonly ErrorCorrectionLevel $errorCorrection = ErrorCorrectionLevel::Medium,
-        public readonly ?int $version = null,
-        public readonly ?int $mask = null,
+        public ErrorCorrectionLevel $errorCorrection = ErrorCorrectionLevel::Medium,
+        public ?int $version = null,
+        public ?int $mask = null,
     ) {
         if ($this->version !== null
             && ($this->version < self::MIN_VERSION || $this->version > self::MAX_VERSION)

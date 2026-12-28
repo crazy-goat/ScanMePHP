@@ -49,7 +49,7 @@ class Pdf417ReferenceTest extends TestCase
      * asserts that on every row, and testEveryListedDivergenceIsReal keeps this
      * list from going stale.
      */
-    private const ENCODERS_DISAGREE = [
+    private const array ENCODERS_DISAGREE = [
         '4d697865642031323320616e64205445585420616e64206c6f77657220343536',
         '68747470733a2f2f6578616d706c652e636f6d2f70726f64756374732f313233343f7265663d7172',
         '5348495020544f3a20313233204d61696e2053742e2c2041707420342c20537072696e676669656c6420494c203632373034',

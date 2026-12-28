@@ -34,20 +34,20 @@ final class AztecEncoder
      * The floor ISO/IEC 24778 recommends, and what every encoder we compare
      * against uses when not told otherwise.
      */
-    public const DEFAULT_ERROR_CORRECTION_PERCENT = 23;
+    public const int DEFAULT_ERROR_CORRECTION_PERCENT = 23;
 
     /**
      * Three codewords on top of the percentage, also from the recommendation.
      * It matters most for short payloads, where a percentage of very little is
      * very little and a symbol with two check words is not worth printing.
      */
-    private const ERROR_CORRECTION_FLOOR_BITS = 11;
+    private const int ERROR_CORRECTION_FLOOR_BITS = 11;
 
     /**
      * A compact symbol's mode message has six bits for the data word count, so
      * it cannot describe more than this however much room the layers have.
      */
-    private const MAX_COMPACT_DATA_WORDS = 64;
+    private const int MAX_COMPACT_DATA_WORDS = 64;
 
     /**
      * @return array{matrix: array<int, array<int, bool>>, layers: int, compact: bool, dataWords: int, totalWords: int}

@@ -16,14 +16,14 @@ namespace CrazyGoat\ScanMePHP;
  * everything it is: the modules are in the grid and the region is a styling
  * hint. MaxiCode's bullseye is the exception and the reason the role exists.
  */
-final class Region
+final readonly class Region
 {
     public function __construct(
-        public readonly int $x,
-        public readonly int $y,
-        public readonly int $width,
-        public readonly int $height,
-        public readonly RegionRole $role = RegionRole::InGrid,
+        public int $x,
+        public int $y,
+        public int $width,
+        public int $height,
+        public RegionRole $role = RegionRole::InGrid,
     ) {
     }
 

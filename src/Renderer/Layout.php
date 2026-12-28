@@ -22,21 +22,21 @@ use CrazyGoat\ScanMePHP\Symbol;
  * renderer's business and differs between an SVG path, a PNG scanline and a
  * terminal character cell.
  */
-final class Layout
+final readonly class Layout
 {
     /**
      * @param list<int> $rowHeights Height of each module row, in modules
      * @param list<int> $rowOffsets Module-space y of each row, quiet zone included
      */
     private function __construct(
-        public readonly int $width,
-        public readonly int $height,
-        public readonly QuietZone $quietZone,
-        public readonly array $rowHeights,
-        public readonly array $rowOffsets,
-        public readonly int $totalWidth,
-        public readonly int $totalHeight,
-        public readonly bool $uniformRows,
+        public int $width,
+        public int $height,
+        public QuietZone $quietZone,
+        public array $rowHeights,
+        public array $rowOffsets,
+        public int $totalWidth,
+        public int $totalHeight,
+        public bool $uniformRows,
     ) {
     }
 

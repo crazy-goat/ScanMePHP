@@ -24,10 +24,10 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * format — so their height is only about giving a scanner's sweep something to
  * hit. Three modules is the convention and what readers expect.
  */
-final class Pdf417Options implements GeneratorOptionsInterface
+final readonly class Pdf417Options implements GeneratorOptionsInterface
 {
     /** Rows are conventionally three modules tall; ISO/IEC 15438 §5.8.2. */
-    public const DEFAULT_ROW_HEIGHT = 3;
+    public const int DEFAULT_ROW_HEIGHT = 3;
 
     /**
      * @param int|null $errorCorrectionLevel 0 to 8, each level twice the
@@ -45,10 +45,10 @@ final class Pdf417Options implements GeneratorOptionsInterface
      * @param int $rowHeight How many modules tall to make each row.
      */
     public function __construct(
-        public readonly ?int $errorCorrectionLevel = null,
-        public readonly ?int $columns = null,
-        public readonly ?int $rows = null,
-        public readonly int $rowHeight = self::DEFAULT_ROW_HEIGHT,
+        public ?int $errorCorrectionLevel = null,
+        public ?int $columns = null,
+        public ?int $rows = null,
+        public int $rowHeight = self::DEFAULT_ROW_HEIGHT,
     ) {
         if (
             $errorCorrectionLevel !== null

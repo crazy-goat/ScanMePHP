@@ -19,7 +19,7 @@ use CrazyGoat\ScanMePHP\TextRegion;
  * per module: it carries no information, and for a QR symbol with a 4-module
  * zone the per-module form is several hundred elements of pure padding.
  */
-final class HtmlRenderer implements RendererInterface
+final readonly class HtmlRenderer implements RendererInterface
 {
     use EscapesLabel;
     use LimitsSize;
@@ -28,7 +28,7 @@ final class HtmlRenderer implements RendererInterface
     private const int MAX_PIXELS = 100000;
 
     public function __construct(
-        private readonly HtmlMode $mode = HtmlMode::Div,
+        private HtmlMode $mode = HtmlMode::Div,
     ) {
     }
 

@@ -37,14 +37,14 @@ use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 final class Layout
 {
     /** BCH(18,6) generator for the format information. */
-    private const FORMAT_GENERATOR = 0b1_1111_0010_0101;
+    private const int FORMAT_GENERATOR = 0b1_1111_0010_0101;
 
     /** The two copies are masked differently; copy one first. */
-    private const FORMAT_MASK = [0b01_1111_1010_1011_0010, 0b10_0000_1010_0111_1011];
+    private const array FORMAT_MASK = [0b01_1111_1010_1011_0010, 0b10_0000_1010_0111_1011];
 
-    private const FORMAT_BITS = 18;
+    private const int FORMAT_BITS = 18;
 
-    private const FORMAT_DATA_BITS = 6;
+    private const int FORMAT_DATA_BITS = 6;
 
     private readonly int $height;
 

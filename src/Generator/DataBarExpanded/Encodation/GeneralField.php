@@ -36,24 +36,24 @@ namespace CrazyGoat\ScanMePHP\Generator\DataBarExpanded\Encodation;
  *
  * @internal
  */
-final class GeneralField
+final readonly class GeneralField
 {
     /** What a scanner transmits for the FNC1 that ends a variable-length element. */
-    public const FNC1 = "\x1d";
+    public const string FNC1 = "\x1d";
 
     /** Punctuation alphanumeric mode can say, at 58 upwards. */
-    private const ALNUM_PUNCTUATION = '*,-./';
+    private const string ALNUM_PUNCTUATION = '*,-./';
 
     /** The printable set only ISO 646 mode can say, at 232 upwards. */
-    private const ISO_PUNCTUATION = '!"%&\'()*+,-./:;<=>?_ ';
+    private const string ISO_PUNCTUATION = '!"%&\'()*+,-./:;<=>?_ ';
 
     private function __construct(
         /** Everything but a trailing lone digit. */
-        public readonly string $bits,
+        public string $bits,
         /** Whether the field is left in numeric mode, which changes the padding. */
-        public readonly bool $endsNumeric,
+        public bool $endsNumeric,
         /** A digit the caller may write in four bits or seven, or null. */
-        public readonly ?int $finalDigit,
+        public ?int $finalDigit,
     ) {
     }
 

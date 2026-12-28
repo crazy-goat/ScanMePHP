@@ -42,10 +42,10 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class PhpBackend implements BackendInterface
 {
     /** Four codewords, the standard's fixed Reed–Solomon parity. */
-    public const CHECK_CODEWORDS = 4;
+    public const int CHECK_CODEWORDS = 4;
 
     /** Bits per codeword, and therefore the field the parity is taken in. */
-    public const CODEWORD_BITS = 6;
+    public const int CODEWORD_BITS = 6;
 
     /**
      * Modules of quiet zone on every side.
@@ -55,7 +55,7 @@ final class PhpBackend implements BackendInterface
      * modules, on every side rather than just the ends, because a four-state
      * reader finds the tracker band by finding where the bars stop.
      */
-    public const QUIET_ZONE = 10;
+    public const int QUIET_ZONE = 10;
 
     /**
      * The two bars at each end, and the same two at each end.
@@ -64,7 +64,7 @@ final class PhpBackend implements BackendInterface
      * round from either end, so a reader that has found the frame still has to
      * read the Format Control Code to know which way up the article is.
      */
-    public const FRAME = [State::Ascender, State::Tracker];
+    public const array FRAME = [State::Ascender, State::Tracker];
 
     public function getName(): string
     {

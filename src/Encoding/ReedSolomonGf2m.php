@@ -36,7 +36,7 @@ final class ReedSolomonGf2m
      * uses it for every codeword it has, and both standards name the same
      * primitive polynomial.
      */
-    public const PRIMITIVE = [
+    public const array PRIMITIVE = [
         4 => 0b1_0011,               // x^4 + x + 1, Aztec's mode message
         6 => 0b100_0011,             // x^6 + x + 1, Aztec layers 1-2, all of MaxiCode
         8 => 0b1_0010_1101,          // x^8 + x^5 + x^3 + x^2 + 1, Aztec layers 3-8

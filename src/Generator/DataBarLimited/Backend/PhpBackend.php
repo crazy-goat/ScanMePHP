@@ -43,10 +43,10 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class PhpBackend implements BackendInterface
 {
     /** Digits before the check digit. */
-    public const PAYLOAD = 13;
+    public const int PAYLOAD = 13;
 
     /** The whole symbol, guards included. */
-    public const MODULES = 74;
+    public const int MODULES = 74;
 
     /**
      * Height in modules.
@@ -55,7 +55,7 @@ final class PhpBackend implements BackendInterface
      * Omnidirectional its any-angle sweep. GS1 asks for 10X, which is the
      * height at which a scanner passed across the symbol still crosses it.
      */
-    public const BAR_HEIGHT = 10;
+    public const int BAR_HEIGHT = 10;
 
     /**
      * Blank modules the symbol needs on its right.
@@ -65,10 +65,10 @@ final class PhpBackend implements BackendInterface
      * The left side needs none because the left guard *is* a space — the symbol
      * opens with a light module — so the margin is already in the 74.
      */
-    public const RIGHT_QUIET_ZONE = 5;
+    public const int RIGHT_QUIET_ZONE = 5;
 
     /** The value the thirteen digits split around, once per character. */
-    private const HALF_RANGE = Patterns::LIMITED_VALUES;
+    private const int HALF_RANGE = Patterns::LIMITED_VALUES;
 
     public function getName(): string
     {

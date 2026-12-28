@@ -26,12 +26,12 @@ namespace CrazyGoat\ScanMePHP\Encoding\Pdf417;
  *
  * @internal Shared encoding primitive, not part of the public API.
  */
-final class Layout
+final readonly class Layout
 {
     public function __construct(
-        private readonly int $rows,
-        private readonly int $columns,
-        private readonly int $level,
+        private int $rows,
+        private int $columns,
+        private int $level,
     ) {
     }
 

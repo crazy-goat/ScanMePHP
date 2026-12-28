@@ -48,18 +48,18 @@ namespace CrazyGoat\ScanMePHP\Encoding\MaxiCode;
 final class HighLevelEncoder
 {
     /** Nine digits, and only nine, compact into five codewords. */
-    public const NUMERIC_RUN = 9;
+    public const int NUMERIC_RUN = 9;
 
-    public const NUMERIC_CODEWORDS = 5;
+    public const int NUMERIC_CODEWORDS = 5;
 
-    private const COST_WEIGHT = 1_000;
+    private const int COST_WEIGHT = 1_000;
 
     /** Tie-break weights; see the class docblock for why they are ordered so. */
-    private const LATCH_PENALTY = 1;
+    private const int LATCH_PENALTY = 1;
 
-    private const MULTI_SHIFT_PENALTY = 3;
+    private const int MULTI_SHIFT_PENALTY = 3;
 
-    private const UNREACHABLE = \PHP_INT_MAX;
+    private const int UNREACHABLE = \PHP_INT_MAX;
 
     /**
      * The data codewords for $data, unpadded, and the code set they end in.

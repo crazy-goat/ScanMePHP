@@ -27,19 +27,19 @@ final class PhpBackend implements BackendInterface
      * first digit. This is how the first digit is carried without a
      * thirteenth printed character.
      */
-    private const FIRST_DIGIT_PARITY = [
+    private const array FIRST_DIGIT_PARITY = [
         'LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG',
         'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL',
     ];
 
     /** Module offsets of the three guards, which extend below the other bars. */
-    private const GUARDS = [
+    private const array GUARDS = [
         [0, Patterns::START_GUARD],
         [45, Patterns::CENTRE_GUARD],
         [92, Patterns::END_GUARD],
     ];
 
-    public const WIDTH = 95;
+    public const int WIDTH = 95;
 
     public function getName(): string
     {

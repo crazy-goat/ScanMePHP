@@ -32,7 +32,7 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class MaxiCodeSymbols
 {
     /** ISO/IEC 16023 requires one module of clear space on every side. */
-    public const QUIET_ZONE = 1;
+    public const int QUIET_ZONE = 1;
 
     /**
      * The bullseye's extent in modules, centred on the middle module.
@@ -42,9 +42,9 @@ final class MaxiCodeSymbols
      * lattice is not square: rows are about 0.866 of a module apart, so the
      * same radius spans more rows than columns.
      */
-    public const BULLSEYE_COLUMNS = 9;
+    public const int BULLSEYE_COLUMNS = 9;
 
-    public const BULLSEYE_ROWS = 11;
+    public const int BULLSEYE_ROWS = 11;
 
     /**
      * @param list<list<bool>> $matrix

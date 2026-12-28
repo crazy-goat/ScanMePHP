@@ -22,7 +22,7 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * they have. {@see Version} names the shapes so that constraint can be stated
  * directly.
  */
-final class RmqrOptions implements GeneratorOptionsInterface
+final readonly class RmqrOptions implements GeneratorOptionsInterface
 {
     /**
      * @param ErrorCorrectionLevel|null $errorCorrection null, the default,
@@ -35,8 +35,8 @@ final class RmqrOptions implements GeneratorOptionsInterface
      *        pinned here is usually a shape the label physically has room for.
      */
     public function __construct(
-        public readonly ?ErrorCorrectionLevel $errorCorrection = null,
-        public readonly ?Version $version = null,
+        public ?ErrorCorrectionLevel $errorCorrection = null,
+        public ?Version $version = null,
     ) {
         if ($errorCorrection instanceof ErrorCorrectionLevel && !Specs::supports($errorCorrection)) {
             throw new \InvalidArgumentException(sprintf(

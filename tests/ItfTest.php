@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  */
 class ItfTest extends TestCase
 {
-    private const WIDE_PER_DIGIT = 2;
+    private const int WIDE_PER_DIGIT = 2;
 
     /**
      * Five elements, exactly two of them wide — the invariant the symbology is

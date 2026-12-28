@@ -30,7 +30,7 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class PhpBackend implements BackendInterface
 {
     /** Digits before the check digit. */
-    public const PAYLOAD = 13;
+    public const int PAYLOAD = 13;
 
     /**
      * Bearer bar thickness in narrow modules.
@@ -38,7 +38,7 @@ final class PhpBackend implements BackendInterface
      * GS1 asks for at least 4.5X. Five is the smallest whole number that
      * satisfies it, and is what reference encoders draw.
      */
-    public const BEARER = 5;
+    public const int BEARER = 5;
 
     public function getName(): string
     {

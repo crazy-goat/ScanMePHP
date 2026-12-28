@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
  */
 class AustraliaPostTest extends TestCase
 {
-    private const SORTING_CODE = '96130590';
+    private const string SORTING_CODE = '96130590';
 
     public function testTheSymbologyIsRegisteredAndDescribesItself(): void
     {

@@ -23,13 +23,13 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * which is enough to say the fault is not in one detail of the drawing. Rather
  * than emit a symbol nothing has read, those widths are refused.
  */
-final class DataBarExpandedStackedOptions implements GeneratorOptionsInterface
+final readonly class DataBarExpandedStackedOptions implements GeneratorOptionsInterface
 {
     /** The narrowest a row may be, in character pairs. */
-    public const MINIMUM_COLUMNS = 2;
+    public const int MINIMUM_COLUMNS = 2;
 
     /** The widest a row may be, in character pairs. */
-    public const MAXIMUM_COLUMNS = 10;
+    public const int MAXIMUM_COLUMNS = 10;
 
     /**
      * @param int $columns character pairs per row: an even number from 2 to 10.
@@ -37,7 +37,7 @@ final class DataBarExpandedStackedOptions implements GeneratorOptionsInterface
      *        shelf-edge label, and what every reference encoder draws when it
      *        is not told otherwise.
      */
-    public function __construct(public readonly int $columns = 2)
+    public function __construct(public int $columns = 2)
     {
         if ($columns < self::MINIMUM_COLUMNS || $columns > self::MAXIMUM_COLUMNS || $columns % 2 !== 0) {
             throw new \InvalidArgumentException(sprintf(

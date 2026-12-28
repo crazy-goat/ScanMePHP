@@ -32,9 +32,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * character or two. Those payloads encode through the general AI 01 method
  * instead, which is a wider symbol saying exactly the same thing.
  */
-final class DataBarExpandedGenerator implements GeneratorInterface
+final readonly class DataBarExpandedGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

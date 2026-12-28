@@ -27,9 +27,9 @@ use PHPUnit\Framework\TestCase;
  */
 class Code39Test extends TestCase
 {
-    private const NARROW_ELEMENTS = 6;
+    private const int NARROW_ELEMENTS = 6;
 
-    private const WIDE_ELEMENTS = 3;
+    private const int WIDE_ELEMENTS = 3;
 
     /**
      * The invariant that makes Code 39 self-checking: nine elements per

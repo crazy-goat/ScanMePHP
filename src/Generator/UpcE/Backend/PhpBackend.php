@@ -26,7 +26,7 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final class PhpBackend implements BackendInterface
 {
-    public const WIDTH = 51;
+    public const int WIDTH = 51;
 
     /**
      * Left-hand parity per check digit, for number system 0; number system 1
@@ -37,13 +37,13 @@ final class PhpBackend implements BackendInterface
      * — because a single swapped row here yields a symbol that scans as a
      * different product.
      */
-    private const CHECK_DIGIT_PARITY = [
+    private const array CHECK_DIGIT_PARITY = [
         'GGGLLL', 'GGLGLL', 'GGLLGL', 'GGLLLG', 'GLGGLL',
         'GLLGGL', 'GLLLGG', 'GLGLGL', 'GLGLLG', 'GLLGLG',
     ];
 
     /** Module offsets of the two guards, which extend below the other bars. */
-    private const GUARDS = [
+    private const array GUARDS = [
         [0, Patterns::START_GUARD],
         [45, Patterns::UPCE_END_GUARD],
     ];

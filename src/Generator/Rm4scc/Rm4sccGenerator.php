@@ -28,9 +28,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * render option, and it scales the ascender, tracker and descender together
  * because their ratio is what the symbology means.
  */
-final class Rm4sccGenerator implements GeneratorInterface
+final readonly class Rm4sccGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

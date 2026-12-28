@@ -28,20 +28,20 @@ namespace CrazyGoat\ScanMePHP\Encoding\MaxiCode;
  */
 final class StructuredCarrierMessage
 {
-    public const POSTCODE_BITS = 30;
+    public const int POSTCODE_BITS = 30;
 
-    public const LENGTH_BITS = 6;
+    public const int LENGTH_BITS = 6;
 
-    public const COUNTRY_BITS = 10;
+    public const int COUNTRY_BITS = 10;
 
-    public const SERVICE_BITS = 10;
+    public const int SERVICE_BITS = 10;
 
-    public const ALPHANUMERIC_POSTCODE_LENGTH = 6;
+    public const int ALPHANUMERIC_POSTCODE_LENGTH = 6;
 
-    public const MAX_NUMERIC_POSTCODE_DIGITS = 9;
+    public const int MAX_NUMERIC_POSTCODE_DIGITS = 9;
 
     /** The country and service class are three-digit ISO codes. */
-    public const MAX_CODE = 999;
+    public const int MAX_CODE = 999;
 
     /**
      * The ten primary codewords, mode codeword first.

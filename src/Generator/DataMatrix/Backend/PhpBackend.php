@@ -19,9 +19,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * primitive polynomial and generator base — the arithmetic is the same as QR's,
  * the parameters are not.
  */
-final class PhpBackend implements BackendInterface
+final readonly class PhpBackend implements BackendInterface
 {
-    private readonly SymbolBuilder $builder;
+    private SymbolBuilder $builder;
 
     public function __construct(?SymbolBuilder $builder = null)
     {

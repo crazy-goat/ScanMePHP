@@ -26,9 +26,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * over the expansion. Computing it over the caller's bytes would produce a
  * character a scanner disagrees with on every extended symbol.
  */
-final class PhpBackend implements BackendInterface
+final readonly class PhpBackend implements BackendInterface
 {
-    public function __construct(private readonly Mode $mode = Mode::Standard)
+    public function __construct(private Mode $mode = Mode::Standard)
     {
     }
 

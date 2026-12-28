@@ -20,13 +20,13 @@ namespace CrazyGoat\ScanMePHP\Generator\IntelligentMail;
  * so anything that overflows the thirteen bytes throws instead of wrapping:
  * the whole point of the class is that the value is never approximate.
  */
-final class Number
+final readonly class Number
 {
     /** Thirteen bytes: 104 bits, the smallest whole number of them that holds 102. */
-    public const BYTES = 13;
+    public const int BYTES = 13;
 
     /** @param list<int> $bytes most significant first */
-    private function __construct(private readonly array $bytes)
+    private function __construct(private array $bytes)
     {
     }
 

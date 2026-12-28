@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 class DataBarLimitedReferenceTest extends TestCase
 {
     /** The largest number a Limited symbol carries: indicator digits 0 and 1. */
-    private const MAX_VALUE = 1999999999999;
+    private const int MAX_VALUE = 1999999999999;
 
     /** @return \Generator<string, array{string, string}> */
     public static function referenceProvider(): \Generator

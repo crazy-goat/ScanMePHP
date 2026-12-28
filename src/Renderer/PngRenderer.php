@@ -20,7 +20,7 @@ use CrazyGoat\ScanMePHP\Symbol;
  * a fixed repertoire — so the renderer reports which characters it has instead
  * of drawing holes where a glyph is missing.
  */
-final class PngRenderer implements RendererInterface
+final readonly class PngRenderer implements RendererInterface
 {
     use LimitsSize;
     use ValidatesColor;
@@ -28,9 +28,9 @@ final class PngRenderer implements RendererInterface
     private const int MAX_PIXELS = 20000;
 
     /** Blank module rows between the symbol and each text line. */
-    private const TEXT_GAP = 1;
+    private const int TEXT_GAP = 1;
 
-    private readonly PngEncoder $encoder;
+    private PngEncoder $encoder;
 
     public function __construct()
     {

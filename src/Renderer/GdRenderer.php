@@ -18,7 +18,7 @@ use CrazyGoat\ScanMePHP\Symbol;
  * Not registered in Defaults, because it needs an extension: add it to a Registry
  * or call render() on a generated Symbol.
  */
-final class GdRenderer implements RendererInterface
+final readonly class GdRenderer implements RendererInterface
 {
     use LaysOutRaster;
     use ValidatesColor;
@@ -33,7 +33,7 @@ final class GdRenderer implements RendererInterface
     private const int FONT = 5;
 
     public function __construct(
-        private readonly GdFormat $format = GdFormat::Png,
+        private GdFormat $format = GdFormat::Png,
     ) {
     }
 

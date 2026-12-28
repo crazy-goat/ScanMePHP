@@ -47,7 +47,7 @@ final class ApplicationIdentifier
      *
      * @var array<int|string, array{int, int, bool}>
      */
-    public const IDENTIFIERS = [
+    public const array IDENTIFIERS = [
         '00' => [18, 18, true], '01' => [14, 14, true], '02' => [14, 14, true], '03' => [14, 14, true],
         '10' => [1, 20, false], '11' => [6, 6, true], '12' => [6, 6, true], '13' => [6, 6, true],
         '15' => [6, 6, true], '16' => [6, 6, true], '17' => [6, 6, true], '20' => [2, 2, true],
@@ -200,16 +200,16 @@ final class ApplicationIdentifier
      *
      * @var array<int|string, list<int>>
      */
-    public const LENGTH_SETS = [
+    public const array LENGTH_SETS = [
         '7007' => [6, 12],
         '7011' => [6, 10],
         '8008' => [8, 10, 12],
     ];
 
     /** The shortest and longest an identifier can be. */
-    public const MIN_LENGTH = 2;
+    public const int MIN_LENGTH = 2;
 
-    public const MAX_LENGTH = 4;
+    public const int MAX_LENGTH = 4;
 
     /**
      * Every identifier, as the strings they are written as.

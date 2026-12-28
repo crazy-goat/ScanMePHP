@@ -33,9 +33,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * drawn as Reply Paid and drawn as ordinary mail are two different articles
  * and nothing in the data says which. See {@see AustraliaPostOptions}.
  */
-final class AustraliaPostGenerator implements GeneratorInterface
+final readonly class AustraliaPostGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

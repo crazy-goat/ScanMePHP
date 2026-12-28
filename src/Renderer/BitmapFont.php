@@ -21,12 +21,12 @@ namespace CrazyGoat\ScanMePHP\Renderer;
  */
 final class BitmapFont
 {
-    public const WIDTH = 5;
+    public const int WIDTH = 5;
 
-    public const HEIGHT = 7;
+    public const int HEIGHT = 7;
 
     /** Blank columns between adjacent glyphs. */
-    public const TRACKING = 1;
+    public const int TRACKING = 1;
 
     /**
      * One entry per supported character: HEIGHT rows of WIDTH cells, '#' dark.
@@ -37,7 +37,7 @@ final class BitmapFont
      * PNG refuse any payload carrying lowercase or most punctuation. The
      * decoder round-trip suite caught it.
      */
-    private const GLYPHS = [
+    private const array GLYPHS = [
         '0' => ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'],
         '1' => ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
         '2' => ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],

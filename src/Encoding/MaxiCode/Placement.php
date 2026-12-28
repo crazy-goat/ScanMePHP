@@ -17,7 +17,7 @@ final class Placement
      *
      * @var array<int, list<array{int, int}>>
      */
-    private const CELLS = [
+    private const array CELLS = [
         0 => [[11, 16], [11, 17], [10, 16], [15, 19], [9, 16], [17, 19]],
         1 => [[22, 16], [21, 17], [23, 12], [23, 13], [22, 12], [22, 13]],
         2 => [[20, 10], [12, 10], [10, 12], [10, 13], [9, 12], [9, 13]],
@@ -169,7 +169,7 @@ final class Placement
      *
      * @var list<array{int, int}>
      */
-    private const FIXED_DARK = [
+    private const array FIXED_DARK = [
         [0, 28],
         [0, 29],
         [9, 10],

@@ -46,11 +46,11 @@ final class HighLevelEncoder
      * A binary run's length field holds up to 31 directly; beyond that it holds
      * a zero and eleven more bits counting from 31.
      */
-    private const SHORT_RUN = 31;
+    private const int SHORT_RUN = 31;
 
     private const MAX_RUN = self::SHORT_RUN + 2047;
 
-    private const LONG_RUN_EXTRA = 11;
+    private const int LONG_RUN_EXTRA = 11;
 
     /** @return list<int> The message bits, most significant first */
     public function encode(string $data): array

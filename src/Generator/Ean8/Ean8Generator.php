@@ -20,9 +20,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  *
  * Accepts 7 digits and computes the check digit, or 8 and verifies it.
  */
-final class Ean8Generator implements GeneratorInterface
+final readonly class Ean8Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

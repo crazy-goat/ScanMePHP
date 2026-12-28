@@ -45,7 +45,7 @@ class AztecReferenceTest extends TestCase
      * testEveryListedDivergenceIsRealKeepsThisHonest: an entry that starts
      * agreeing has to be removed, so the list cannot quietly grow stale.
      */
-    private const ENCODERS_DISAGREE = [
+    private const array ENCODERS_DISAGREE = [
         '48454c4c4f78574f524c44',
         '68747470733a2f2f6578616d706c652e636f6d2f61',
         '68747470733a2f2f6578616d706c652e636f6d2f70726f64756374732f31323334353f7265663d7172',

@@ -17,15 +17,15 @@ use CrazyGoat\ScanMePHP\Generator\Gs1\ElementString;
  *
  * @internal
  */
-final class Characters
+final readonly class Characters
 {
     private function __construct(
         /** @var list<list<int>> every character's widths, the check character first */
-        public readonly array $widths,
+        public array $widths,
         /** The checksum residue, modulo 211. */
-        public readonly int $checksum,
+        public int $checksum,
         /** The check character's own twelve-bit value. */
-        public readonly int $checkCharacter,
+        public int $checkCharacter,
     ) {
     }
 

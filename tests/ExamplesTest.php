@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ExamplesTest extends TestCase
 {
-    private const DIRECTORY = __DIR__ . '/../examples';
+    private const string DIRECTORY = __DIR__ . '/../examples';
 
     /** @return iterable<string, array{string}> */
     public static function exampleProvider(): iterable

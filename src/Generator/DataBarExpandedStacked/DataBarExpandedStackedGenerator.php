@@ -27,9 +27,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * holding a single character, so some payloads take one more character of
  * padding here than they would in a line.
  */
-final class DataBarExpandedStackedGenerator implements GeneratorInterface
+final readonly class DataBarExpandedStackedGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

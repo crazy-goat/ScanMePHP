@@ -21,6 +21,6 @@ final class EncoderMaskVersionTest extends TestCase
     {
         $this->expectException(InvalidConfigurationException::class);
 
-        (new Encoder())->$method('0109501101020917', ErrorCorrectionLevel::Medium, $version, 0);
+        (new Encoder())->{$method}('0109501101020917', ErrorCorrectionLevel::Medium, $version, 0);
     }
 }

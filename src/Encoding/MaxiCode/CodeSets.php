@@ -36,39 +36,39 @@ namespace CrazyGoat\ScanMePHP\Encoding\MaxiCode;
  */
 final class CodeSets
 {
-    public const A = 0;
-    public const B = 1;
-    public const C = 2;
-    public const D = 3;
-    public const E = 4;
+    public const int A = 0;
+    public const int B = 1;
+    public const int C = 2;
+    public const int D = 3;
+    public const int E = 4;
 
-    public const COUNT = 5;
+    public const int COUNT = 5;
 
     /** Reads the next nine digits as a thirty-bit number; see {@see Compaction}. */
-    public const NUMERIC_LATCH = 31;
+    public const int NUMERIC_LATCH = 31;
 
-    public const LATCH_A = 58;
+    public const int LATCH_A = 58;
 
-    public const LATCH_B = 63;
+    public const int LATCH_B = 63;
 
-    public const SHIFT_B = 59;
+    public const int SHIFT_B = 59;
 
-    public const SHIFT_A = 59;
+    public const int SHIFT_A = 59;
 
     /** Shift the next two, then the next three, characters into A. Set B only. */
-    public const SHIFT_TWO_A = 56;
+    public const int SHIFT_TWO_A = 56;
 
-    public const SHIFT_THREE_A = 57;
+    public const int SHIFT_THREE_A = 57;
 
     /** Shifts into C, D and E, from any set; doubled, they latch. */
-    public const SHIFT = [self::C => 60, self::D => 61, self::E => 62];
+    public const array SHIFT = [self::C => 60, self::D => 61, self::E => 62];
 
     /**
      * Every value each set carries directly, as value => byte.
      *
      * @var array<int, array<int, int>>
      */
-    private const CHARACTERS = [
+    private const array CHARACTERS = [
         self::A => [
             0 => 0x0D, 1 => 0x41, 2 => 0x42, 3 => 0x43, 4 => 0x44, 5 => 0x45, 6 => 0x46, 7 => 0x47,
             8 => 0x48, 9 => 0x49, 10 => 0x4A, 11 => 0x4B, 12 => 0x4C, 13 => 0x4D, 14 => 0x4E, 15 => 0x4F,
@@ -123,7 +123,7 @@ final class CodeSets
      *
      * @var array<int, int>
      */
-    private const PAD = [self::A => 33, self::B => 33, self::E => 28];
+    private const array PAD = [self::A => 33, self::B => 33, self::E => 28];
 
     /** @var array<int, array<int, int>>|null byte => set => value */
     private static ?array $byByte = null;

@@ -34,10 +34,10 @@ use PHPUnit\Framework\TestCase;
  */
 class RendererTest extends TestCase
 {
-    private const QUIET = 4;
+    private const int QUIET = 4;
 
     /** Dark modules in one 7×7 QR finder pattern: a 5×5 ring plus a 3×3 centre. */
-    private const FINDER_DARK = 33;
+    private const int FINDER_DARK = 33;
 
     /**
      * bool[]-, int[]- and string-backed copies of one symbol.

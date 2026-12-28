@@ -13,7 +13,7 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * the check digit, so it is never optional here. That is the whole difference
  * between this and a fourteen-digit ITF.
  */
-final class Itf14Options implements GeneratorOptionsInterface
+final readonly class Itf14Options implements GeneratorOptionsInterface
 {
     /**
      * @param bool $bearerBar Draw the bearer bar, the solid frame around the
@@ -27,8 +27,8 @@ final class Itf14Options implements GeneratorOptionsInterface
      *        matching the reason the bearer bar exists.
      */
     public function __construct(
-        public readonly bool $bearerBar = true,
-        public readonly int $wideRatio = 3,
+        public bool $bearerBar = true,
+        public int $wideRatio = 3,
     ) {
         if ($this->wideRatio < 2 || $this->wideRatio > 3) {
             throw new \InvalidArgumentException(sprintf(

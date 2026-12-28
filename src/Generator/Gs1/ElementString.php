@@ -24,7 +24,7 @@ namespace CrazyGoat\ScanMePHP\Generator\Gs1;
  * the standard — it is refused with a message saying so, which beats parsing it
  * into something the caller did not write.
  */
-final class ElementString
+final readonly class ElementString
 {
     /**
      * The byte that separates two element strings.
@@ -34,10 +34,10 @@ final class ElementString
      * a reader hands back. Each symbology turns it into its own FNC1 on the
      * way in: a symbol character in Code 128, a codeword in Data Matrix.
      */
-    public const SEPARATOR = "\x1d";
+    public const string SEPARATOR = "\x1d";
 
     /** @param non-empty-list<array{string, string}> $elements Identifier and its data */
-    private function __construct(public readonly array $elements)
+    private function __construct(public array $elements)
     {
     }
 

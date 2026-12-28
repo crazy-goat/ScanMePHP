@@ -24,9 +24,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * sitting in the middle of a digit run changes whether leaving set C for it is
  * worth the switch, and only the encoder is in a position to weigh that.
  */
-final class PhpBackend implements BackendInterface
+final readonly class PhpBackend implements BackendInterface
 {
-    private readonly Encoder $encoder;
+    private Encoder $encoder;
 
     public function __construct(?Encoder $encoder = null)
     {

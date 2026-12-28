@@ -15,7 +15,7 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  *
  * The reading mode is deliberately not here — see Mode.
  */
-final class Code39Options implements GeneratorOptionsInterface
+final readonly class Code39Options implements GeneratorOptionsInterface
 {
     /**
      * @param bool $checkCharacter Append the modulo-43 check character.
@@ -28,8 +28,8 @@ final class Code39Options implements GeneratorOptionsInterface
      *        narrowest legal symbol and what reference encoders emit.
      */
     public function __construct(
-        public readonly bool $checkCharacter = false,
-        public readonly int $wideRatio = 2,
+        public bool $checkCharacter = false,
+        public int $wideRatio = 2,
     ) {
         if ($this->wideRatio < 2 || $this->wideRatio > 3) {
             throw new \InvalidArgumentException(sprintf(

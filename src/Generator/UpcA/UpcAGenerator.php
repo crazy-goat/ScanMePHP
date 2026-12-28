@@ -20,9 +20,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  *
  * Accepts 11 digits and computes the check digit, or 12 and verifies it.
  */
-final class UpcAGenerator implements GeneratorInterface
+final readonly class UpcAGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

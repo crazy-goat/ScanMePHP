@@ -21,14 +21,14 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * the height that buys that. At 13X it no longer holds, which is why a
  * truncated symbol is for a scanner passed straight over it.
  */
-final class DataBarOmniOptions implements GeneratorOptionsInterface
+final readonly class DataBarOmniOptions implements GeneratorOptionsInterface
 {
     /**
      * @param bool $truncated Print at 13X instead of 33X. The bars are
      *        identical; what is given up is the omnidirectional scan.
      */
     public function __construct(
-        public readonly bool $truncated = false,
+        public bool $truncated = false,
     ) {
     }
 }

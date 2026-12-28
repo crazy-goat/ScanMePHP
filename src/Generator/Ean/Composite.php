@@ -48,7 +48,7 @@ final class Composite
      * zone is not part of this: it is the margin outside the pair, not the gap
      * within it.
      */
-    public const SEPARATION = 7;
+    public const int SEPARATION = 7;
 
     /**
      * Module rows given over to the add-on's digits, taken off the top of its
@@ -58,7 +58,7 @@ final class Composite
      * against bars of sixty-four, and an add-on whose bars were dramatically
      * shorter would look wrong rather than standard.
      */
-    public const ADDON_TEXT_ROWS = 4;
+    public const int ADDON_TEXT_ROWS = 4;
 
     /**
      * The symbologies an add-on may be printed beside.
@@ -70,14 +70,14 @@ final class Composite
      * refuses everywhere else, and there is no reason to make an exception for
      * the one case where the mistake reaches a till.
      */
-    private const MAIN = [
+    private const array MAIN = [
         Symbology::Ean13->value,
         Symbology::UpcA->value,
         Symbology::UpcE->value,
     ];
 
     /** And the two that are add-ons. */
-    private const ADDON = [
+    private const array ADDON = [
         Symbology::Ean2->value,
         Symbology::Ean5->value,
     ];

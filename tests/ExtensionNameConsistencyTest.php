@@ -23,10 +23,10 @@ use PHPUnit\Framework\TestCase;
  */
 class ExtensionNameConsistencyTest extends TestCase
 {
-    private const EXTENSION_NAME = 'scanmeqr';
+    private const string EXTENSION_NAME = 'scanmeqr';
 
     /** Every place that decides whether the extension is present. */
-    private const SELECTION_PATHS = [
+    private const array SELECTION_PATHS = [
         'src/Generator/Qr/Backend/NativeBackend.php',
         'src/NativeEncoder.php',
         'src/Composer/Plugin.php',

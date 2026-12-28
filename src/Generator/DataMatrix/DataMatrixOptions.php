@@ -13,7 +13,7 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * recovery data per symbol size, which is why the capabilities report no
  * levels. What remains is the symbol's shape.
  */
-final class DataMatrixOptions implements GeneratorOptionsInterface
+final readonly class DataMatrixOptions implements GeneratorOptionsInterface
 {
     /**
      * @param bool $rectangular Use the rectangular sizes (8×18 through 16×48)
@@ -24,8 +24,8 @@ final class DataMatrixOptions implements GeneratorOptionsInterface
      *        Encoding fails if the data does not fit it.
      */
     public function __construct(
-        public readonly bool $rectangular = false,
-        public readonly ?string $size = null,
+        public bool $rectangular = false,
+        public ?string $size = null,
     ) {
         if ($this->size !== null && !Specs::byName($this->size) instanceof \CrazyGoat\ScanMePHP\Generator\DataMatrix\SymbolSpec) {
             throw new \InvalidArgumentException(sprintf(

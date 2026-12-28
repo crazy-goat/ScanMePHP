@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  */
 class Code93Test extends TestCase
 {
-    private const BARS_PER_CHARACTER = 3;
+    private const int BARS_PER_CHARACTER = 3;
 
     /**
      * The invariant that makes Code 93 dense: every character starts on a bar

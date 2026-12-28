@@ -24,7 +24,7 @@ use CrazyGoat\ScanMePHP\Symbol;
 final class SymbolBuilder
 {
     /** Minimum blank margin around the symbol, in modules (ISO/IEC 16022 §5.3). */
-    public const QUIET_ZONE = 1;
+    public const int QUIET_ZONE = 1;
 
     private ?ReedSolomon256 $reedSolomon = null;
 

@@ -29,13 +29,13 @@ namespace CrazyGoat\ScanMePHP\Generator\AustraliaPost;
 final readonly class Payload
 {
     /** The Delivery Point Identifier, in digits. */
-    public const SORTING_CODE_LENGTH = 8;
+    public const int SORTING_CODE_LENGTH = 8;
 
     /** A customer field carries nothing at all, or one of these widths. */
-    public const CUSTOMER_FIELD_BARS = [0 => 1, 5 => 16, 8 => 16, 10 => 31, 15 => 31];
+    public const array CUSTOMER_FIELD_BARS = [0 => 1, 5 => 16, 8 => 16, 10 => 31, 15 => 31];
 
     /** The customer field lengths the N table fills; the rest are C table. */
-    public const NUMERIC_LENGTHS = [8, 15];
+    public const array NUMERIC_LENGTHS = [8, 15];
 
     private function __construct(
         public string $sortingCode,

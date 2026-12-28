@@ -16,16 +16,16 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
 use CrazyGoat\ScanMePHP\Symbol;
 use CrazyGoat\ScanMePHP\Symbology;
 
-final class QrGenerator implements GeneratorInterface
+final readonly class QrGenerator implements GeneratorInterface
 {
     /**
      * Longest byte-mode payload a version 40 symbol holds, per error
      * correction level, indexed by ErrorCorrectionLevel::value.
      * Source: ISO/IEC 18004:2015 Table 7.
      */
-    private const MAX_BYTES = [2953, 2331, 1663, 1273];
+    private const array MAX_BYTES = [2953, 2331, 1663, 1273];
 
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

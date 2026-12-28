@@ -22,9 +22,9 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * encoder will reach for a larger version rather than quietly hand back a
  * weaker one.
  */
-final class MicroQrOptions implements GeneratorOptionsInterface
+final readonly class MicroQrOptions implements GeneratorOptionsInterface
 {
-    public const MIN_MASK = 0;
+    public const int MIN_MASK = 0;
 
     public const MAX_MASK = Specs::MASKS - 1;
 
@@ -41,9 +41,9 @@ final class MicroQrOptions implements GeneratorOptionsInterface
      *        a different pattern here.
      */
     public function __construct(
-        public readonly ?ErrorCorrectionLevel $errorCorrection = null,
-        public readonly ?Version $version = null,
-        public readonly ?int $mask = null,
+        public ?ErrorCorrectionLevel $errorCorrection = null,
+        public ?Version $version = null,
+        public ?int $mask = null,
     ) {
         if ($errorCorrection === ErrorCorrectionLevel::High) {
             throw new \InvalidArgumentException(

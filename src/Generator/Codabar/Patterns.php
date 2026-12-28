@@ -20,10 +20,10 @@ namespace CrazyGoat\ScanMePHP\Generator\Codabar;
 final class Patterns
 {
     /** The sixteen data characters, in the order the standard numbers them. */
-    public const CHARACTERS = '0123456789-$:/.+';
+    public const string CHARACTERS = '0123456789-$:/.+';
 
     /** The four delimiters, which are patterns but not data. */
-    public const DELIMITERS = 'ABCD';
+    public const string DELIMITERS = 'ABCD';
 
     /**
      * Element widths per character, read bar-space-bar-space-bar-space-bar.
@@ -34,7 +34,7 @@ final class Patterns
      *
      * @var array<int|string, string>
      */
-    public const PATTERNS = [
+    public const array PATTERNS = [
         '0' => 'nnnnnww',
         '1' => 'nnnnwwn',
         '2' => 'nnnwnnw',
@@ -58,16 +58,16 @@ final class Patterns
     ];
 
     /** Elements per character: four bars and three spaces. */
-    public const ELEMENTS = 7;
+    public const int ELEMENTS = 7;
 
     /** One narrow space between characters. */
-    public const INTER_CHARACTER_GAP = 1;
+    public const int INTER_CHARACTER_GAP = 1;
 
     /** Minimum quiet zone either side, in narrow modules. */
-    public const QUIET_ZONE = 10;
+    public const int QUIET_ZONE = 10;
 
     /** A legible default; the standard states height as a fraction of length. */
-    public const BAR_HEIGHT = 50;
+    public const int BAR_HEIGHT = 50;
 
     /** Whether every character of $data is a Codabar data character. */
     public static function isEncodable(string $data): bool

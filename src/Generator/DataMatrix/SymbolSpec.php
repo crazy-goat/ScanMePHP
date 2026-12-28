@@ -15,16 +15,16 @@ namespace CrazyGoat\ScanMePHP\Generator\DataMatrix;
  *
  * @internal
  */
-final class SymbolSpec
+final readonly class SymbolSpec
 {
     public function __construct(
-        public readonly int $rows,
-        public readonly int $cols,
-        public readonly int $regionRows,
-        public readonly int $regionCols,
-        public readonly int $dataWords,
-        public readonly int $eccWords,
-        public readonly int $blocks,
+        public int $rows,
+        public int $cols,
+        public int $regionRows,
+        public int $regionCols,
+        public int $dataWords,
+        public int $eccWords,
+        public int $blocks,
     ) {
     }
 

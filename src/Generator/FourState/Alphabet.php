@@ -28,7 +28,7 @@ namespace CrazyGoat\ScanMePHP\Generator\FourState;
 final class Alphabet
 {
     /** Six times six characters, in the order the nibble pairs enumerate them. */
-    public const CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    public const string CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     /**
      * A character's place in the alphabet.

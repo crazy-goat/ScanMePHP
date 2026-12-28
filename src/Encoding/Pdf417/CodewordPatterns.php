@@ -30,10 +30,10 @@ namespace CrazyGoat\ScanMePHP\Encoding\Pdf417;
 final class CodewordPatterns
 {
     /** The number of distinct values a codeword can take, and the field size. */
-    public const VALUES = 929;
+    public const int VALUES = 929;
 
     /** @var array<int, list<int>> Cluster to value to seventeen-bit pattern */
-    private const PATTERNS = [
+    private const array PATTERNS = [
         0 => [
             0x1D5C0, 0x1EAF0, 0x1F57C, 0x1D4E0, 0x1EA78, 0x1F53E, 0x1A8C0, 0x1D470,
             0x1A860, 0x15040, 0x1A830, 0x15020, 0x1ADC0, 0x1D6F0, 0x1EB7C, 0x1ACE0,

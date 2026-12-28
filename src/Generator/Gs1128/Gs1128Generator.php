@@ -36,9 +36,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * '(01)09501101020917(10)LOT0001' — and puts the FNC1 separators where the
  * table says they go.
  */
-final class Gs1128Generator implements GeneratorInterface
+final readonly class Gs1128Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

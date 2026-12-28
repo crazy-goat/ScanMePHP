@@ -28,7 +28,7 @@ use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 final class Segment
 {
     /** ISO/IEC 18004:2015 Table 5, in index order — the index *is* the value. */
-    public const ALPHANUMERIC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+    public const string ALPHANUMERIC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
     /** Bits a run of $count digits costs, header excluded. */
     public static function numericBits(int $count): int

@@ -27,9 +27,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * option, and it scales the ascender, tracker and descender together because
  * their ratio is what the symbology means.
  */
-final class KixGenerator implements GeneratorInterface
+final readonly class KixGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

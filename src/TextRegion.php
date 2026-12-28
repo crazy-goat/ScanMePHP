@@ -16,7 +16,7 @@ namespace CrazyGoat\ScanMePHP;
  * The span is in the symbol's own module columns, quiet zone excluded, the
  * same coordinates as the modules. A renderer adds its own offsets.
  */
-final class TextRegion
+final readonly class TextRegion
 {
     /**
      * @param string $text The line to draw. Empty is not a region.
@@ -25,10 +25,10 @@ final class TextRegion
      * @param int $width Module columns it spans
      */
     public function __construct(
-        public readonly string $text,
-        public readonly TextPlacement $placement,
-        public readonly int $x,
-        public readonly int $width,
+        public string $text,
+        public TextPlacement $placement,
+        public int $x,
+        public int $width,
     ) {
         if ($this->text === '') {
             throw new \InvalidArgumentException('A text region needs text; omit the region instead');

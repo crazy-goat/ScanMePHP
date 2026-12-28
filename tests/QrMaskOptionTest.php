@@ -29,9 +29,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class QrMaskOptionTest extends TestCase
 {
-    private const PAYLOAD = 'https://example.com/order/4471';
+    private const string PAYLOAD = 'https://example.com/order/4471';
 
-    private const GS1 = '(01)09501101020917(10)LOT0001';
+    private const string GS1 = '(01)09501101020917(10)LOT0001';
 
     /** @return iterable<string, array{int}> */
     public static function maskProvider(): iterable

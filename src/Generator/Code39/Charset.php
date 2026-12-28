@@ -24,10 +24,10 @@ final class Charset
      * The 43 characters, in symbol-value order — which is also the order the
      * modulo-43 check character is computed in, so the index is the value.
      */
-    public const CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
+    public const string CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
 
     /** Narrow and wide elements, indexed by symbol value. */
-    private const PATTERNS = [
+    private const array PATTERNS = [
         'nnnwwnwnn', 'wnnwnnnnw', 'nnwwnnnnw', 'wnwwnnnnn', 'nnnwwnnnw', 'wnnwwnnnn', 'nnwwwnnnn', 'nnnwnnwnw',
         'wnnwnnwnn', 'nnwwnnwnn', 'wnnnnwnnw', 'nnwnnwnnw', 'wnwnnwnnn', 'nnnnwwnnw', 'wnnnwwnnn', 'nnwnwwnnn',
         'nnnnnwwnw', 'wnnnnwwnn', 'nnwnnwwnn', 'nnnnwwwnn', 'wnnnnnnww', 'nnwnnnnww', 'wnwnnnnwn', 'nnnnwnnww',
@@ -43,27 +43,27 @@ final class Charset
      * data: a payload containing one would end the symbol early. In extended
      * mode it is reachable as '/J'.
      */
-    public const START_STOP = 'nwnnwnwnn';
+    public const string START_STOP = 'nwnnwnwnn';
 
     /** Check character modulus, i.e. the size of the character set. */
-    public const CHECK_MODULUS = 43;
+    public const int CHECK_MODULUS = 43;
 
     /**
      * One narrow element between characters. The standard allows it to be
      * wider; keeping it at one narrow module is what every reference encoder
      * does and what the fixture was generated with.
      */
-    public const INTER_CHARACTER_GAP = 1;
+    public const int INTER_CHARACTER_GAP = 1;
 
     /** Minimum quiet zone either side, in narrow modules (ISO/IEC 16388 §4.5). */
-    public const QUIET_ZONE = 10;
+    public const int QUIET_ZONE = 10;
 
     /**
      * Default bar height in modules. Code 39 has no fixed height — the
      * standard states it as a fraction of symbol length — so this is a legible
      * default for render options to override.
      */
-    public const BAR_HEIGHT = 50;
+    public const int BAR_HEIGHT = 50;
 
     /**
      * Every ASCII byte as the Code 39 characters that stand for it.
@@ -78,7 +78,7 @@ final class Charset
      *
      * @var list<string>
      */
-    private const EXTENDED = [
+    private const array EXTENDED = [
         // 0
         '%U', '$A', '$B', '$C', '$D', '$E', '$F', '$G',
         // 8

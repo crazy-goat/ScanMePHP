@@ -25,7 +25,7 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * caller who had to pack them into the data string would be reimplementing
  * {@see StructuredCarrierMessage} by hand.
  */
-final class MaxiCodeOptions implements GeneratorOptionsInterface
+final readonly class MaxiCodeOptions implements GeneratorOptionsInterface
 {
     /**
      * @param Mode $mode Which primary message the symbol carries. The default
@@ -40,10 +40,10 @@ final class MaxiCodeOptions implements GeneratorOptionsInterface
      *        numbers mean is the carrier's business, not the standard's.
      */
     public function __construct(
-        public readonly Mode $mode = Mode::Standard,
-        public readonly string $postcode = '',
-        public readonly int $country = 0,
-        public readonly int $service = 0,
+        public Mode $mode = Mode::Standard,
+        public string $postcode = '',
+        public int $country = 0,
+        public int $service = 0,
     ) {
         if (!$mode->isStructured()) {
             if ($postcode !== '' || $country !== 0 || $service !== 0) {

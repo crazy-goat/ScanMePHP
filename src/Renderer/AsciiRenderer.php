@@ -18,18 +18,18 @@ use CrazyGoat\ScanMePHP\TextRegion;
  * the palette — but inversion is not: a symbol printed dark-on-light in a dark
  * terminal is unscannable, so the quiet zone flips with it.
  */
-final class AsciiRenderer implements RendererInterface
+final readonly class AsciiRenderer implements RendererInterface
 {
     use EscapesLabel;
     use LimitsSize;
 
     /** Indexed by top bit | bottom bit << 1, i.e. the digits '0'..'3'. */
-    private const HALF_GLYPHS = [' ', '▀', '▄', '█'];
+    private const array HALF_GLYPHS = [' ', '▀', '▄', '█'];
 
-    private const HALF_GLYPHS_INVERTED = ['█', '▄', '▀', ' '];
+    private const array HALF_GLYPHS_INVERTED = ['█', '▄', '▀', ' '];
 
     public function __construct(
-        private readonly AsciiStyle $style = AsciiStyle::Blocks,
+        private AsciiStyle $style = AsciiStyle::Blocks,
     ) {
     }
 

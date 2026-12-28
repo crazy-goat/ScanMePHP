@@ -17,7 +17,7 @@ namespace CrazyGoat\ScanMePHP\Generator\DataMatrix;
 final class Specs
 {
     /** [rows, cols, regionRows, regionCols, dataWords, eccWords, blocks] */
-    private const TABLE = [
+    private const array TABLE = [
         // Square
         [10, 10, 8, 8, 3, 5, 1],
         [12, 12, 10, 10, 5, 7, 1],

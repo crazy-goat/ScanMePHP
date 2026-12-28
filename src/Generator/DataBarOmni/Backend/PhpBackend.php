@@ -41,10 +41,10 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class PhpBackend implements BackendInterface
 {
     /** Digits before the check digit. */
-    public const PAYLOAD = 13;
+    public const int PAYLOAD = 13;
 
     /** The whole symbol, guards included. */
-    public const MODULES = 96;
+    public const int MODULES = 96;
 
     /**
      * Height in modules for an omnidirectional scan.
@@ -53,10 +53,10 @@ final class PhpBackend implements BackendInterface
      * it squarely, which is exactly the failure worth avoiding: it works on the
      * bench and not at the till.
      */
-    public const BAR_HEIGHT = 33;
+    public const int BAR_HEIGHT = 33;
 
     /** Height in modules once omnidirectional scanning is given up. */
-    public const TRUNCATED_BAR_HEIGHT = 13;
+    public const int TRUNCATED_BAR_HEIGHT = 13;
 
     /**
      * The value the thirteen digits split around, and then the halves again.
@@ -65,7 +65,7 @@ final class PhpBackend implements BackendInterface
      * one's, so the split is exactly a change of base: a half-value is one
      * outside digit and one inside digit written in mixed radix.
      */
-    private const HALF_RANGE = 4537077;
+    private const int HALF_RANGE = 4537077;
 
     public function getName(): string
     {

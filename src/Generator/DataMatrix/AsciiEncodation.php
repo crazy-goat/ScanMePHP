@@ -22,7 +22,7 @@ use CrazyGoat\ScanMePHP\Generator\Gs1\ElementString;
 final class AsciiEncodation
 {
     /** Codeword that escapes the next byte into the 128–255 range. */
-    private const UPPER_SHIFT = 235;
+    private const int UPPER_SHIFT = 235;
 
     /**
      * FNC1. In the first position it marks the symbol as GS1 Data Matrix;
@@ -32,10 +32,10 @@ final class AsciiEncodation
      * between GS1 here and GS1 in Code 128 — there it is a symbol character in
      * either set, here it is one of the 256 values ASCII encodation can emit.
      */
-    private const FNC1 = 232;
+    private const int FNC1 = 232;
 
     /** First pad codeword; the rest are randomised. */
-    private const PAD = 129;
+    private const int PAD = 129;
 
     /**
      * @return list<int> Data codewords, before padding

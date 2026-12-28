@@ -24,7 +24,7 @@ use CrazyGoat\ScanMePHP\RegionRole;
  * to do. The HTML renderers report no hexagons because they draw a grid of
  * cells, not because CSS could not clip one.
  */
-final class RendererCapabilities
+final readonly class RendererCapabilities
 {
     /**
      * @param list<ModuleShape> $moduleShapes Geometries this renderer can draw
@@ -55,14 +55,14 @@ final class RendererCapabilities
      *        that do not fit are exactly the ones the caller cared about.
      */
     public function __construct(
-        public readonly array $moduleShapes = [ModuleShape::Square],
-        public readonly bool $text = true,
-        public readonly bool $color = true,
-        public readonly bool $nonUniformRows = true,
-        public readonly bool $positionedText = false,
-        public readonly bool $drawnRegions = false,
-        public readonly ?string $textCharacters = null,
-        public readonly ?string $optionsClass = null,
+        public array $moduleShapes = [ModuleShape::Square],
+        public bool $text = true,
+        public bool $color = true,
+        public bool $nonUniformRows = true,
+        public bool $positionedText = false,
+        public bool $drawnRegions = false,
+        public ?string $textCharacters = null,
+        public ?string $optionsClass = null,
     ) {
         if ($this->moduleShapes === []) {
             throw new \InvalidArgumentException('A renderer must support at least one module shape');
@@ -120,13 +120,6 @@ final class RendererCapabilities
         if ($this->drawnRegions) {
             return true;
         }
-
-        foreach ($regions as $region) {
-            if ($region->role === RegionRole::RendererDrawn) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($regions, fn (\CrazyGoat\ScanMePHP\Region $region): bool => $region->role !== RegionRole::RendererDrawn);
     }
 }

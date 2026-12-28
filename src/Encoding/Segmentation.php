@@ -47,7 +47,7 @@ namespace CrazyGoat\ScanMePHP\Encoding;
 final class Segmentation
 {
     /** Bits each further character of a run costs, by mode and run position. */
-    private const STEP = [
+    private const array STEP = [
         Mode::Numeric->value => [4, 3, 3],
         Mode::Alphanumeric->value => [6, 5],
         Mode::Byte->value => [8],
@@ -113,7 +113,7 @@ final class Segmentation
     {
         return match ($mode) {
             Mode::Numeric => $character >= '0' && $character <= '9',
-            Mode::Alphanumeric => strpos(Segment::ALPHANUMERIC, $character) !== false,
+            Mode::Alphanumeric => str_contains(Segment::ALPHANUMERIC, $character),
             default => true,
         };
     }

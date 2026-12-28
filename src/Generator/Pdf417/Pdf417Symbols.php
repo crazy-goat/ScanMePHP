@@ -25,7 +25,7 @@ final class Pdf417Symbols
     /**
      * ISO/IEC 15438 §5.8.3 asks for two modules on every side.
      */
-    public const QUIET_ZONE = 2;
+    public const int QUIET_ZONE = 2;
 
     /**
      * @param list<list<bool>> $matrix

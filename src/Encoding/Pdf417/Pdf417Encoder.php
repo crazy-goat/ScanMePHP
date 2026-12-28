@@ -24,14 +24,14 @@ use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
  * codewords, and a caller printing on a label that will be scuffed has better
  * information than a table does.
  */
-final class Pdf417Encoder
+final readonly class Pdf417Encoder
 {
     /** Data columns when the caller does not say; see chooseColumns(). */
-    public const DEFAULT_COLUMNS = 6;
+    public const int DEFAULT_COLUMNS = 6;
 
-    private readonly HighLevelEncoder $highLevel;
+    private HighLevelEncoder $highLevel;
 
-    private readonly ReedSolomonGf929 $reedSolomon;
+    private ReedSolomonGf929 $reedSolomon;
 
     public function __construct()
     {
@@ -101,7 +101,7 @@ final class Pdf417Encoder
      * any encoding. A payload under it may still fail, which is why the
      * encoder throws rather than this returning a promise.
      */
-    private const MAX_PAYLOAD_ESTIMATE = 1108;
+    private const int MAX_PAYLOAD_ESTIMATE = 1108;
 
     /**
      * The column count for a symbol nobody has specified a shape for.

@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
  */
 class IntelligentMailTest extends TestCase
 {
-    private const TRACKING = '01234567094987654321';
+    private const string TRACKING = '01234567094987654321';
 
     public function testTheSymbologyIsRegisteredAndDescribesItself(): void
     {

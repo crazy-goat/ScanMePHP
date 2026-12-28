@@ -41,27 +41,27 @@ use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
  */
 final class Specs
 {
-    public const MIN_VERSION = 1;
+    public const int MIN_VERSION = 1;
 
-    public const MAX_VERSION = 4;
+    public const int MAX_VERSION = 4;
 
     /** Modules of blank margin ISO/IEC 18004 requires on every side. */
-    public const QUIET_ZONE = 2;
+    public const int QUIET_ZONE = 2;
 
     /** Micro QR uses four of QR's eight mask patterns. */
-    public const MASKS = 4;
+    public const int MASKS = 4;
 
     /** Side of the single finder pattern, in modules. */
-    public const FINDER_SIZE = 7;
+    public const int FINDER_SIZE = 7;
 
     /** Width in modules, by version. */
-    private const SIZE = [1 => 11, 2 => 13, 3 => 15, 4 => 17];
+    private const array SIZE = [1 => 11, 2 => 13, 3 => 15, 4 => 17];
 
     /** Data plus error correction, by version. */
-    private const TOTAL_CODEWORDS = [1 => 5, 2 => 10, 3 => 17, 4 => 24];
+    private const array TOTAL_CODEWORDS = [1 => 5, 2 => 10, 3 => 17, 4 => 24];
 
     /** Versions whose last data codeword is four bits rather than eight. */
-    private const FINAL_NIBBLE = [1, 3];
+    private const array FINAL_NIBBLE = [1, 3];
 
     /**
      * Data codewords by version and level; a missing entry is a combination
@@ -69,7 +69,7 @@ final class Specs
      *
      * @var array<int, array<int|string, int>>
      */
-    private const DATA_CODEWORDS = [
+    private const array DATA_CODEWORDS = [
         1 => ['detection' => 3],
         2 => [ErrorCorrectionLevel::Low->value => 5, ErrorCorrectionLevel::Medium->value => 4],
         3 => [ErrorCorrectionLevel::Low->value => 11, ErrorCorrectionLevel::Medium->value => 9],
@@ -88,7 +88,7 @@ final class Specs
      *
      * @var array<int, array<int|string, int>>
      */
-    private const SYMBOL_NUMBER = [
+    private const array SYMBOL_NUMBER = [
         1 => ['detection' => 0],
         2 => [ErrorCorrectionLevel::Low->value => 1, ErrorCorrectionLevel::Medium->value => 2],
         3 => [ErrorCorrectionLevel::Low->value => 3, ErrorCorrectionLevel::Medium->value => 4],
@@ -104,7 +104,7 @@ final class Specs
      * to be in, so saying which would be four bits of nothing in a symbol with
      * twenty to spend.
      */
-    private const MODE_BITS = [1 => 0, 2 => 1, 3 => 2, 4 => 3];
+    private const array MODE_BITS = [1 => 0, 2 => 1, 3 => 2, 4 => 3];
 
     /**
      * The mode indicator's value, which is its position in the list of modes
@@ -112,7 +112,7 @@ final class Specs
      *
      * @var array<int, int>
      */
-    private const MODE_VALUE = [
+    private const array MODE_VALUE = [
         Mode::Numeric->value => 0,
         Mode::Alphanumeric->value => 1,
         Mode::Byte->value => 2,
@@ -126,7 +126,7 @@ final class Specs
      *
      * @var array<int, array<int, int>>
      */
-    private const COUNT_BITS = [
+    private const array COUNT_BITS = [
         1 => [Mode::Numeric->value => 3],
         2 => [Mode::Numeric->value => 4, Mode::Alphanumeric->value => 3],
         3 => [
@@ -144,7 +144,7 @@ final class Specs
     ];
 
     /** Zeroes that close the bit stream when there is room, by version. */
-    private const TERMINATOR_BITS = [1 => 3, 2 => 5, 3 => 7, 4 => 9];
+    private const array TERMINATOR_BITS = [1 => 3, 2 => 5, 3 => 7, 4 => 9];
 
     public static function size(int $version): int
     {

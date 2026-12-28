@@ -24,9 +24,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * GS1-128 — the same symbology plus FNC1 and application identifier parsing —
  * is a data-layer concern and would arrive as its own generator.
  */
-final class Code128Generator implements GeneratorInterface
+final readonly class Code128Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

@@ -24,9 +24,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * correct a wrong EAN check digit. Prepend the zero yourself, or turn on the
  * check digit — which makes an odd payload the encodable one.
  */
-final class ItfGenerator implements GeneratorInterface
+final readonly class ItfGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

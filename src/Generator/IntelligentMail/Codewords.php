@@ -32,25 +32,25 @@ namespace CrazyGoat\ScanMePHP\Generator\IntelligentMail;
 final class Codewords
 {
     /** Codewords in every symbol. */
-    public const COUNT = 10;
+    public const int COUNT = 10;
 
     /** Radix of the eight middle codewords, and the size of the character table. */
-    public const RADIX = 1365;
+    public const int RADIX = 1365;
 
     /** Radix of the last codeword: half of 1365, rounded down, because its low bit is spoken for. */
-    public const LAST_RADIX = 636;
+    public const int LAST_RADIX = 636;
 
     /** What the first codeword can reach before the eleventh check bit is added to it. */
-    public const FIRST_RADIX = 659;
+    public const int FIRST_RADIX = 659;
 
     /** The CRC-11 generator polynomial, x^11 + x^10 + x^9 + x^8 + x^5 + x^4 + x^2 + 1. */
-    private const GENERATOR = 0x0F35;
+    private const int GENERATOR = 0x0F35;
 
     /** Bits of frame check sequence. */
-    private const CHECK_BITS = 11;
+    private const int CHECK_BITS = 11;
 
     /** Bits of the value the first byte carries: 102 is not a multiple of eight. */
-    private const LEADING_BITS = 6;
+    private const int LEADING_BITS = 6;
 
     /**
      * How much each routing code length is offset by.
@@ -60,7 +60,7 @@ final class Codewords
      * every shorter one keeps them apart: nothing is 0, a ZIP is 1 to 100000,
      * a ZIP+4 starts where those end, and so on.
      */
-    private const ROUTING_OFFSET = [0 => 0, 5 => 1, 9 => 100001, 11 => 1000100001];
+    private const array ROUTING_OFFSET = [0 => 0, 5 => 1, 9 => 100001, 11 => 1000100001];
 
     /** The payload as one 102-bit number. */
     public static function value(Payload $payload): Number

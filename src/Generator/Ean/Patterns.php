@@ -19,24 +19,24 @@ namespace CrazyGoat\ScanMePHP\Generator\Ean;
 final class Patterns
 {
     /** Odd-parity digits, drawn at left-hand positions marked L. */
-    public const LEFT_ODD = [
+    public const array LEFT_ODD = [
         '0001101', '0011001', '0010011', '0111101', '0100011',
         '0110001', '0101111', '0111011', '0110111', '0001011',
     ];
 
     /** Even-parity digits, drawn at left-hand positions marked G. */
-    public const LEFT_EVEN = [
+    public const array LEFT_EVEN = [
         '0100111', '0110011', '0011011', '0100001', '0011101',
         '0111001', '0000101', '0010001', '0001001', '0010111',
     ];
 
     /** Right-hand digits: the bitwise complement of LEFT_ODD. */
-    public const RIGHT = [
+    public const array RIGHT = [
         '1110010', '1100110', '1101100', '1000010', '1011100',
         '1001110', '1010000', '1000100', '1001000', '1110100',
     ];
 
-    public const START_GUARD = '101';
+    public const string START_GUARD = '101';
 
     /**
      * Add-on symbols open with a guard of their own, five modules wide.
@@ -45,25 +45,25 @@ final class Patterns
      * concatenated onto a main symbol: the spec puts a gap of at least seven
      * modules between the two, and the guard's leading space is part of it.
      */
-    public const ADDON_START_GUARD = '01011';
+    public const string ADDON_START_GUARD = '01011';
 
     /** Two modules between add-on digits, where the main symbols use none. */
-    public const ADDON_SEPARATOR = '01';
+    public const string ADDON_SEPARATOR = '01';
 
-    public const CENTRE_GUARD = '01010';
+    public const string CENTRE_GUARD = '01010';
 
-    public const END_GUARD = '101';
+    public const string END_GUARD = '101';
 
     /** UPC-E has no centre guard; its trailing guard is six modules wide. */
-    public const UPCE_END_GUARD = '010101';
+    public const string UPCE_END_GUARD = '010101';
 
     /**
      * Nominal bar height at magnification 1, in modules, with the guards
      * descending a further five so the human-readable digits sit between them.
      */
-    public const BAR_HEIGHT = 64;
+    public const int BAR_HEIGHT = 64;
 
-    public const GUARD_DESCENT = 5;
+    public const int GUARD_DESCENT = 5;
 
     /**
      * Which parity each of the two EAN-2 digits uses, selected by the
@@ -73,10 +73,10 @@ final class Patterns
      * redundancy they have — which is also why a scanner refuses an add-on
      * whose parity does not match the digits it read.
      */
-    public const EAN2_PARITY = ['OO', 'OE', 'EO', 'EE'];
+    public const array EAN2_PARITY = ['OO', 'OE', 'EO', 'EE'];
 
     /** The same for EAN-5's five digits, selected by addOnCheckDigit(). */
-    public const EAN5_PARITY = [
+    public const array EAN5_PARITY = [
         'EEOOO', 'EOEOO', 'EOOEO', 'EOOOE', 'OEEOO',
         'OOEEO', 'OOOEE', 'OEOEO', 'OEOOE', 'OOEOE',
     ];

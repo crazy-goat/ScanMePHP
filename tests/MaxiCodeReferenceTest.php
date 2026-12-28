@@ -49,7 +49,7 @@ class MaxiCodeReferenceTest extends TestCase
      *
      * @var list<string>
      */
-    private const ENCODERS_DISAGREE = [
+    private const array ENCODERS_DISAGREE = [
         '4f726465722031323334352c207368697070656420323032362d30312d3135',
     ];
 

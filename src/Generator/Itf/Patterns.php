@@ -35,22 +35,22 @@ final class Patterns
      *
      * @var list<string>
      */
-    public const PATTERNS = [
+    public const array PATTERNS = [
         'nnwwn', 'wnnnw', 'nwnnw', 'wwnnn', 'nnwnw',
         'wnwnn', 'nwwnn', 'nnnww', 'wnnwn', 'nwnwn',
     ];
 
     /** Four narrow elements, whatever the wide-to-narrow ratio is. */
-    public const START = '1010';
+    public const string START = '1010';
 
     /** Elements per digit, two of them wide. */
-    public const ELEMENTS = 5;
+    public const int ELEMENTS = 5;
 
     /** Minimum quiet zone either side, in narrow modules (ISO/IEC 16390 §4.4). */
-    public const QUIET_ZONE = 10;
+    public const int QUIET_ZONE = 10;
 
     /** A legible default; the standard states height as a fraction of length. */
-    public const BAR_HEIGHT = 50;
+    public const int BAR_HEIGHT = 50;
 
     /**
      * The stop guard: a wide bar, a narrow space, a narrow bar.

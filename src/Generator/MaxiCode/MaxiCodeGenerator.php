@@ -32,9 +32,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * to approximate a hexagonal lattice, so they say so instead of producing
  * something that looks like a symbol and does not scan.
  */
-final class MaxiCodeGenerator implements GeneratorInterface
+final readonly class MaxiCodeGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

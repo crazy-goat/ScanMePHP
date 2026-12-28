@@ -330,11 +330,9 @@ final class Symbol
             return $this->modules;
         }
 
-        if ($this->moduleString === null) {
-            // pack() turns both bools and 0/1 ints into NUL/SOH bytes; a plain
-            // implode() would drop false, which renders as a missing module.
-            $this->moduleString = strtr(pack('C*', ...$this->modules), "\0\1", '01');
-        }
+        // pack() turns both bools and 0/1 ints into NUL/SOH bytes; a plain
+        // implode() would drop false, which renders as a missing module.
+        $this->moduleString ??= strtr(pack('C*', ...$this->modules), "\0\1", '01');
 
         return $this->moduleString;
     }

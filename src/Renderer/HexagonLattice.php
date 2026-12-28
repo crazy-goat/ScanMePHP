@@ -33,19 +33,19 @@ use CrazyGoat\ScanMePHP\Symbol;
 final class HexagonLattice
 {
     /** Vertical distance between neighbouring module rows, in modules. */
-    public const ROW_PITCH = 0.86594;
+    public const float ROW_PITCH = 0.86594;
 
-    public const HALF_WIDTH = 0.43;
+    public const float HALF_WIDTH = 0.43;
 
-    public const HALF_HEIGHT = 0.5;
+    public const float HALF_HEIGHT = 0.5;
 
     /** Where the hexagon's sides become vertical, measured from its centre. */
-    public const SHOULDER = 0.25;
+    public const float SHOULDER = 0.25;
 
     /** Ring radii of the bullseye, in modules, outermost first. */
-    public const RING_RADII = [4.108, 2.539, 0.97];
+    public const array RING_RADII = [4.108, 2.539, 0.97];
 
-    public const RING_STROKE = 0.785;
+    public const float RING_STROKE = 0.785;
 
     /**
      * Total height of $rows of hexagons, in modules.
@@ -113,15 +113,7 @@ final class HexagonLattice
      */
     public static function bullseye(Symbol $symbol, Layout $layout): ?array
     {
-        $region = null;
-        foreach ($symbol->getFinderRegions() as $candidate) {
-            if ($candidate->role === RegionRole::RendererDrawn) {
-                $region = $candidate;
-
-                break;
-            }
-        }
-
+        $region = array_find($symbol->getFinderRegions(), fn ($candidate): bool => $candidate->role === RegionRole::RendererDrawn);
         if (!$region instanceof Region) {
             return null;
         }

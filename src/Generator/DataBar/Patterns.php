@@ -38,10 +38,10 @@ namespace CrazyGoat\ScanMePHP\Generator\DataBar;
 final class Patterns
 {
     /** The prime the Omnidirectional checksum lives in. */
-    public const OMNI_MODULUS = 79;
+    public const int OMNI_MODULUS = 79;
 
     /** The prime the Limited checksum lives in. */
-    public const LIMITED_MODULUS = 89;
+    public const int LIMITED_MODULUS = 89;
 
     /**
      * Omnidirectional's nine finder patterns, the one thing here that is a
@@ -55,7 +55,7 @@ final class Patterns
      *
      * @var list<list<int>>
      */
-    public const OMNI_FINDERS = [
+    public const array OMNI_FINDERS = [
         [3, 8, 2, 1, 1],
         [3, 5, 5, 1, 1],
         [3, 3, 7, 1, 1],
@@ -77,7 +77,7 @@ final class Patterns
      *
      * @var CharacterTable
      */
-    public const OUTSIDE = [
+    public const array OUTSIDE = [
         'elements' => 4,
         'offsets' => [0, 161, 961, 2015, 2715],
         'combinations' => [1, 10, 34, 70, 126],
@@ -95,7 +95,7 @@ final class Patterns
      *
      * @var CharacterTable
      */
-    public const INSIDE = [
+    public const array INSIDE = [
         'elements' => 4,
         'offsets' => [0, 336, 1036, 1516],
         'combinations' => [4, 20, 48, 81],
@@ -109,10 +109,10 @@ final class Patterns
     ];
 
     /** Values an outside character can carry. */
-    public const OUTSIDE_VALUES = 2841;
+    public const int OUTSIDE_VALUES = 2841;
 
     /** Values an inside character can carry. */
-    public const INSIDE_VALUES = 1597;
+    public const int INSIDE_VALUES = 1597;
 
     /**
      * The Limited characters' groups: 2013571 values in seven buckets.
@@ -132,7 +132,7 @@ final class Patterns
      *
      * @var CharacterTable
      */
-    public const LIMITED = [
+    public const array LIMITED = [
         'elements' => 7,
         'offsets' => [0, 183064, 820064, 1000776, 1491021, 1979845, 1996939],
         'combinations' => [28, 728, 6454, 203, 2408, 1, 16632],
@@ -146,7 +146,7 @@ final class Patterns
     ];
 
     /** Values a Limited character can carry. */
-    public const LIMITED_VALUES = 2013571;
+    public const int LIMITED_VALUES = 2013571;
 
     /**
      * Limited's eighty-nine finder patterns, as pairs of half-patterns.
@@ -170,7 +170,7 @@ final class Patterns
      *
      * @var list<array{int, int}>
      */
-    public const LIMITED_FINDERS = [
+    public const array LIMITED_FINDERS = [
         [0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8],
         [0, 9], [0, 10], [0, 11], [0, 12], [0, 13], [0, 14], [0, 15], [0, 16],
         [0, 17], [0, 18], [0, 19], [0, 20], [1, 0], [1, 1], [1, 2], [1, 3],
@@ -186,10 +186,10 @@ final class Patterns
     ];
 
     /** Half-patterns a Limited finder is built from. */
-    public const LIMITED_FINDER_HALVES = 21;
+    public const int LIMITED_FINDER_HALVES = 21;
 
     /** The prime the Expanded checksum lives in. */
-    public const EXPANDED_MODULUS = 211;
+    public const int EXPANDED_MODULUS = 211;
 
     /**
      * Expanded's character groups: 4096 values in five buckets.
@@ -211,7 +211,7 @@ final class Patterns
      *
      * @var CharacterTable
      */
-    public const EXPANDED = [
+    public const array EXPANDED = [
         'elements' => 4,
         'offsets' => [0, 348, 1388, 2948, 3988],
         'combinations' => [4, 20, 52, 104, 204],
@@ -225,7 +225,7 @@ final class Patterns
     ];
 
     /** Values an Expanded character carries: twelve bits, all of them used. */
-    public const EXPANDED_VALUES = 4096;
+    public const int EXPANDED_VALUES = 4096;
 
     /**
      * Expanded's six finder patterns.
@@ -237,7 +237,7 @@ final class Patterns
      *
      * @var list<list<int>>
      */
-    public const EXPANDED_FINDERS = [
+    public const array EXPANDED_FINDERS = [
         [1, 8, 4, 1, 1],
         [3, 6, 4, 1, 1],
         [3, 4, 6, 1, 1],
@@ -257,7 +257,7 @@ final class Patterns
      *
      * @var array<int, list<int>>
      */
-    public const EXPANDED_FINDER_SEQUENCES = [
+    public const array EXPANDED_FINDER_SEQUENCES = [
         2 => [0, 0],
         3 => [0, 1, 1],
         4 => [0, 2, 1, 3],
@@ -282,7 +282,7 @@ final class Patterns
      *
      * @var array<int, list<int>>
      */
-    public const EXPANDED_WEIGHTS = [
+    public const array EXPANDED_WEIGHTS = [
         3 => [0, 1, 2],
         4 => [0, 5, 6, 3],
         5 => [0, 5, 6, 3, 4],

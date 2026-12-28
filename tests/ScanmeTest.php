@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
  */
 class ScanmeTest extends TestCase
 {
-    private const URL = 'https://example.com';
+    private const string URL = 'https://example.com';
 
     private Scanme $scanme;
 

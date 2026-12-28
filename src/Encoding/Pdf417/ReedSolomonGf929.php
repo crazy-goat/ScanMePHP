@@ -32,10 +32,10 @@ namespace CrazyGoat\ScanMePHP\Encoding\Pdf417;
 final class ReedSolomonGf929
 {
     /** ISO/IEC 15438 §5.5. The field is the integers modulo this prime. */
-    public const MODULUS = 929;
+    public const int MODULUS = 929;
 
     /** A primitive root modulo 929, so its powers enumerate the whole group. */
-    public const ROOT = 3;
+    public const int ROOT = 3;
 
     /** @var array<int, list<int>> Generator polynomials by degree */
     private array $generators = [];

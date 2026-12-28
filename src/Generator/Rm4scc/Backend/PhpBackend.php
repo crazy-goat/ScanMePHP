@@ -38,7 +38,7 @@ final class PhpBackend implements BackendInterface
      * the ends, because a four-state reader locates the tracker band by
      * finding where the bars stop.
      */
-    public const QUIET_ZONE = 4;
+    public const int QUIET_ZONE = 4;
 
     public function getName(): string
     {

@@ -23,11 +23,11 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * symbol, or the share relative to the data. This option is the first: the
  * fraction of the symbol's codewords that will not be data.
  */
-final class AztecOptions implements GeneratorOptionsInterface
+final readonly class AztecOptions implements GeneratorOptionsInterface
 {
-    public const MIN_ERROR_CORRECTION_PERCENT = 0;
+    public const int MIN_ERROR_CORRECTION_PERCENT = 0;
 
-    public const MAX_ERROR_CORRECTION_PERCENT = 90;
+    public const int MAX_ERROR_CORRECTION_PERCENT = 90;
 
     /**
      * @param int $errorCorrectionPercent The least share of the symbol to give
@@ -47,8 +47,8 @@ final class AztecOptions implements GeneratorOptionsInterface
      *        concrete request.
      */
     public function __construct(
-        public readonly int $errorCorrectionPercent = AztecEncoder::DEFAULT_ERROR_CORRECTION_PERCENT,
-        public readonly ?int $size = null,
+        public int $errorCorrectionPercent = AztecEncoder::DEFAULT_ERROR_CORRECTION_PERCENT,
+        public ?int $size = null,
     ) {
         if (
             $errorCorrectionPercent < self::MIN_ERROR_CORRECTION_PERCENT

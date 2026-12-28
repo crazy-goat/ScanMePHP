@@ -32,11 +32,11 @@ use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
  * cells. The symbol reports it as a finder region and the renderer draws it —
  * which is the whole reason MaxiCode needs a module shape of its own.
  */
-final class MaxiCodeEncoder
+final readonly class MaxiCodeEncoder
 {
-    private readonly ReedSolomonGf2m $reedSolomon;
+    private ReedSolomonGf2m $reedSolomon;
 
-    private readonly HighLevelEncoder $highLevel;
+    private HighLevelEncoder $highLevel;
 
     public function __construct()
     {

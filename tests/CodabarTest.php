@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  */
 class CodabarTest extends TestCase
 {
-    private const BARS_PER_CHARACTER = 4;
+    private const int BARS_PER_CHARACTER = 4;
 
     /**
      * Seven elements, four bars and three spaces, and — unlike every other

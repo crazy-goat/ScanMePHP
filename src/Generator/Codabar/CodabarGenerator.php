@@ -27,9 +27,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * A scanner does report them, so `$symbol->getMetadataValue('characters')` is
  * what a scan will read back and `getText()` is what belongs under the bars.
  */
-final class CodabarGenerator implements GeneratorInterface
+final readonly class CodabarGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

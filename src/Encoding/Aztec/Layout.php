@@ -27,11 +27,11 @@ namespace CrazyGoat\ScanMePHP\Encoding\Aztec;
  *
  * @internal Part of the Aztec encoding pipeline.
  */
-final class Layout
+final readonly class Layout
 {
     public function __construct(
-        private readonly int $layers,
-        private readonly bool $compact,
+        private int $layers,
+        private bool $compact,
     ) {
     }
 

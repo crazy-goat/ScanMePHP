@@ -21,10 +21,10 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class QrSymbols
 {
     /** Modules of blank margin ISO/IEC 18004 requires on every side. */
-    public const QUIET_ZONE = 4;
+    public const int QUIET_ZONE = 4;
 
     /** Side of each of the three finder patterns, in modules. */
-    private const FINDER_SIZE = 7;
+    private const int FINDER_SIZE = 7;
 
     /**
      * @param array<string, mixed> $metadata Anything the symbology adds on top

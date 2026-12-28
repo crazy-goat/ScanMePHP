@@ -51,7 +51,7 @@ final class PhpBackend implements BackendInterface
      * additions; eighteen is where the specification stops and where zint
      * stops with it.
      */
-    public const MAX_LENGTH = 18;
+    public const int MAX_LENGTH = 18;
 
     /**
      * Modules of quiet zone on every side.
@@ -61,7 +61,7 @@ final class PhpBackend implements BackendInterface
      * tracker band: with no start pattern to recognise, white space is the
      * only thing telling a reader where the first character is.
      */
-    public const QUIET_ZONE = 4;
+    public const int QUIET_ZONE = 4;
 
     public function getName(): string
     {

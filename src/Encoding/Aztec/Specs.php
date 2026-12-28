@@ -21,16 +21,16 @@ namespace CrazyGoat\ScanMePHP\Encoding\Aztec;
  */
 final class Specs
 {
-    public const MAX_COMPACT_LAYERS = 4;
+    public const int MAX_COMPACT_LAYERS = 4;
 
-    public const MAX_FULL_LAYERS = 32;
+    public const int MAX_FULL_LAYERS = 32;
 
     /**
      * The reference grid repeats every this many modules, measured from the
      * centre. Only full symbols have one; the largest compact symbol is 27
      * modules across and never reaches the first line.
      */
-    private const GRID_PERIOD = 16;
+    private const int GRID_PERIOD = 16;
 
     /**
      * The layer count and kind behind a module size.

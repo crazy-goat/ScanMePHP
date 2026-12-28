@@ -20,7 +20,7 @@ final class AztecSymbols
      * space around the edge to find the symbol. Renderers add their own margin
      * when a design calls for one.
      */
-    public const QUIET_ZONE = 0;
+    public const int QUIET_ZONE = 0;
 
     /**
      * @param array<int, array<int, bool>> $matrix

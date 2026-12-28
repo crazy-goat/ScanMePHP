@@ -19,7 +19,7 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  * it to the payload — it is an ordinary data character in the symbol either
  * way.
  */
-final class CodabarOptions implements GeneratorOptionsInterface
+final readonly class CodabarOptions implements GeneratorOptionsInterface
 {
     /**
      * @param Delimiter $start Opening delimiter. Carries no data; it exists so
@@ -32,9 +32,9 @@ final class CodabarOptions implements GeneratorOptionsInterface
      *        what reference encoders emit.
      */
     public function __construct(
-        public readonly Delimiter $start = Delimiter::A,
-        public readonly Delimiter $stop = Delimiter::A,
-        public readonly int $wideRatio = 2,
+        public Delimiter $start = Delimiter::A,
+        public Delimiter $stop = Delimiter::A,
+        public int $wideRatio = 2,
     ) {
         if ($this->wideRatio < 2 || $this->wideRatio > 3) {
             throw new \InvalidArgumentException(sprintf(

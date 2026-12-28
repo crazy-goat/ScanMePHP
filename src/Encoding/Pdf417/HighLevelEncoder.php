@@ -42,18 +42,18 @@ namespace CrazyGoat\ScanMePHP\Encoding\Pdf417;
 final class HighLevelEncoder
 {
     /** Latch to text compaction, and the codeword that pads a short symbol. */
-    public const LATCH_TEXT = 900;
+    public const int LATCH_TEXT = 900;
 
     /** Latch to byte compaction, and its variant for a multiple of six. */
-    public const LATCH_BYTE = 901;
+    public const int LATCH_BYTE = 901;
 
-    public const LATCH_BYTE_GROUPED = 924;
+    public const int LATCH_BYTE_GROUPED = 924;
 
     /** Latch to numeric compaction. */
-    public const LATCH_NUMERIC = 902;
+    public const int LATCH_NUMERIC = 902;
 
     /** Byte compaction for exactly one byte, returning to the current mode. */
-    public const SHIFT_BYTE = 913;
+    public const int SHIFT_BYTE = 913;
 
     /**
      * How equal-cost encodings are chosen between.
@@ -90,29 +90,29 @@ final class HighLevelEncoder
      * The weight only ever separates paths of identical cost, because a single
      * unit of cost outweighs any preference a payload can accumulate.
      */
-    private const COST_WEIGHT = 1_000_000;
+    private const int COST_WEIGHT = 1_000_000;
 
     /** Byte compaction, per byte — the only penalty that is not per switch. */
-    private const BYTE_PENALTY = 8;
+    private const int BYTE_PENALTY = 8;
 
     /** Entering numeric compaction, per switch. */
-    private const NUMERIC_PENALTY = 4;
+    private const int NUMERIC_PENALTY = 4;
 
     /** A latch between text submodes, per code. */
-    private const LATCH_PENALTY = 2;
+    private const int LATCH_PENALTY = 2;
 
     /** A shift, which lasts one character and leaves the submode open. */
-    private const SHIFT_PENALTY = 1;
+    private const int SHIFT_PENALTY = 1;
 
-    private const TEXT_STATES = 8;
+    private const int TEXT_STATES = 8;
 
-    private const NUMERIC_BASE = self::TEXT_STATES;
+    private const int NUMERIC_BASE = self::TEXT_STATES;
 
     private const BYTE_BASE = self::NUMERIC_BASE + Compaction::NUMERIC_GROUP;
 
     private const STATES = self::BYTE_BASE + Compaction::BYTE_GROUP;
 
-    private const UNREACHABLE = \PHP_INT_MAX;
+    private const int UNREACHABLE = \PHP_INT_MAX;
 
     /**
      * The data codewords for $data, excluding the length descriptor.

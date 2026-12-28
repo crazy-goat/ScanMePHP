@@ -11,7 +11,7 @@ use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
  *
  * Both settings are in ISO/IEC 16390 and neither has a right answer.
  */
-final class ItfOptions implements GeneratorOptionsInterface
+final readonly class ItfOptions implements GeneratorOptionsInterface
 {
     /**
      * @param bool $checkDigit Append the GS1 modulo-10 check digit. Optional
@@ -26,8 +26,8 @@ final class ItfOptions implements GeneratorOptionsInterface
      *        marginal scan from resolving into a different number.
      */
     public function __construct(
-        public readonly bool $checkDigit = false,
-        public readonly int $wideRatio = 3,
+        public bool $checkDigit = false,
+        public int $wideRatio = 3,
     ) {
         if ($this->wideRatio < 2 || $this->wideRatio > 3) {
             throw new \InvalidArgumentException(sprintf(

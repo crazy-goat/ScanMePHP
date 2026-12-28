@@ -28,9 +28,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * There is also no wide-to-narrow ratio: every character is nine modules of
  * three bars and three spaces, which is where the density comes from.
  */
-final class Code93Generator implements GeneratorInterface
+final readonly class Code93Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

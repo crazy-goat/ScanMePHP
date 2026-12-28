@@ -37,11 +37,11 @@ final class Layout
      * produce a symbol that looks perfectly well-formed and decodes as the
      * wrong version.
      */
-    private const FORMAT_GENERATOR = 0b101_0011_0111;
+    private const int FORMAT_GENERATOR = 0b101_0011_0111;
 
-    private const FORMAT_XOR = 0b100_0100_0100_0101;
+    private const int FORMAT_XOR = 0b100_0100_0100_0101;
 
-    private const FORMAT_BITS = 15;
+    private const int FORMAT_BITS = 15;
 
     /** @var list<list<int>> Row-major modules, 0 light and 1 dark. */
     private array $modules;

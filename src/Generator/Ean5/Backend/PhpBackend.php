@@ -25,10 +25,10 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final class PhpBackend implements BackendInterface
 {
-    public const WIDTH = 48;
+    public const int WIDTH = 48;
 
     /** Digits carried; the checksum that picks their parity is not one of them. */
-    public const DIGITS = 5;
+    public const int DIGITS = 5;
 
     public function getName(): string
     {

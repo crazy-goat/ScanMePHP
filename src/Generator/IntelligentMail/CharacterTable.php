@@ -28,16 +28,16 @@ namespace CrazyGoat\ScanMePHP\Generator\IntelligentMail;
 final class CharacterTable
 {
     /** Bits in one character, one per bar it will be spread across. */
-    public const CHARACTER_BITS = 13;
+    public const int CHARACTER_BITS = 13;
 
     /** Characters in the table, and so the number of codeword values. */
-    public const LENGTH = 1365;
+    public const int LENGTH = 1365;
 
     /** All thirteen-bit patterns with five bits set. */
-    private const FIVE_OF_THIRTEEN = 1287;
+    private const int FIVE_OF_THIRTEEN = 1287;
 
     /** All thirteen-bit patterns with two bits set. */
-    private const TWO_OF_THIRTEEN = 78;
+    private const int TWO_OF_THIRTEEN = 78;
 
     /** @var list<int>|null */
     private static ?array $characters = null;

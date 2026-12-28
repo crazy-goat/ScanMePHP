@@ -20,36 +20,36 @@ namespace CrazyGoat\ScanMePHP\Encoding\Pdf417;
 final class Specs
 {
     /** ISO/IEC 15438 §5.1: one to thirty data columns, three to ninety rows. */
-    public const MIN_COLUMNS = 1;
+    public const int MIN_COLUMNS = 1;
 
-    public const MAX_COLUMNS = 30;
+    public const int MAX_COLUMNS = 30;
 
-    public const MIN_ROWS = 3;
+    public const int MIN_ROWS = 3;
 
-    public const MAX_ROWS = 90;
+    public const int MAX_ROWS = 90;
 
     /**
      * Nine levels, 0 to 8, each doubling the previous one's check codewords.
      */
-    public const MIN_ERROR_CORRECTION_LEVEL = 0;
+    public const int MIN_ERROR_CORRECTION_LEVEL = 0;
 
-    public const MAX_ERROR_CORRECTION_LEVEL = 8;
+    public const int MAX_ERROR_CORRECTION_LEVEL = 8;
 
     /**
      * Data and check codewords together. One short of 929 because the length
      * descriptor counts itself and a codeword value has to stay in the field.
      */
-    public const MAX_CODEWORDS = 928;
+    public const int MAX_CODEWORDS = 928;
 
     /** Seventeen modules per codeword; hence the symbology's name. */
-    public const CODEWORD_MODULES = 17;
+    public const int CODEWORD_MODULES = 17;
 
     /** The start pattern, 8-1-1-1-1-1-1-3, and the stop pattern, one wider. */
-    public const START_PATTERN = 0x1FEA8;
+    public const int START_PATTERN = 0x1FEA8;
 
-    public const STOP_PATTERN = 0x3FA29;
+    public const int STOP_PATTERN = 0x3FA29;
 
-    public const STOP_MODULES = 18;
+    public const int STOP_MODULES = 18;
 
     /**
      * A row's cluster: its index modulo three, times three.

@@ -18,7 +18,7 @@ use CrazyGoat\ScanMePHP\Symbol;
  * Not registered in Defaults, because it needs an extension: add it to a Registry
  * or call render() on a generated Symbol.
  */
-final class ImagickRenderer implements RendererInterface
+final readonly class ImagickRenderer implements RendererInterface
 {
     use LaysOutRaster;
     use ValidatesColor;
@@ -32,7 +32,7 @@ final class ImagickRenderer implements RendererInterface
     private const int FONT_SIZE = 15;
 
     public function __construct(
-        private readonly ImagickFormat $format = ImagickFormat::Png,
+        private ImagickFormat $format = ImagickFormat::Png,
     ) {
     }
 

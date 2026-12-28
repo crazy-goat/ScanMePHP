@@ -22,9 +22,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * caller passing 13 digits is asserting a specific article number and quietly
  * encoding a different one would be worse than failing.
  */
-final class Ean13Generator implements GeneratorInterface
+final readonly class Ean13Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

@@ -40,25 +40,25 @@ use CrazyGoat\ScanMePHP\Generator\Gs1\ElementString;
 final class Encodation
 {
     /** Bits before the variable length field, general purpose. */
-    private const GENERAL_METHOD = '000';
+    private const string GENERAL_METHOD = '000';
 
     /** Bits before the variable length field, AI 01 first. */
-    private const GTIN_METHOD = '01';
+    private const string GTIN_METHOD = '01';
 
     /** Data characters a general purpose symbol cannot go below. */
-    private const MINIMUM_CHARACTERS = 3;
+    private const int MINIMUM_CHARACTERS = 3;
 
     /** Data characters the AI 01 field alone already fills. */
-    private const GTIN_CHARACTERS = 4;
+    private const int GTIN_CHARACTERS = 4;
 
     /** Method, variable length field, indicator digit and item reference. */
-    private const GTIN_HEAD_BITS = 48;
+    private const int GTIN_HEAD_BITS = 48;
 
     /** The most a symbol can carry. */
-    public const MAXIMUM_CHARACTERS = 21;
+    public const int MAXIMUM_CHARACTERS = 21;
 
     /** Digits per ten-bit field of the item reference. */
-    private const TRIPLE = 3;
+    private const int TRIPLE = 3;
 
     /**
      * @param int $charactersPerRow how many characters a stacked row holds, or

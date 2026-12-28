@@ -21,9 +21,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * unlike the rest of the family there is nothing here to verify against — the
  * digits are the payload and the parity is derived from them.
  */
-final class Ean5Generator implements GeneratorInterface
+final readonly class Ean5Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

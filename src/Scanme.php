@@ -24,10 +24,10 @@ use CrazyGoat\ScanMePHP\Options\RenderOptionsInterface;
  * only resolves names, routes option bags to whoever declared them, and
  * refuses combinations that cannot be drawn faithfully.
  */
-final class Scanme
+final readonly class Scanme
 {
     public function __construct(
-        private readonly Registry $registry,
+        private Registry $registry,
     ) {
     }
 

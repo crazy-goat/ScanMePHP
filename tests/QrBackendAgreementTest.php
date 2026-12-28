@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class QrBackendAgreementTest extends TestCase
 {
-    private const LEVELS = [
+    private const array LEVELS = [
         'L' => ErrorCorrectionLevel::Low,
         'M' => ErrorCorrectionLevel::Medium,
         'Q' => ErrorCorrectionLevel::Quartile,

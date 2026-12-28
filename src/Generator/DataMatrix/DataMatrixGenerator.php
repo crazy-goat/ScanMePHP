@@ -22,9 +22,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * recovery data per symbol size — so its capabilities report no levels, and
  * what a caller can influence is the shape.
  */
-final class DataMatrixGenerator implements GeneratorInterface
+final readonly class DataMatrixGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

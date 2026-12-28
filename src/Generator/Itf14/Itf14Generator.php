@@ -26,9 +26,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  *
  * Accepts 13 digits and computes the check digit, or 14 and verifies it.
  */
-final class Itf14Generator implements GeneratorInterface
+final readonly class Itf14Generator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

@@ -13,13 +13,13 @@ namespace CrazyGoat\ScanMePHP;
  * therefore ship the correct zone with the symbol and render options only
  * scale it, so a caller cannot accidentally produce an unscannable symbol.
  */
-final class QuietZone
+final readonly class QuietZone
 {
     public function __construct(
-        public readonly int $left = 0,
-        public readonly int $right = 0,
-        public readonly int $top = 0,
-        public readonly int $bottom = 0,
+        public int $left = 0,
+        public int $right = 0,
+        public int $top = 0,
+        public int $bottom = 0,
     ) {
         if ($this->left < 0 || $this->right < 0 || $this->top < 0 || $this->bottom < 0) {
             throw new \InvalidArgumentException('Quiet zone widths cannot be negative');

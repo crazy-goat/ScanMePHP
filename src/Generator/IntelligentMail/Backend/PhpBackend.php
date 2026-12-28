@@ -46,7 +46,7 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class PhpBackend implements BackendInterface
 {
     /** Bars in every symbol, whatever the payload. */
-    public const BARS = 65;
+    public const int BARS = 65;
 
     /**
      * Modules of quiet zone on every side.
@@ -58,7 +58,7 @@ final class PhpBackend implements BackendInterface
      * in the family: a four-state reader finds the tracker band by finding
      * where the bars stop.
      */
-    public const QUIET_ZONE = 6;
+    public const int QUIET_ZONE = 6;
 
     public function getName(): string
     {

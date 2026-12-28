@@ -26,9 +26,9 @@ namespace CrazyGoat\ScanMePHP\Generator\DataMatrix;
 final class Placement
 {
     /** Map entry for a module the standard fixes rather than fills with data. */
-    public const FIXED_DARK = -1;
+    public const int FIXED_DARK = -1;
 
-    public const FIXED_LIGHT = -2;
+    public const int FIXED_LIGHT = -2;
 
     /** @var array<string, list<list<int>>> Cached maps by "rows x cols" */
     private static array $maps = [];

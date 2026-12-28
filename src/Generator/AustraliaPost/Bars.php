@@ -39,17 +39,17 @@ use CrazyGoat\ScanMePHP\Generator\FourState\State;
 final class Bars
 {
     /** The four states, in the order Australia Post numbers them. */
-    public const STATES = [State::Full, State::Ascender, State::Descender, State::Tracker];
+    public const array STATES = [State::Full, State::Ascender, State::Descender, State::Tracker];
 
     /** A bar carrying nothing, used to pad the customer field to its width. */
-    public const FILLER = 3;
+    public const int FILLER = 3;
 
     /** Bars per entry in the N table, and in the C table. */
-    public const NUMERIC_BARS = 2;
-    public const CHARACTER_BARS = 3;
+    public const int NUMERIC_BARS = 2;
+    public const int CHARACTER_BARS = 3;
 
     /** What the N table carries: the ten digits, and only in that order. */
-    public const DIGITS = '0123456789';
+    public const string DIGITS = '0123456789';
 
     /**
      * What the C table carries, in table order.
@@ -59,7 +59,7 @@ final class Bars
      * order is the enumeration's, not a preference, and writing it out is how
      * the three groups above are named.
      */
-    public const CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0'
+    public const string CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0'
         . '123456789'
         . ' #abcdefghijklmnopqrstuvwxyz';
 

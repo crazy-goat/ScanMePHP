@@ -26,10 +26,10 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final class PhpBackend implements BackendInterface
 {
-    public const WIDTH = 21;
+    public const int WIDTH = 21;
 
     /** Digits carried, before any parity is chosen. */
-    public const DIGITS = 2;
+    public const int DIGITS = 2;
 
     public function getName(): string
     {

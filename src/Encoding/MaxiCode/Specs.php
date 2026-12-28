@@ -21,16 +21,16 @@ namespace CrazyGoat\ScanMePHP\Encoding\MaxiCode;
  */
 final class Specs
 {
-    public const ROWS = 33;
+    public const int ROWS = 33;
 
     /** Columns on an even row; an odd row has one fewer. */
-    public const COLUMNS = 30;
+    public const int COLUMNS = 30;
 
-    public const CODEWORD_BITS = 6;
+    public const int CODEWORD_BITS = 6;
 
     public const CODEWORD_VALUES = 1 << self::CODEWORD_BITS;
 
-    public const CODEWORDS = 144;
+    public const int CODEWORDS = 144;
 
     /**
      * The primary message: the mode codeword and the first nine data codewords.
@@ -40,11 +40,11 @@ final class Specs
      * mode and — in modes 2 and 3 — the whole routing block from the middle of
      * a damaged symbol without recovering the rest.
      */
-    public const PRIMARY_CODEWORDS = 10;
+    public const int PRIMARY_CODEWORDS = 10;
 
-    public const PRIMARY_CHECK_CODEWORDS = 10;
+    public const int PRIMARY_CHECK_CODEWORDS = 10;
 
-    public const SECONDARY_DATA_CODEWORDS = 84;
+    public const int SECONDARY_DATA_CODEWORDS = 84;
 
     /**
      * Check codewords per interleaved block of the secondary message.
@@ -54,12 +54,12 @@ final class Specs
      * blocks rather than one is what makes a burst of damage across
      * neighbouring modules land half in each.
      */
-    public const SECONDARY_CHECK_CODEWORDS = 20;
+    public const int SECONDARY_CHECK_CODEWORDS = 20;
 
     public const DATA_CODEWORDS = self::PRIMARY_CODEWORDS - 1 + self::SECONDARY_DATA_CODEWORDS;
 
     /** The field every MaxiCode codeword lives in: six bits wide. */
-    public const GALOIS_FIELD_BITS = self::CODEWORD_BITS;
+    public const int GALOIS_FIELD_BITS = self::CODEWORD_BITS;
 
     /**
      * The module the bullseye is centred on.
@@ -67,9 +67,9 @@ final class Specs
      * Row 16 is even, so this is a whole-module offset and the bullseye sits
      * exactly on a module centre rather than between two.
      */
-    public const BULLSEYE_ROW = 16;
+    public const int BULLSEYE_ROW = 16;
 
-    public const BULLSEYE_COLUMN = 14;
+    public const int BULLSEYE_COLUMN = 14;
 
     /** Columns in the given module row. */
     public static function columns(int $row): int

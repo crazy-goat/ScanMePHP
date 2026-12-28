@@ -33,7 +33,7 @@ final class Characters
      * zint stops, and since zint is the only encoder that can check ours,
      * anything past it would be output nothing has ever agreed with.
      */
-    public const MAX_LENGTH = 50;
+    public const int MAX_LENGTH = 50;
 
     /** Ascender: what a scanner uses to find the start of the symbol. */
     public const START = State::Ascender;

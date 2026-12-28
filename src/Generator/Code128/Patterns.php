@@ -21,7 +21,7 @@ final class Patterns
      *
      * @var list<string>
      */
-    public const WIDTHS = [
+    public const array WIDTHS = [
         '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213',
         '221312', '231212', '112232', '122132', '122231', '113222', '123122', '123221', '223211', '221132',
         '221231', '213212', '223112', '312131', '311222', '321122', '321221', '312212', '322112', '322211',
@@ -36,12 +36,12 @@ final class Patterns
     ];
 
     /** The stop pattern is the one 13-module character, with a trailing bar. */
-    public const STOP = '2331112';
+    public const string STOP = '2331112';
 
     /** Switch to character set C, and the same for B. */
-    public const CODE_C = 99;
+    public const int CODE_C = 99;
 
-    public const CODE_B = 100;
+    public const int CODE_B = 100;
 
     /**
      * The symbol character with no data meaning of its own.
@@ -51,24 +51,24 @@ final class Patterns
      * value in both character sets, and in set C it stands alone rather than
      * standing for a digit pair.
      */
-    public const FNC1 = 102;
+    public const int FNC1 = 102;
 
-    public const START_B = 104;
+    public const int START_B = 104;
 
-    public const START_C = 105;
+    public const int START_C = 105;
 
     /** Checksum modulus, i.e. the number of symbol values excluding stop. */
-    public const CHECKSUM_MODULUS = 103;
+    public const int CHECKSUM_MODULUS = 103;
 
     /** Minimum quiet zone either side, in modules (ISO/IEC 15417 §5.3). */
-    public const QUIET_ZONE = 10;
+    public const int QUIET_ZONE = 10;
 
     /**
      * Default bar height in modules. The standard states height as a fraction
      * of length rather than a module count, so this is a legible default that
      * render options are expected to override for print.
      */
-    public const BAR_HEIGHT = 50;
+    public const int BAR_HEIGHT = 50;
 
     /**
      * Bars and spaces for a list of symbol values, stop pattern included.

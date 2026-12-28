@@ -62,7 +62,7 @@ class DecoderRoundTripTest extends TestCase
     use ScansBack;
 
     /** Byte mode capacity per QR version and level (ISO/IEC 18004, table 7). */
-    private const QR_BYTE_CAPACITY = [
+    private const array QR_BYTE_CAPACITY = [
         1 => ['L' => 17, 'M' => 14, 'Q' => 11, 'H' => 7],
         10 => ['L' => 271, 'M' => 213, 'Q' => 151, 'H' => 119],
         25 => ['L' => 1273, 'M' => 997, 'Q' => 715, 'H' => 535],
@@ -70,7 +70,7 @@ class DecoderRoundTripTest extends TestCase
     ];
 
     /** The generator encodes in byte mode. The kinds vary the content. */
-    private const QR_PAYLOAD_KINDS = [
+    private const array QR_PAYLOAD_KINDS = [
         'numeric' => '0123456789',
         'alphanumeric' => 'HELLO WORLD $%*+-./: 42 ',
         'byte' => 'https://example.com/path?q=a_b&x=~#frag;',
@@ -78,7 +78,7 @@ class DecoderRoundTripTest extends TestCase
     ];
 
     /** zxing-cpp's own name for each symbology we ship. */
-    private const FORMAT_NAMES = [
+    private const array FORMAT_NAMES = [
         Symbology::QrCode->value => 'QR Code',
         Symbology::Code128->value => 'Code 128',
         Symbology::Code39->value => 'Code 39',
@@ -141,7 +141,7 @@ class DecoderRoundTripTest extends TestCase
      * being forgotten. Each entry has a test below that fails when its reason
      * stops being true, so an exemption cannot quietly outlive it.
      */
-    private const NO_STANDALONE_READER = [
+    private const array NO_STANDALONE_READER = [
         Symbology::Ean2->value,
         Symbology::Ean5->value,
         Symbology::Rm4scc->value,

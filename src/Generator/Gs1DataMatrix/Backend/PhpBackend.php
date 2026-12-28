@@ -21,9 +21,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * same builder plain Data Matrix uses. Nothing here knows about symbol sizes
  * or Reed–Solomon, which is the point.
  */
-final class PhpBackend implements BackendInterface
+final readonly class PhpBackend implements BackendInterface
 {
-    private readonly SymbolBuilder $builder;
+    private SymbolBuilder $builder;
 
     public function __construct(?SymbolBuilder $builder = null)
     {

@@ -42,7 +42,7 @@ final class Encoder
      * accepts as data, so it cannot collide with anything a caller meant
      * literally.
      */
-    public const FNC1 = "\x1d";
+    public const string FNC1 = "\x1d";
 
     /** Cost of an encoding that does not exist, kept below PHP_INT_MAX. */
     private const IMPOSSIBLE = 1 << 30;

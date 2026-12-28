@@ -28,10 +28,10 @@ namespace CrazyGoat\ScanMePHP\Generator\IntelligentMail;
 final readonly class Payload
 {
     /** Digits of tracking code, in every symbol. */
-    public const TRACKING_LENGTH = 20;
+    public const int TRACKING_LENGTH = 20;
 
     /** Nothing, a ZIP, a ZIP+4, or a ZIP+4 with the delivery point. */
-    public const ROUTING_LENGTHS = [0, 5, 9, 11];
+    public const array ROUTING_LENGTHS = [0, 5, 9, 11];
 
     /**
      * The largest second digit of the barcode identifier.
@@ -41,7 +41,7 @@ final readonly class Payload
      * one digit a place value of five rather than ten. A six here would encode
      * as some other payload's symbol, so it is refused rather than carried.
      */
-    public const MAX_ENDORSEMENT = 4;
+    public const int MAX_ENDORSEMENT = 4;
 
     private function __construct(
         public string $tracking,

@@ -23,7 +23,7 @@ namespace CrazyGoat\ScanMePHP\Generator\Code93;
 final class Charset
 {
     /** The 43 data characters, in symbol-value order. */
-    public const CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
+    public const string CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
 
     /**
      * The four shift characters, at symbol values 43 to 46.
@@ -35,13 +35,13 @@ final class Charset
      * data character and 'A$B' is ambiguous; here the shift has its own bars
      * and 'A$B' can only be read one way.
      */
-    public const SHIFTS = '$%/+';
+    public const string SHIFTS = '$%/+';
 
     /** Symbol value of the first shift character. */
-    private const FIRST_SHIFT = 43;
+    private const int FIRST_SHIFT = 43;
 
     /** Nine modules per character, indexed by symbol value 0 to 42. */
-    private const PATTERNS = [
+    private const array PATTERNS = [
         '100010100', '101001000', '101000100', '101000010', '100101000', '100100100', '100100010', '101010000',
         '100010010', '100001010', '110101000', '110100100', '110100010', '110010100', '110010010', '110001010',
         '101101000', '101100100', '101100010', '100110100', '100011010', '101011000', '101001100', '101000110',
@@ -51,12 +51,12 @@ final class Charset
     ];
 
     /** Patterns for symbol values 43 to 46, in SHIFTS order. */
-    private const SHIFT_PATTERNS = [
+    private const array SHIFT_PATTERNS = [
         '100100110', '111011010', '111010110', '100110010',
     ];
 
     /** Drawn at both ends; the closing one is followed by a terminator bar. */
-    public const GUARD = '101011110';
+    public const string GUARD = '101011110';
 
     /**
      * The single module that closes the symbol.
@@ -64,22 +64,22 @@ final class Charset
      * Every character pattern ends on a space, so without it the last guard
      * would run into the quiet zone and the symbol would have no defined end.
      */
-    public const TERMINATOR = '1';
+    public const string TERMINATOR = '1';
 
     /** Symbol values, i.e. the modulus of both check characters. */
-    public const CHECK_MODULUS = 47;
+    public const int CHECK_MODULUS = 47;
 
     /** Weight cycle of the C check character, counting from the right. */
-    public const CHECK_C_WEIGHTS = 20;
+    public const int CHECK_C_WEIGHTS = 20;
 
     /** And of K, which is computed over the data with C already appended. */
-    public const CHECK_K_WEIGHTS = 15;
+    public const int CHECK_K_WEIGHTS = 15;
 
     /** Minimum quiet zone either side, in modules. */
-    public const QUIET_ZONE = 10;
+    public const int QUIET_ZONE = 10;
 
     /** A legible default; the standard states height as a fraction of length. */
-    public const BAR_HEIGHT = 50;
+    public const int BAR_HEIGHT = 50;
 
     /**
      * Every ASCII byte as the Code 93 characters that stand for it.
@@ -91,7 +91,7 @@ final class Charset
      *
      * @var list<string>
      */
-    private const EXTENDED = [
+    private const array EXTENDED = [
         // 0
         '%U', '$A', '$B', '$C', '$D', '$E', '$F', '$G',
         // 8

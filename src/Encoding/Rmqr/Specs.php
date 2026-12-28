@@ -44,13 +44,13 @@ use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 final class Specs
 {
     /** Modules of blank margin ISO/IEC 23941 requires on every side. */
-    public const QUIET_ZONE = 2;
+    public const int QUIET_ZONE = 2;
 
     /** Side of the single finder pattern, in modules. */
-    public const FINDER_SIZE = 7;
+    public const int FINDER_SIZE = 7;
 
     /** Side of the sub-finder pattern in the opposite corner, in modules. */
-    public const SUB_FINDER_SIZE = 5;
+    public const int SUB_FINDER_SIZE = 5;
 
     /**
      * Height and width of each size, in the order the format information
@@ -59,7 +59,7 @@ final class Specs
      *
      * @var list<array{int, int}>
      */
-    private const SIZES = [
+    private const array SIZES = [
         [7, 43], [7, 59], [7, 77], [7, 99], [7, 139],
         [9, 43], [9, 59], [9, 77], [9, 99], [9, 139],
         [11, 27], [11, 43], [11, 59], [11, 77], [11, 99], [11, 139],
@@ -69,31 +69,31 @@ final class Specs
     ];
 
     /** Data plus error correction, by size index. */
-    private const TOTAL_CODEWORDS = [
+    private const array TOTAL_CODEWORDS = [
         13, 21, 32, 44, 68, 21, 33, 49, 66, 99, 15, 31, 47, 67, 89, 132,
         21, 41, 60, 85, 113, 166, 51, 74, 103, 136, 199, 61, 88, 122, 160, 232,
     ];
 
     /** Data codewords at level M, by size index. */
-    private const DATA_MEDIUM = [
+    private const array DATA_MEDIUM = [
         6, 12, 20, 28, 44, 12, 21, 31, 42, 63, 7, 19, 31, 43, 57, 84,
         12, 27, 38, 53, 73, 106, 33, 48, 67, 88, 127, 39, 56, 78, 100, 152,
     ];
 
     /** Data codewords at level H, by size index. */
-    private const DATA_HIGH = [
+    private const array DATA_HIGH = [
         3, 7, 10, 14, 24, 7, 11, 17, 22, 33, 5, 11, 15, 23, 29, 42,
         7, 13, 20, 29, 35, 54, 15, 26, 31, 48, 69, 21, 28, 38, 56, 76,
     ];
 
     /** Reed–Solomon blocks at level M, by size index. */
-    private const BLOCKS_MEDIUM = [
+    private const array BLOCKS_MEDIUM = [
         1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2,
         1, 1, 1, 2, 2, 3, 1, 1, 2, 2, 3, 1, 2, 2, 3, 4,
     ];
 
     /** Reed–Solomon blocks at level H, by size index. */
-    private const BLOCKS_HIGH = [
+    private const array BLOCKS_HIGH = [
         1, 1, 1, 1, 2, 1, 1, 2, 2, 3, 1, 1, 2, 2, 2, 3,
         1, 1, 2, 2, 3, 4, 2, 2, 3, 4, 5, 2, 2, 3, 4, 6,
     ];
@@ -108,7 +108,7 @@ final class Specs
      *
      * @var array<int, list<int>>
      */
-    private const COUNT_BITS = [
+    private const array COUNT_BITS = [
         Mode::Numeric->value => [
             4, 5, 6, 7, 7, 5, 6, 7, 7, 8, 5, 6, 7, 7, 8, 8,
             5, 7, 7, 8, 8, 8, 7, 7, 8, 8, 9, 7, 8, 8, 8, 9,
@@ -129,7 +129,7 @@ final class Specs
      *
      * @var array<int, int>
      */
-    private const MODE_VALUE = [
+    private const array MODE_VALUE = [
         Mode::Numeric->value => 0b001,
         Mode::Alphanumeric->value => 0b010,
         Mode::Byte->value => 0b011,
@@ -137,10 +137,10 @@ final class Specs
     ];
 
     /** Bits of mode indicator, the same at every size. */
-    public const MODE_BITS = 3;
+    public const int MODE_BITS = 3;
 
     /** Zeroes that close the bit stream when there is room. */
-    public const TERMINATOR_BITS = 3;
+    public const int TERMINATOR_BITS = 3;
 
     /**
      * The centre columns of the alignment patterns, by symbol width.
@@ -152,7 +152,7 @@ final class Specs
      *
      * @var array<int, list<int>>
      */
-    private const ALIGNMENT = [
+    private const array ALIGNMENT = [
         27 => [],
         43 => [21],
         59 => [19, 39],

@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  */
 class AsciiQuietZoneTest extends TestCase
 {
-    private const URL = 'https://qrcode.crazy-goat.com';
+    private const string URL = 'https://qrcode.crazy-goat.com';
 
     private function symbol(): Symbol
     {

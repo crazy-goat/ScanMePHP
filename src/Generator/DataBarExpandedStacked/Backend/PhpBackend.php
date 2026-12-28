@@ -52,22 +52,22 @@ use CrazyGoat\ScanMePHP\Symbology;
 final class PhpBackend implements BackendInterface
 {
     /** Modules in a data character. */
-    public const CHARACTER_MODULES = 17;
+    public const int CHARACTER_MODULES = 17;
 
     /** Modules in a finder pattern. */
-    public const FINDER_MODULES = 15;
+    public const int FINDER_MODULES = 15;
 
     /** Modules in the two guard patterns together. */
-    public const GUARD_MODULES = 4;
+    public const int GUARD_MODULES = 4;
 
     /** Height of a data row, in modules. */
-    public const ROW_HEIGHT = 34;
+    public const int ROW_HEIGHT = 34;
 
     /** Module rows of separator between two data rows. */
-    public const SEPARATOR_ROWS = 3;
+    public const int SEPARATOR_ROWS = 3;
 
     /** Modules at each end of a separator that stay light. */
-    private const SEPARATOR_MARGIN = 4;
+    private const int SEPARATOR_MARGIN = 4;
 
     public function getName(): string
     {

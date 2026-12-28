@@ -25,9 +25,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * percentage — so its capabilities report none and {@see AztecOptions} carries
  * the number instead.
  */
-final class AztecGenerator implements GeneratorInterface
+final readonly class AztecGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

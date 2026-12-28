@@ -16,7 +16,7 @@ use CrazyGoat\ScanMePHP\ModuleShape;
  * whether human-readable text comes with the symbol) is what Compatibility
  * matches against RendererCapabilities.
  */
-final class GeneratorCapabilities
+final readonly class GeneratorCapabilities
 {
     /**
      * @param string $name Canonical registration name, e.g. 'qrcode'
@@ -32,15 +32,15 @@ final class GeneratorCapabilities
      *        implementation this generator accepts, if it takes options
      */
     public function __construct(
-        public readonly string $name,
-        public readonly string $title,
-        public readonly Dimension $dimension,
-        public readonly ModuleShape $moduleShape = ModuleShape::Square,
-        public readonly array $aliases = [],
-        public readonly string $dataDescription = '',
-        public readonly array $errorCorrectionLevels = [],
-        public readonly bool $providesText = false,
-        public readonly ?string $optionsClass = null,
+        public string $name,
+        public string $title,
+        public Dimension $dimension,
+        public ModuleShape $moduleShape = ModuleShape::Square,
+        public array $aliases = [],
+        public string $dataDescription = '',
+        public array $errorCorrectionLevels = [],
+        public bool $providesText = false,
+        public ?string $optionsClass = null,
     ) {
         if ($this->name === '') {
             throw new \InvalidArgumentException('A generator must declare a non-empty name');

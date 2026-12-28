@@ -22,10 +22,10 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final class PhpBackend implements BackendInterface
 {
-    public const WIDTH = 67;
+    public const int WIDTH = 67;
 
     /** Module offsets of the three guards, which extend below the other bars. */
-    private const GUARDS = [
+    private const array GUARDS = [
         [0, Patterns::START_GUARD],
         [31, Patterns::CENTRE_GUARD],
         [64, Patterns::END_GUARD],

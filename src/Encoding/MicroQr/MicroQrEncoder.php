@@ -31,7 +31,7 @@ use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 final class MicroQrEncoder
 {
     /** ISO/IEC 18004 pads with these two alternating, as QR does. */
-    private const PAD_CODEWORDS = [0xec, 0x11];
+    private const array PAD_CODEWORDS = [0xec, 0x11];
 
     private ?ReedSolomon256 $reedSolomon = null;
 

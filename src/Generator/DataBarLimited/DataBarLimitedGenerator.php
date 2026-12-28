@@ -28,9 +28,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * Accepts 13 digits and computes the check digit, or 14 and verifies it, with
  * or without a leading '(01)'.
  */
-final class DataBarLimitedGenerator implements GeneratorInterface
+final readonly class DataBarLimitedGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

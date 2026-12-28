@@ -25,16 +25,16 @@ namespace CrazyGoat\ScanMePHP\Encoding\Aztec;
  */
 final class CharacterModes
 {
-    public const UPPER = 0;
-    public const LOWER = 1;
-    public const MIXED = 2;
-    public const PUNCT = 3;
-    public const DIGIT = 4;
+    public const int UPPER = 0;
+    public const int LOWER = 1;
+    public const int MIXED = 2;
+    public const int PUNCT = 3;
+    public const int DIGIT = 4;
 
-    public const MODES = [self::UPPER, self::LOWER, self::MIXED, self::PUNCT, self::DIGIT];
+    public const array MODES = [self::UPPER, self::LOWER, self::MIXED, self::PUNCT, self::DIGIT];
 
     /** Digit codes are four bits; every other mode's are five. */
-    public const WIDTH = [
+    public const array WIDTH = [
         self::UPPER => 5,
         self::LOWER => 5,
         self::MIXED => 5,
@@ -43,7 +43,7 @@ final class CharacterModes
     ];
 
     /** The code that opens a binary shift, for the modes that have one. */
-    public const BINARY_SHIFT = [
+    public const array BINARY_SHIFT = [
         self::UPPER => 31,
         self::LOWER => 31,
         self::MIXED => 31,
@@ -55,7 +55,7 @@ final class CharacterModes
      * Deliberately only the one-step moves. Multi-step routes are searched for
      * in {@see latchRoute()}.
      */
-    private const LATCH = [
+    private const array LATCH = [
         self::UPPER => [self::LOWER => 28, self::MIXED => 29, self::DIGIT => 30],
         self::LOWER => [self::MIXED => 29, self::DIGIT => 30],
         self::MIXED => [self::LOWER => 28, self::UPPER => 29, self::PUNCT => 30],
@@ -64,7 +64,7 @@ final class CharacterModes
     ];
 
     /** Shifts, good for exactly one code: [from][to] = code in the from mode. */
-    private const SHIFT = [
+    private const array SHIFT = [
         self::UPPER => [self::PUNCT => 0],
         self::LOWER => [self::PUNCT => 0, self::UPPER => 28],
         self::MIXED => [self::PUNCT => 0],

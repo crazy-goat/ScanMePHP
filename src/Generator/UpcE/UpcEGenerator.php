@@ -22,9 +22,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * Only some UPC-A numbers have a UPC-E form at all, so canEncode() is doing
  * real work here rather than checking a length.
  */
-final class UpcEGenerator implements GeneratorInterface
+final readonly class UpcEGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

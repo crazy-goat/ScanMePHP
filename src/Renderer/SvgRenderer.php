@@ -24,10 +24,10 @@ final class SvgRenderer implements RendererInterface
     private const int MAX_PIXELS = 100000;
 
     /** Font size for text lines, as a multiple of the module size. */
-    private const TEXT_SCALE = 1.5;
+    private const float TEXT_SCALE = 1.5;
 
     /** Module rows of vertical space reserved per text line. */
-    private const TEXT_ROWS = 2;
+    private const int TEXT_ROWS = 2;
 
     public function getFormat(): string
     {

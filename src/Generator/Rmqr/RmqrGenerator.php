@@ -29,9 +29,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  * is not a union of what different sizes offer — every size offers exactly
  * those two.
  */
-final class RmqrGenerator implements GeneratorInterface
+final readonly class RmqrGenerator implements GeneratorInterface
 {
-    private readonly BackendSelector $selector;
+    private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
     {

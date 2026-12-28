@@ -24,12 +24,12 @@ namespace CrazyGoat\ScanMePHP\Encoding\Pdf417;
 final class Compaction
 {
     /** ISO/IEC 15438 §5.4.2.4: numeric compaction works in groups of 44. */
-    public const NUMERIC_GROUP = 44;
+    public const int NUMERIC_GROUP = 44;
 
     /** Six bytes become five codewords; §5.4.2.3. */
-    public const BYTE_GROUP = 6;
+    public const int BYTE_GROUP = 6;
 
-    public const BYTE_GROUP_CODEWORDS = 5;
+    public const int BYTE_GROUP_CODEWORDS = 5;
 
     /**
      * The codewords for a run of digits, grouped from the left.

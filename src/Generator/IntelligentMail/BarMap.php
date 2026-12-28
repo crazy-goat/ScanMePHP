@@ -23,7 +23,7 @@ final class BarMap
      *
      * @var list<array{int, int, int, int}>
      */
-    public const BARS = [
+    public const array BARS = [
         [7, 2, 4, 3],
         [1, 10, 0, 0],
         [9, 12, 2, 8],

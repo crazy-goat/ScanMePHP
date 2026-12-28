@@ -564,13 +564,7 @@ class RmqrTest extends TestCase
 
     private function nearAlignment(int $column, int $width): bool
     {
-        foreach (Specs::alignment($width) as $centre) {
-            if (abs($column - $centre) <= 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(Specs::alignment($width), fn (int $centre): bool => abs($column - $centre) <= 1);
     }
 
     private function shape(int $index): string
