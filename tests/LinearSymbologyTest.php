@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\Exception\UnsupportedDataException;
 use CrazyGoat\ScanMePHP\Format;
 use CrazyGoat\ScanMePHP\Generator\Code128\Code128Generator;

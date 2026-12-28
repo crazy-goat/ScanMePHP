@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Format;
 use CrazyGoat\ScanMePHP\Generator\Qr\QrGenerator;
@@ -228,6 +230,31 @@ class RendererTest extends TestCase
 
         $this->assertSame($expected, $html);
         $this->assertSame($size * $size, substr_count($html, '<div style="width:10px'));
+    }
+
+    /** Inversion swaps the two colours and nothing else (#122). */
+    #[DataProvider('htmlModeProvider')]
+    public function testInvertedHtmlSwapsTheColours(HtmlMode $mode): void
+    {
+        [$symbol] = $this->symbols();
+        $render = static fn (bool $invert): string => (new HtmlRenderer($mode))->render(
+            $symbol,
+            new HtmlOptions(foregroundColor: '#112233', backgroundColor: '#FFEEDD', invert: $invert)
+        );
+
+        $this->assertSame(
+            strtr($render(false), ['#112233' => '#FFEEDD', '#FFEEDD' => '#112233']),
+            $render(true)
+        );
+        $this->assertNotSame($render(false), $render(true));
+    }
+
+    /** @return iterable<string, array{HtmlMode}> */
+    public static function htmlModeProvider(): iterable
+    {
+        foreach (HtmlMode::cases() as $mode) {
+            yield $mode->value => [$mode];
+        }
     }
 
     public function testHtmlTableSpansTheQuietZoneSoColumnsDoNotSkew(): void

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\Generator\Qr\QrGenerator;
 use CrazyGoat\ScanMePHP\Renderer\AsciiRenderer;
 use CrazyGoat\ScanMePHP\Renderer\AsciiStyle;

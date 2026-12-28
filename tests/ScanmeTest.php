@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\Dimension;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\IncompatibleRendererException;
@@ -175,7 +177,7 @@ class ScanmeTest extends TestCase
 
     public function testUnclaimedOptionsAreRejected(): void
     {
-        $orphan = new class () implements CrazyGoat\ScanMePHP\Options\OptionsInterface {};
+        $orphan = new class () implements \CrazyGoat\ScanMePHP\Options\OptionsInterface {};
 
         $this->expectException(UnsupportedOptionsException::class);
         $this->expectExceptionMessage('nothing would consume them');
@@ -470,6 +472,13 @@ class ScanmeTest extends TestCase
         );
     }
 
+    public function testToFileIntoAMissingDirectoryThrows(): void
+    {
+        $this->expectException(\CrazyGoat\ScanMePHP\Exception\FileWriteException::class);
+
+        $this->scanme->toFile(__DIR__ . '/no-such-directory/code.png', self::URL, Symbology::QrCode, Format::Png);
+    }
+
     public function testToFileWritesExactlyWhatRenderReturns(): void
     {
         $path = sys_get_temp_dir() . '/scanme_' . uniqid() . '.png';
@@ -498,7 +507,12 @@ class ScanmeTest extends TestCase
                 Format::Svg,
                 new SvgOptions(moduleStyle: $style)
             );
-            $this->assertStringContainsString('<svg', $svg, $style->value);
+            $element = match ($style) {
+                ModuleStyle::Square => '<path ',
+                ModuleStyle::Rounded => ' rx="3.0"',
+                ModuleStyle::Dot => '<circle ',
+            };
+            $this->assertStringContainsString($element, $svg, $style->value);
         }
     }
 

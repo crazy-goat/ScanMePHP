@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace CrazyGoat\ScanMePHP\Tests;
+
 use CrazyGoat\ScanMePHP\FfiEncoder;
 use CrazyGoat\ScanMePHP\Generator\BackendInterface;
 use CrazyGoat\ScanMePHP\Generator\Qr\Backend\NativeBackend;
@@ -190,7 +192,7 @@ class ExtensionNameConsistencyTest extends TestCase
 
     public function testForcingAnUnknownBackendFailsLoudly(): void
     {
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Unknown backend "gpu"');
 
         (new QrGenerator())->getBackendSelector()->force('gpu');
