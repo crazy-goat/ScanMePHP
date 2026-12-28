@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: ['8.4', '8.5']
+        php-version: ['8.4', '8.5', '8.6']
         # One version measures the coverage: the figure hardly depends on the runtime.
         include:
           - php-version: '8.4'

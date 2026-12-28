@@ -46,7 +46,8 @@ class InstallScript
             );
         } catch (\RuntimeException $e) {
             echo '⚠️  Platform detection failed: ' . $e->getMessage() . "\n";
-            echo "   Skipping binary download.\n";
+            echo "   Skipping binary download. The pure PHP encoder will be used instead.\n";
+            self::printBuildInstructions();
             return;
         }
 
@@ -63,6 +64,11 @@ class InstallScript
         if (file_exists($targetFile)) {
             echo "✓ Binary already exists at: $targetFile\n";
             echo "  To re-download, delete the file and run composer install again.\n";
+            return;
+        }
+
+        if (!static::isPublished($binaryName)) {
+            self::printNoReleaseBinary($os, $binaryName);
             return;
         }
 
@@ -107,6 +113,23 @@ class InstallScript
             echo "   The pure PHP encoder will be used instead.\n";
             self::printBuildInstructions();
         }
+    }
+
+    protected static function isPublished(string $binaryName): bool
+    {
+        return in_array($binaryName, PlatformDetector::PUBLISHED_BINARIES, true);
+    }
+
+    private static function printNoReleaseBinary(string $os, string $binaryName): void
+    {
+        if ($os === 'macos') {
+            echo "⛔ No release after v0.6.0 has a file for macOS, so there is no $binaryName to download.\n";
+            echo "   For native speed, you can build the extension with PIE: pie install crazy-goat/qrcode-ext\n";
+        } else {
+            echo "⛔ The release has no binary $binaryName for this platform.\n";
+        }
+        echo "   The pure PHP encoder will be used instead.\n";
+        self::printBuildInstructions();
     }
 
     private static function printBuildInstructions(): void
