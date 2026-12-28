@@ -52,8 +52,6 @@ echo "6. Dark mode (inverted):\n";
 $config = new QRCodeConfig(
     engine: new SvgRenderer(),
     invert: true,
-    foregroundColor: '#FFFFFF',
-    backgroundColor: '#000000',
     label: 'Dark Mode'
 );
 $qr = new QRCode('https://github.com/crazy-goat/ScanMePHP', $config);

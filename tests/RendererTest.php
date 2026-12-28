@@ -79,19 +79,35 @@ class RendererTest extends TestCase
         }
     }
 
-    #[DataProvider('asciiProvider')]
-    public function testFullBlocksMatchesPerModuleReference(bool $invert, int $margin, int $sideMargin): void
+    /** @return iterable<string, array{string, string, bool, int, int}> */
+    public static function filledAsciiProvider(): iterable
     {
+        foreach ([FullBlocksRenderer::class => '█', SimpleRenderer::class => '●'] as $renderer => $glyph) {
+            foreach (self::asciiProvider() as $name => [$invert, $margin, $sideMargin]) {
+                yield $renderer . ' ' . $name => [$renderer, $glyph, $invert, $margin, $sideMargin];
+            }
+        }
+    }
+
+    #[DataProvider('filledAsciiProvider')]
+    public function testFilledAsciiRenderersMatchPerModuleReference(
+        string $renderer,
+        string $glyph,
+        bool $invert,
+        int $margin,
+        int $sideMargin,
+    ): void {
         [$matrix] = $this->matrices();
         $options = new RenderOptions(margin: $margin, label: 'Ref', invert: $invert);
-        $bg = $invert ? '█' : ' ';
+        $bg = $invert ? $glyph : ' ';
         $size = $matrix->getSize();
 
         $lines = array_fill(0, $margin, str_repeat($bg, $size + 2 * $sideMargin));
         for ($y = 0; $y < $size; $y++) {
             $line = str_repeat($bg, $sideMargin);
             for ($x = 0; $x < $size; $x++) {
-                $line .= $matrix->get($x, $y) ? '█' : ' ';
+                // Inverted, the dark modules are spaces and the light ones carry the glyph.
+                $line .= $matrix->get($x, $y) !== $invert ? $glyph : ' ';
             }
             $lines[] = $line . str_repeat($bg, $sideMargin);
         }
@@ -101,7 +117,7 @@ class RendererTest extends TestCase
             $lines[] = str_repeat($bg, $size + 2 * $sideMargin);
         }
 
-        $this->assertSame(implode("\n", $lines), (new FullBlocksRenderer($sideMargin))->render($matrix, $options));
+        $this->assertSame(implode("\n", $lines), (new $renderer($sideMargin))->render($matrix, $options));
     }
 
     #[DataProvider('asciiProvider')]
@@ -192,6 +208,77 @@ class RendererTest extends TestCase
         $this->assertSame(\strlen($m[1]), \strlen(implode('', array_column($runs, 0))), 'path holds nothing but runs');
     }
 
+    /**
+     * The body itself must differ between the two polarities. Comparing the
+     * whole output is not enough: the quiet zone flips for every renderer, so
+     * "$a !== $b" passed while the body stayed byte-identical (#32, #122).
+     */
+    public function testInvertedAsciiBodyDiffersFromTheNormalOne(): void
+    {
+        [$matrix] = $this->matrices();
+        $margin = 2;
+        // The first and last $margin lines are the quiet zone; the rest is the body.
+        $body = static fn (string $output): array => array_slice(
+            explode("\n", $output),
+            $margin,
+            -2 * $margin
+        );
+
+        foreach ([new FullBlocksRenderer(), new SimpleRenderer(), new HalfBlocksRenderer()] as $renderer) {
+            $this->assertNotSame(
+                $body($renderer->render($matrix, new RenderOptions(margin: $margin))),
+                $body($renderer->render($matrix, new RenderOptions(margin: $margin, invert: true))),
+                sprintf('%s renders the same body inverted', $renderer::class)
+            );
+        }
+    }
+
+    /** @return iterable<string, array{bool, string, string}> */
+    public static function svgPolarityProvider(): iterable
+    {
+        // invert, effective foreground, effective background
+        yield 'normal' => [false, '#000000', '#FFFFFF'];
+        yield 'inverted' => [true, '#FFFFFF', '#000000'];
+    }
+
+    /**
+     * The drawn modules must be the matrix's dark modules in both polarities:
+     * invert swaps the colours, not the set. Swapping both cancelled out and
+     * left dark modules black either way, which a test asserting only "the
+     * output changed" could not see (#32).
+     */
+    #[DataProvider('svgPolarityProvider')]
+    public function testSvgInvertSwapsColoursAndStillDrawsTheDarkModules(bool $invert, string $foreground, string $background): void
+    {
+        [$matrix] = $this->matrices();
+        $size = $matrix->getSize();
+        $svg = (new SvgRenderer(10))->render($matrix, new RenderOptions(margin: 4, invert: $invert));
+
+        $this->assertStringContainsString(
+            sprintf('<rect width="%d" height="%d" fill="%s"/>', ($size + 8) * 10, ($size + 8) * 10, $background),
+            $svg,
+            'the background rect must use the effective background colour'
+        );
+
+        preg_match(sprintf('/<path fill="%s" d="([^"]*)"/', preg_quote($foreground, '/')), $svg, $m);
+        $this->assertNotEmpty($m, sprintf('the module path must be filled with the effective foreground %s', $foreground));
+        preg_match_all('/M(\d+) (\d+)h(\d+)v10h-\3z/', $m[1], $runs, PREG_SET_ORDER);
+        $this->assertNotEmpty($runs);
+
+        $covered = 0;
+        foreach ($runs as [, $px, $py, $pw]) {
+            $x = (int) $px / 10 - 4;
+            $y = (int) $py / 10 - 4;
+            for ($i = 0; $i < (int) $pw / 10; $i++) {
+                $this->assertTrue($matrix->get($x + $i, $y), "run covers a light module at ($x+$i, $y)");
+                $this->assertFalse($this->inFinder($x + $i, $y, $size), 'run covers a finder module');
+                $covered++;
+            }
+        }
+        // Same count as the non-inverted render: the drawn set does not change.
+        $this->assertSame(substr_count($matrix->toModuleString(), '1') - 3 * 33, $covered);
+    }
+
     public function testSvgRoundedAndDotDrawOneElementPerDarkModule(): void
     {
         [$matrix] = $this->matrices();
@@ -209,20 +296,6 @@ class RendererTest extends TestCase
         }
         $this->assertStringContainsString(sprintf('<circle cx="%d" cy="125" r="4.0"', ($x + 4) * 10 + 5), $dot);
         $this->assertLessThan($size - 7, $x);
-    }
-
-    public function testSvgInvertedDrawsLightModules(): void
-    {
-        [$matrix] = $this->matrices();
-        $svg = (new SvgRenderer())->render($matrix, new RenderOptions(margin: 0, invert: true));
-        preg_match('/<path fill="#FFFFFF" d="([^"]*)"/', $svg, $m);
-        preg_match_all('/M(\d+) (\d+)h(\d+)/', $m[1], $runs, PREG_SET_ORDER);
-        foreach ($runs as [, $px, $py, $pw]) {
-            for ($i = 0; $i < (int) $pw / 10; $i++) {
-                $this->assertFalse($matrix->get((int) $px / 10 + $i, (int) $py / 10));
-            }
-        }
-        $this->assertNotEmpty($runs);
     }
 
     public function testPngPixelsMatchMatrixAtEveryCompressionLevel(): void

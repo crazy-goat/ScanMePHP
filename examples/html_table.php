@@ -30,8 +30,6 @@ $config = new QRCodeConfig(
     engine: new HtmlTableRenderer(),
     label: 'Inverted',
     invert: true,
-    foregroundColor: '#FFFFFF',
-    backgroundColor: '#000000',
 );
 $qr = new QRCode('https://github.com/crazy-goat/ScanMePHP', $config);
 $qr->saveToFile(__DIR__ . '/generated-assets/qrcode_table_inverted.html');

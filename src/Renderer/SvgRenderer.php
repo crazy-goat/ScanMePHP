@@ -32,12 +32,17 @@ class SvgRenderer implements RendererInterface
         $totalModules = $size + (2 * $margin);
         $totalSize = $totalModules * $this->moduleSize;
 
+        // invert is applied by the colours alone: getEffectiveForegroundColor()
+        // and getEffectiveBackgroundColor() already swap them, and the dark
+        // modules are then drawn in that foreground colour. Swapping the drawn
+        // set here as well would invert twice and leave the rendered image
+        // exactly as it was — dark modules black in both cases.
         $fgColor = $options->getEffectiveForegroundColor();
         $bgColor = $options->getEffectiveBackgroundColor();
 
         $svg = $this->generateSvgHeader($totalSize);
         $svg .= $this->generateBackground($totalSize, $bgColor);
-        $svg .= $this->generateModules($matrix, $margin, $fgColor, $options->moduleStyle, $options->invert);
+        $svg .= $this->generateModules($matrix, $margin, $fgColor, $options->moduleStyle);
 
         if ($options->label !== null && $options->label !== '') {
             $svg .= $this->generateLabel($options->label, $totalSize, $size, $margin);
@@ -70,7 +75,7 @@ class SvgRenderer implements RendererInterface
     }
 
     /**
-     * Emit the dark modules (light ones when inverted).
+     * Emit the dark modules.
      *
      * Works on the matrix module string: rows are joined with "\n" so one
      * preg_match_all() over the whole symbol yields every run of dark modules
@@ -80,7 +85,7 @@ class SvgRenderer implements RendererInterface
      * ~5× smaller than one <rect> per module); Rounded/Dot stay one element
      * per module. Finder-pattern modules keep per-module rounded rects.
      */
-    private function generateModules(Matrix $matrix, int $margin, string $color, ModuleStyle $style, bool $invert): string
+    private function generateModules(Matrix $matrix, int $margin, string $color, ModuleStyle $style): string
     {
         $size = $matrix->getSize();
         $stride = $size + 1;
@@ -88,9 +93,6 @@ class SvgRenderer implements RendererInterface
         $escapedColor = $this->escapeColor($color);
 
         $modules = $matrix->toModuleString();
-        if ($invert) {
-            $modules = strtr($modules, '01', '10');
-        }
 
         // Pixel coordinates as strings, looked up instead of converted per module.
         $coord = [];

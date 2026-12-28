@@ -64,6 +64,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   #254, is not the native library or its unloading). All encoders for one library path now share
   a single FFI instance (#201). This also skips re-parsing the header on every `NativeEncoder` call
   without the extension. CI's extension-loaded test pass is blocking again.
+- `invert: true` now actually inverts the ASCII symbol and the SVG image (#32).
+  `FullBlocksRenderer` and `SimpleRenderer` flipped only the quiet zone, so the QR body rendered
+  byte-for-byte identically to the non-inverted output: a dark quiet zone around a normally
+  polarised code — dark modules on a light field, which no scanner reads. Both now swap their
+  glyphs too, the single inversion `HalfBlocksRenderer` already did.
+- `SvgRenderer` inverted twice, once in `getEffectiveForegroundColor()` /
+  `getEffectiveBackgroundColor()` and once by swapping the drawn module set, so the colours changed
+  and the rendered image did not: dark modules came out black either way. Only the colours are
+  swapped now.
+- The "Dark Mode (Inverted)" README example no longer suggests combining `invert: true` with
+  `foregroundColor: '#FFFFFF'` and `backgroundColor: '#000000'`, which cancels the inversion
+  instead of enabling it.
+- The per-module reference tests for `FullBlocksRenderer` and `SvgRenderer` asserted the buggy
+  polarity (dark modules drawn as `'█'` when inverted, and the SVG path covering the *light*
+  modules), so they locked the defect in. They assert the polarity of the matrix now, and
+  `SimpleRenderer` has the reference test it never had.
 - `Encoder::encode()` no longer rejects the payload `"0"` as empty data. Emptiness was
   checked with `empty($data)`, and `empty("0")` is `true` in PHP, so a perfectly valid
   one-character payload threw `InvalidDataException: Data cannot be empty` while
