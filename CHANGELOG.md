@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A release publishes the `scanmeqr` extension file for PHP 8.5 and for Linux arm64, and the FFI
   library for Linux arm64, with checksums and attestations. The Composer plugin asks for no file that
-  a release does not have, also with a pin, and says so (for example macOS with PHP 8.5) (#357).
+  a release does not have, also with a pin, and says so (#357).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
   and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
@@ -48,8 +48,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI runs the tests on PHP 8.5 as well as 8.4, and fails when the line coverage of `src/` is below
   90%. The README says that only the pure-PHP path is expected to work on Windows, and that it is
   not tested (#133).
-- A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
-  skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
 - Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
 - The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
   fall back to pure PHP (#159).
@@ -151,6 +149,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fixed (#98).
 - The unused C++ function `scanme_qr_debug_penalties()`, which the shared library did not export, and
   the unused `shl1()` and `andnot()` of `Row3` (#348).
+- Releases after v0.6.0 have no prebuilt files for macOS: no FFI `.dylib` and no `scanmeqr` `.so`.
+  On macOS the Composer plugin downloads nothing and says why. The pure PHP encoder works; for native
+  speed build the extension with PIE or build `clib/` (#357).
+- GitHub Actions uses no macOS runner, so macOS is not tested in CI (#357).
 
 ### Fixed
 

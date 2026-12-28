@@ -22,6 +22,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     private const string FFI_BINARY_DIR = 'ffi-binaries';
     private const string EXT_BINARY_DIR = 'ext-binaries';
     private const string OPT_IN_URL = 'https://github.com/crazy-goat/ScanMePHP#checksum-verification';
+    // Also true for v0.6.0 and older, which have files for macOS
+    private const string NO_MACOS_FILE = 'No release after v0.6.0 has a file for macOS';
+    private const string MACOS_ALTERNATIVES = 'The pure PHP encoder works. For native speed, build the extension with PIE '
+        . '(pie install crazy-goat/qrcode-ext) or build clib/.';
 
     private Composer $composer;
     private IOInterface $io;
@@ -100,6 +104,11 @@ class Plugin implements PluginInterface, EventSubscriberInterface
                     . 'is set, no native binary is downloaded.',
                 default => null,
             };
+
+            if ($skipReason !== null && !$checksumManager->hasChecksumForVersion($version) && $this->isMacos()) {
+                // The setting turns on nothing on macOS
+                $skipReason .= "\n" . self::NO_MACOS_FILE . '. ' . self::MACOS_ALTERNATIVES;
+            }
 
             if ($skipReason !== null) {
                 $this->removeUnverifiedBinaries($installPath, $version, $checksumManager);
@@ -203,11 +212,13 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             if (!$this->removeUnverifiedBinary($targetFile)) {
                 return false;
             }
-            $this->io->write('   Re-downloading the verified binary.');
+            if ($this->isPublished($binaryName)) {
+                $this->io->write('   Re-downloading the verified binary.');
+            }
         }
 
         // A pin cannot make a release have a file that it does not publish
-        if (!in_array($binaryName, PlatformDetector::PUBLISHED_BINARIES, true)) {
+        if (!$this->isPublished($binaryName)) {
             $this->writeNoReleaseBinary($binaryName);
             return false;
         }
@@ -252,7 +263,27 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     private function writeNoReleaseBinary(string $binaryName): void
     {
+        if ($this->isMacos()) {
+            $this->io->write('⛔ ' . self::NO_MACOS_FILE . ', so there is no ' . $binaryName . ' to download.');
+            $this->io->write('   ' . self::MACOS_ALTERNATIVES);
+            return;
+        }
+
         $this->io->write('⛔ The release has no binary ' . $binaryName . ' for this platform and PHP version.');
+    }
+
+    private function isMacos(): bool
+    {
+        try {
+            return PlatformDetector::getOperatingSystem() === 'macos';
+        } catch (\RuntimeException) {
+            return false;
+        }
+    }
+
+    protected function isPublished(string $binaryName): bool
+    {
+        return in_array($binaryName, PlatformDetector::PUBLISHED_BINARIES, true);
     }
 
     /**
@@ -312,10 +343,12 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             if (!$this->removeUnverifiedBinary($targetFile)) {
                 return;
             }
-            $this->io->write('   Re-downloading the verified library.');
+            if ($this->isPublished($binaryName)) {
+                $this->io->write('   Re-downloading the verified library.');
+            }
         }
 
-        if (!in_array($binaryName, PlatformDetector::PUBLISHED_BINARIES, true)) {
+        if (!$this->isPublished($binaryName)) {
             $this->writeNoReleaseBinary($binaryName);
             $this->io->write('   The pure PHP encoder will be used instead.');
             return;

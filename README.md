@@ -100,7 +100,8 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 When you install or update the package via Composer, and you have
 [turned the download on](#checksum-verification), the plugin will:
 
-1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
+1. Detect your platform (Linux glibc/musl). No release after v0.6.0 has a file for
+   [macOS](#macos), so there the plugin downloads nothing
 2. Try to download and install the PHP extension (`scanmeqr`) — the first choice of `QRCode`.
    Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
    FrankenPHP) or a debug build the plugin skips it
@@ -109,6 +110,15 @@ When you install or update the package via Composer, and you have
 
 If no binary matches your platform, the extension can be installed with
 [PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`.
+
+### macOS
+
+Releases after v0.6.0 have no prebuilt files for macOS, and CI does not test on macOS. The library
+works there in three ways:
+
+- the pure PHP encoder, with nothing to install,
+- the extension, built from source by [PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`,
+- the FFI library, from [a local build of `clib/`](#building-the-c-library-optional).
 
 #### Checksum Verification
 
@@ -171,7 +181,8 @@ Copy the 64-character digest only. A whole `sha256sum` line pasted as the value 
 matches, so every install deletes the binary and then refuses to download it again.
 
 The same file verifies a manual download; check just what you have with
-`sha256sum -c --ignore-missing checksums.txt` (Linux) or `shasum -a 256 -c checksums.txt` (macOS).
+`sha256sum -c --ignore-missing checksums.txt` (Linux) or
+`shasum -a 256 -c --ignore-missing checksums.txt` (macOS, for the files of v0.6.0 and older).
 
 Without the setting or a pin, `composer install` installs no native code and the pure PHP encoder is used.
 
@@ -220,10 +231,10 @@ The recommended way to enable the extension is [PIE](#installing-with-pie):
 | Linux (glibc), arm64 | `php-ext-linux-glibc-arm64-php8.4.so` | `php-ext-linux-glibc-arm64-php8.5.so` |
 | Linux (musl/Alpine), x86_64 | `php-ext-linux-musl-x86_64-php8.4.so` | `php-ext-linux-musl-x86_64-php8.5.so` |
 | Linux (musl/Alpine), arm64 | `php-ext-linux-musl-arm64-php8.4.so` | `php-ext-linux-musl-arm64-php8.5.so` |
-| macOS Intel | `php-ext-macos-x86_64-php8.4.so` | none, use PIE |
-| macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` | none, use PIE |
+| macOS, Intel and Apple Silicon | none, use PIE (see [macOS](#macos)) | none, use PIE |
 
-Releases up to v0.6.0 have these files only for PHP 8.4 and, on Linux, only for x86_64.
+Releases up to v0.6.0 have these files only for PHP 8.4 and, on Linux, only for x86_64. They also
+have `php-ext-macos-{x86_64,arm64}-php8.4.so`; later releases have no file for macOS.
 The glibc files need glibc 2.34 or newer (Debian 12, Ubuntu 22.04).
 
 The musl binaries are built on Alpine (3.21 for PHP 8.4, 3.23 for PHP 8.5) and contain libstdc++, so
@@ -347,8 +358,7 @@ Prebuilt FFI library binaries are available for:
 | Linux (musl/Alpine), x86_64 | `libscanme_qr-linux-musl-x86_64.so` |
 | Linux (glibc), arm64 (releases after v0.6.0) | `libscanme_qr-linux-glibc-arm64.so` |
 | Linux (musl/Alpine), arm64 (releases after v0.6.0) | `libscanme_qr-linux-musl-arm64.so` |
-| macOS Intel | `libscanme_qr-macos-x86_64.dylib` |
-| macOS Apple Silicon | `libscanme_qr-macos-arm64.dylib` |
+| macOS | none after v0.6.0, [build it](#building-the-c-library-optional) |
 
 The glibc files need glibc 2.34 or newer (Debian 12, Ubuntu 22.04).
 
@@ -941,7 +951,7 @@ Without the decoder these tests are skipped. With `SCANME_REQUIRE_DECODER=1` (CI
 The FFI tests look for the native library [in the same places as `QRCode`](#ffi-library-search-paths).
 Without `ext-ffi` or the [built library](#building-the-c-library-optional) they are skipped.
 With `SCANME_REQUIRE_FFI=1` (CI) they fail.
-On macOS a separate CI workflow runs them on pushes to `main` and once a week, not on pull requests.
+CI does not run the tests on macOS.
 If `clib/build/` exists but `QRCode` cannot use the library in it, the suite fails (not on Windows).
 
 The `NativeEncoder` tests are skipped without the `scanmeqr` extension. With

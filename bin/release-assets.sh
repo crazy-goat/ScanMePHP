@@ -7,8 +7,6 @@ ASSETS=(
     libscanme_qr-linux-glibc-x86_64.so
     libscanme_qr-linux-musl-arm64.so
     libscanme_qr-linux-musl-x86_64.so
-    libscanme_qr-macos-arm64.dylib
-    libscanme_qr-macos-x86_64.dylib
     php-ext-linux-glibc-arm64-php8.4.so
     php-ext-linux-glibc-arm64-php8.5.so
     php-ext-linux-glibc-x86_64-php8.4.so
@@ -17,8 +15,6 @@ ASSETS=(
     php-ext-linux-musl-arm64-php8.5.so
     php-ext-linux-musl-x86_64-php8.4.so
     php-ext-linux-musl-x86_64-php8.5.so
-    php-ext-macos-arm64-php8.4.so
-    php-ext-macos-x86_64-php8.4.so
 )
 
 # add_pie_assets X.Y.Z: the PIE zips carry the version in their names, so they join ASSETS here

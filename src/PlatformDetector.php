@@ -9,7 +9,8 @@ namespace CrazyGoat\ScanMePHP;
  *
  * Windows is still detected and still gets a name, even though no Windows
  * binaries are published (dropped in 0.5.0): the name is only ever used to
- * probe for a file, and callers treat "not there" as "fall back".
+ * probe for a file, and callers treat "not there" as "fall back". The same holds for macOS,
+ * whose files are not published after v0.6.0: a local build or PIE gives native speed there.
  *
  * Any other system or processor throws. The installers report the message and go
  * on; FfiEncoder::resolveLibraryPath() then looks for a local build only.
@@ -18,6 +19,7 @@ class PlatformDetector
 {
     /**
      * The native binaries of a release, without the PIE zips; the same list as in bin/release-assets.sh.
+     * No release after v0.6.0 has a file for macOS.
      *
      * @internal Used by the Composer plugin
      */
@@ -26,8 +28,6 @@ class PlatformDetector
         'libscanme_qr-linux-glibc-x86_64.so',
         'libscanme_qr-linux-musl-arm64.so',
         'libscanme_qr-linux-musl-x86_64.so',
-        'libscanme_qr-macos-arm64.dylib',
-        'libscanme_qr-macos-x86_64.dylib',
         'php-ext-linux-glibc-arm64-php8.4.so',
         'php-ext-linux-glibc-arm64-php8.5.so',
         'php-ext-linux-glibc-x86_64-php8.4.so',
@@ -36,8 +36,6 @@ class PlatformDetector
         'php-ext-linux-musl-arm64-php8.5.so',
         'php-ext-linux-musl-x86_64-php8.4.so',
         'php-ext-linux-musl-x86_64-php8.5.so',
-        'php-ext-macos-arm64-php8.4.so',
-        'php-ext-macos-x86_64-php8.4.so',
     ];
 
     private static ?string $linuxVariant = null;

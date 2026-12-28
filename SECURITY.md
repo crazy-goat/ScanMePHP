@@ -17,7 +17,8 @@ and it checks each file against a SHA-256 from the installed package or from you
 ## Verifying release files
 
 Releases after v0.6.0 have a keyless build provenance attestation for every binary and PIE zip
-(there is no secret signing key). Check a downloaded file with the GitHub CLI:
+(there is no secret signing key). They have no file for macOS, and CI does not test on macOS. Check a
+downloaded file with the GitHub CLI:
 
 ```bash
 gh attestation verify <file> --repo crazy-goat/ScanMePHP \

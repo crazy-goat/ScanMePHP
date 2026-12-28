@@ -154,11 +154,12 @@ names:
 | Asset | Platforms |
 |---|---|
 | `libscanme_qr-linux-{glibc,musl}-{x86_64,arm64}.so` | FFI library, Linux (4 files) |
-| `libscanme_qr-macos-x86_64.dylib`, `libscanme_qr-macos-arm64.dylib` | FFI library, macOS |
 | `php-ext-linux-{glibc,musl}-{x86_64,arm64}-php{8.4,8.5}.so` | PHP extension, Linux, NTS (8 files) |
-| `php-ext-macos-{x86_64,arm64}-php8.4.so` | PHP extension, macOS (2 files) |
 | `php_scanmeqr-vX.Y.Z_php{8.4,8.5}-{x86_64,arm64}-linux-{glibc,musl}-nts.zip` | Prebuilt PIE binaries, NTS (8 files) |
 | `checksums.txt` | SHA-256 of every asset above, in `sha256sum` format |
+
+There is no file for macOS (the last release with such files is v0.6.0), and no workflow uses a
+macOS runner, so macOS is not tested in CI.
 
 `bin/verify-release.sh` downloads them and fails the release when:
 
