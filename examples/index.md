@@ -8,6 +8,7 @@ supports — regenerate it with `php examples/gallery.php`.
 | --- | --- | --- | --- |
 | [QR Code](codes/qrcode.md) | `qrcode` | `https://scanmephp.dev` | any byte string, up to 2953 bytes at error correction level L |
 | [Micro QR Code](codes/micro-qr.md) | `micro-qr` | `LOT4471` | up to 35 digits, 21 alphanumeric characters or 15 bytes, depending on the version and error correction level |
+| [Rectangular Micro QR Code](codes/rmqr.md) | `rmqr` | `PN12345-REV/C` | up to 361 digits, 219 alphanumeric characters or 150 bytes, depending on the symbol shape and error correction level |
 | [GS1 QR Code](codes/gs1-qr.md) | `gs1-qr` | `(01)09501101020917(10)LOT0001` | GS1 element strings, as (AI)data — e.g. (01)09501101020917(10)LOT0001 |
 | [Code 128](codes/code128.md) | `code128` | `SCANME-2026` | printable ASCII (byte values 32 to 126) |
 | [GS1-128](codes/gs1-128.md) | `gs1-128` | `(01)09501101020917(10)LOT0001` | GS1 element strings, as (AI)data — e.g. (01)09501101020917(10)LOT0001 |
