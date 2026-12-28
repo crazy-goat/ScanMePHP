@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+
 class RenderOptions
 {
     /**
@@ -17,6 +19,9 @@ class RenderOptions
         public readonly ModuleStyle $moduleStyle = ModuleStyle::Square,
         public readonly bool $invert = false,
     ) {
+        if ($this->margin < 0) {
+            throw InvalidConfigurationException::invalidMargin($this->margin);
+        }
     }
 
     public function getEffectiveForegroundColor(): string

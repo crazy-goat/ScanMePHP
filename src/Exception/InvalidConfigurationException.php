@@ -33,6 +33,14 @@ class InvalidConfigurationException extends Exception
         ));
     }
 
+    public static function invalidMargin(int $margin): self
+    {
+        return new self(sprintf(
+            'Margin must be 0 or greater, got %d',
+            $margin
+        ));
+    }
+
     public static function imageTooLarge(int $maxWidth): self
     {
         return new self(sprintf(
