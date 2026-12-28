@@ -6,6 +6,9 @@ namespace CrazyGoat\ScanMePHP;
 
 class RenderOptions
 {
+    /**
+     * @param string|null $label SVG and HTML renderers accept at most 4096 bytes
+     */
     public function __construct(
         public readonly int $margin = 4,
         public readonly ?string $label = null,

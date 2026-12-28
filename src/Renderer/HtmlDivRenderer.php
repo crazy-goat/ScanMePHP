@@ -11,6 +11,7 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class HtmlDivRenderer implements RendererInterface
 {
+    use EscapesLabel;
     use ValidatesColor;
 
     public function __construct(
@@ -54,7 +55,7 @@ class HtmlDivRenderer implements RendererInterface
 
         if ($options->label !== null && $options->label !== '') {
             $fontSize = (int) ($mod * 1.5);
-            $html .= '<div style="text-align:center;font-family:Arial,sans-serif;font-size:' . $fontSize . 'px;padding:' . (int) ($mod * 0.5) . 'px 0;background:' . $escBg . ';color:' . $escFg . '">' . htmlspecialchars($options->label, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</div>';
+            $html .= '<div style="text-align:center;font-family:Arial,sans-serif;font-size:' . $fontSize . 'px;padding:' . (int) ($mod * 0.5) . 'px 0;background:' . $escBg . ';color:' . $escFg . '">' . $this->escapeLabel($options->label, ENT_QUOTES | ENT_HTML5) . '</div>';
         }
 
         $html .= '</div>';
