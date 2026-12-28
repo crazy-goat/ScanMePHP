@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
+  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
+  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
+
 ### Changed
 
 - `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw

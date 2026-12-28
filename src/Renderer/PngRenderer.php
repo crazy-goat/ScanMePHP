@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\RenderException;
 use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\RendererInterface;
@@ -11,6 +12,9 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class PngRenderer implements RendererInterface
 {
+    /** Widest (and tallest) image in pixels that is rendered. */
+    private const MAX_IMAGE_SIZE = 20000;
+
     private readonly PngEncoder $encoder;
 
     /**
@@ -26,6 +30,9 @@ class PngRenderer implements RendererInterface
     ) {
         if ($this->compressionLevel < 0 || $this->compressionLevel > 9) {
             throw new \InvalidArgumentException('PNG compression level must be between 0 and 9, got ' . $this->compressionLevel);
+        }
+        if ($this->moduleSize < 1) {
+            throw InvalidConfigurationException::invalidModuleSize($this->moduleSize);
         }
         $this->encoder = new PngEncoder();
     }
@@ -47,7 +54,10 @@ class PngRenderer implements RendererInterface
         $margin = $options->margin;
         $mod = $this->moduleSize;
         $totalModules = $size + (2 * $margin);
-        $totalPixels = $totalModules * $mod;
+        $totalPixels = $totalModules * $mod; // a float on integer overflow
+        if ($totalPixels > self::MAX_IMAGE_SIZE) {
+            throw InvalidConfigurationException::imageTooLarge(self::MAX_IMAGE_SIZE);
+        }
         $bytesPerRow = intdiv($totalPixels + 7, 8);
         $invert = $options->invert;
 
