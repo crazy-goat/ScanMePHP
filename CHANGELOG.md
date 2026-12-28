@@ -100,6 +100,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When `BinaryDownloader` cannot create a file in the target directory, the exception message
   now names that directory (#123).
 
+### Security
+
+- `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
+  version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
+  downloads nothing when the version is unknown or is not a release version (#81, #50).
+
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
+  directory that is not writable, a pinned checksum passed to `download()` and
+  `downloadForCurrentPlatform()` (#123).
+- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
+  patterns, format and version information, mode indicators, data analysis and hand-counted
+  mask penalties (#124).
+- With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
+  library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
+  the skip message says how to build it (#125).
+- A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
+  library (#178).
+
 ### Changed
 
 - PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
