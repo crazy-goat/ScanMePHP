@@ -424,7 +424,7 @@ Draws through [`ext-gd`](https://www.php.net/manual/en/book.image.php) and write
 - Labels use a built-in GD font and accept printable ASCII only. For other characters use `SvgRenderer`.
 - `quality` applies to JPEG, WebP and AVIF. PNG and GIF ignore it.
 - Modules are square; `moduleStyle` is ignored.
-- The image can be at most 20000 pixels wide and high.
+- The image can be at most 20000 pixels wide and high, a WebP image at most 16383.
 
 ```php
 use CrazyGoat\ScanMePHP\Renderer\GdFormat;

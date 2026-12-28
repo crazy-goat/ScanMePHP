@@ -14,6 +14,7 @@ use CrazyGoat\ScanMePHP\Renderer\GdRenderer;
 use CrazyGoat\ScanMePHP\RenderOptions;
 use CrazyGoat\ScanMePHP\Tests\Support\Decoder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class GdRendererTest extends TestCase
@@ -136,6 +137,40 @@ class GdRendererTest extends TestCase
 
         $this->expectException(InvalidConfigurationException::class);
         (new GdRenderer(moduleSize: 1000))->render($this->matrix(), new RenderOptions());
+    }
+
+    public function testWebpWiderThanItsFormatLimitIsRefused(): void
+    {
+        $this->requireFormat(GdFormat::Webp);
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('16383');
+        (new GdRenderer(GdFormat::Webp, moduleSize: 16384))->render(new Matrix(1), new RenderOptions(margin: 0));
+    }
+
+    #[RunInSeparateProcess]
+    public function testPrintedWarningIsNotReturnedAsImageData(): void
+    {
+        $this->requireFormat(GdFormat::Png);
+        // Shadows the GD function for GdRenderer, only in this process.
+        eval('namespace CrazyGoat\ScanMePHP\Renderer; function imagepng(): bool { echo "Warning"; return true; }');
+
+        $this->expectOutputString('Warning');
+        $this->expectException(RenderException::class);
+        $this->expectExceptionMessage('could not write');
+        (new GdRenderer())->render($this->matrix(), new RenderOptions());
+    }
+
+    #[RunInSeparateProcess]
+    public function testMissingFormatSupportIsReported(): void
+    {
+        $this->requireFormat(GdFormat::Png);
+        // Shadows the GD function for GdRenderer, only in this process.
+        eval('namespace CrazyGoat\ScanMePHP\Renderer; function imagetypes(): int { return 0; }');
+
+        $this->expectException(RenderException::class);
+        $this->expectExceptionMessage('no Png support');
+        (new GdRenderer())->render($this->matrix(), new RenderOptions());
     }
 
     public function testMissingExtensionIsReported(): void

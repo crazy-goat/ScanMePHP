@@ -19,6 +19,9 @@ class GdRenderer implements RendererInterface
     /** Widest (and tallest) image in pixels that is rendered. */
     private const MAX_IMAGE_SIZE = 20000;
 
+    /** The WebP format cannot store a larger side. */
+    private const MAX_WEBP_SIZE = 16383;
+
     /** Largest of the built-in GD fonts. */
     private const FONT = 5;
 
@@ -75,8 +78,9 @@ class GdRenderer implements RendererInterface
             $width = max($width, $labelWidth + 2 * self::LABEL_PADDING);
             $height += imagefontheight(self::FONT) + 2 * self::LABEL_PADDING;
         }
-        if ($width > self::MAX_IMAGE_SIZE || $height > self::MAX_IMAGE_SIZE) {
-            throw InvalidConfigurationException::imageTooLarge(self::MAX_IMAGE_SIZE);
+        $maxSize = $this->format === GdFormat::Webp ? self::MAX_WEBP_SIZE : self::MAX_IMAGE_SIZE;
+        if ($width > $maxSize || $height > $maxSize) {
+            throw InvalidConfigurationException::imageTooLarge($maxSize);
         }
 
         // PNG and GIF keep a palette image; WebP and AVIF require true colour.
@@ -160,17 +164,22 @@ class GdRenderer implements RendererInterface
     {
         $quality = $this->quality ?? -1;
 
-        ob_start();
+        // A stream, not the output buffer: a warning printed by GD must not end up in the data.
+        $stream = fopen('php://memory', 'w+b');
+        if ($stream === false) {
+            throw RenderException::renderingFailed('GD could not open a memory stream');
+        }
         try {
             $written = match ($this->format) {
-                GdFormat::Png => imagepng($image),
-                GdFormat::Jpeg => imagejpeg($image, null, $quality),
-                GdFormat::Webp => imagewebp($image, null, $quality),
-                GdFormat::Gif => imagegif($image),
-                GdFormat::Avif => imageavif($image, null, $quality),
+                GdFormat::Png => imagepng($image, $stream),
+                GdFormat::Jpeg => imagejpeg($image, $stream, $quality),
+                GdFormat::Webp => imagewebp($image, $stream, $quality),
+                GdFormat::Gif => imagegif($image, $stream),
+                GdFormat::Avif => imageavif($image, $stream, $quality),
             };
+            $data = (string) stream_get_contents($stream, -1, 0);
         } finally {
-            $data = (string) ob_get_clean();
+            fclose($stream);
         }
 
         if (!$written || $data === '') {
