@@ -7,30 +7,23 @@ namespace CrazyGoat\ScanMePHP\Tests;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\FfiEncoder;
 use CrazyGoat\ScanMePHP\Matrix;
+use CrazyGoat\ScanMePHP\Tests\Support\RequiresFfiLibrary;
 use PHPUnit\Framework\TestCase;
 
 class FfiEncoderTest extends TestCase
 {
-    private static string $libraryPath;
+    use RequiresFfiLibrary;
 
-    public static function setUpBeforeClass(): void
-    {
-        self::$libraryPath = FfiEncoder::localBuildPath();
-    }
+    private string $libraryPath;
 
     protected function setUp(): void
     {
-        if (!FfiEncoder::isAvailable(self::$libraryPath)) {
-            $this->markTestSkipped(
-                'ext-ffi not available or the native library is not built. ' .
-                'Run: cmake -S clib -B clib/build && cmake --build clib/build'
-            );
-        }
+        $this->libraryPath = $this->requireFfiLibrary();
     }
 
     public function testEncodeReturnsMatrix(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $matrix = $encoder->encode('https://example.com', ErrorCorrectionLevel::Medium);
 
         $this->assertInstanceOf(Matrix::class, $matrix);
@@ -41,7 +34,7 @@ class FfiEncoderTest extends TestCase
 
     public function testMatrixSizeMatchesVersion(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $matrix = $encoder->encode('https://example.com', ErrorCorrectionLevel::Medium);
 
         $expectedSize = 17 + 4 * $matrix->getVersion();
@@ -50,7 +43,7 @@ class FfiEncoderTest extends TestCase
 
     public function testModulesAreBooleans(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $matrix = $encoder->encode('https://example.com', ErrorCorrectionLevel::Medium);
         $data = $matrix->getData();
 
@@ -64,7 +57,7 @@ class FfiEncoderTest extends TestCase
     public function testEncodeMatchesFastEncoder(): void
     {
         $fastEncoder = new \CrazyGoat\ScanMePHP\FastEncoder();
-        $ffiEncoder = new FfiEncoder(self::$libraryPath);
+        $ffiEncoder = new FfiEncoder($this->libraryPath);
 
         $testCases = [
             ['https://example.com', ErrorCorrectionLevel::Medium],
@@ -95,7 +88,7 @@ class FfiEncoderTest extends TestCase
 
     public function testEncodeEmptyThrows(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $this->expectException(\Exception::class);
         $encoder->encode('', ErrorCorrectionLevel::Medium);
     }
@@ -109,7 +102,7 @@ class FfiEncoderTest extends TestCase
 
     public function testAllErrorCorrectionLevels(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $data = 'https://example.com';
 
         foreach (ErrorCorrectionLevel::cases() as $ecl) {
@@ -121,7 +114,7 @@ class FfiEncoderTest extends TestCase
 
     public function testMaxVersionV40(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $data = str_repeat('A', 2953);
         $matrix = $encoder->encode($data, ErrorCorrectionLevel::Low);
 
@@ -133,7 +126,7 @@ class FfiEncoderTest extends TestCase
 
     public function testDeterministic(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $data = 'https://example.com';
         $ecl = ErrorCorrectionLevel::Medium;
 
@@ -145,7 +138,7 @@ class FfiEncoderTest extends TestCase
 
     public function testLibraryVersion(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $version = $encoder->getLibraryVersion();
 
         $this->assertIsString($version);
@@ -159,19 +152,19 @@ class FfiEncoderTest extends TestCase
         // left PHP's per-opcode field cache dangling and crashed the suite (#201,
         // #254; see FfiEncoder::$instances). The FFI is shared now.
         $ffi = new \ReflectionProperty(FfiEncoder::class, 'ffi');
-        $first = new FfiEncoder(self::$libraryPath);
-        $second = new FfiEncoder(self::$libraryPath);
+        $first = new FfiEncoder($this->libraryPath);
+        $second = new FfiEncoder($this->libraryPath);
 
         $this->assertSame($ffi->getValue($first), $ffi->getValue($second));
     }
 
     public function testEncodingStillWorksAfterAnEncoderIsFreed(): void
     {
-        $encoder = new FfiEncoder(self::$libraryPath);
+        $encoder = new FfiEncoder($this->libraryPath);
         $expected = $encoder->encode('HELLO', ErrorCorrectionLevel::Medium)->getData();
         unset($encoder);
 
-        $actual = (new FfiEncoder(self::$libraryPath))->encode('HELLO', ErrorCorrectionLevel::Medium);
+        $actual = (new FfiEncoder($this->libraryPath))->encode('HELLO', ErrorCorrectionLevel::Medium);
 
         $this->assertSame($expected, $actual->getData());
     }

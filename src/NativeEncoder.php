@@ -17,12 +17,12 @@ if (extension_loaded('scanmeqr')) {
             string $url,
             ErrorCorrectionLevel $errorCorrectionLevel,
         ): Matrix {
-            // Przekazujemy do metody z NativeEncoderCore (zdefiniowanej w C)
+            // Delegate to NativeEncoderCore (defined in C)
             return parent::encodeMatrix($url, $errorCorrectionLevel);
         }
     }
 } else {
-    // Fallback gdy brak extensionu
+    // Fallback when the extension is not loaded
     final class NativeEncoder implements EncoderInterface
     {
         public function encode(
