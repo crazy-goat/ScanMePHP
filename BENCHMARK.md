@@ -148,7 +148,7 @@ clib/build/bench/scanme_bench 1000 csv # machine-readable
 QrGenerator
   └── BackendSelector (picks the highest-priority available backend)
         ├── native   (400) v1-v40, C extension, requires scanmeqr.so
-        ├── ffi      (300) v1-v40, C++ via FFI, requires libscanme_qr.so
+        ├── ffi      (300) v1-v40, C++ via FFI, requires the libscanme_qr library
         ├── bitset   (200) v1-v27, Byte mode, int-pair packed, 64-bit PHP
         └── portable (100) v1-v40; v1-v27 share the bitset path, v28-v40 scalar
 ```

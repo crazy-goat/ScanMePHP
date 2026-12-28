@@ -229,13 +229,23 @@ If the PHP extension is not available, the plugin will download the FFI library 
 
 - FFI extension (`extension=ffi` in php.ini)
 - cURL extension for downloading
-- Write permissions to `ffi-binaries/` directory in your project
+- Write permissions to the package directory, `vendor/crazy-goat/scanmephp/`
 
 #### Manual Binary Installation
 
-If auto-download doesn't work, you can manually download binaries from the
-[GitHub releases page](https://github.com/crazy-goat/scanmephp/releases) and place
-them in your project directory.
+If auto-download doesn't work, you can manually download a binary from the
+[GitHub releases page](https://github.com/crazy-goat/scanmephp/releases). Put it in the
+package directory and keep the file name from the table below:
+
+```bash
+mkdir -p vendor/crazy-goat/scanmephp/ffi-binaries
+cp libscanme_qr-linux-glibc-x86_64.so vendor/crazy-goat/scanmephp/ffi-binaries/
+```
+
+A file with another name, or in your project root, is not found automatically (see
+[FFI library search paths](#ffi-library-search-paths)). A ScanMePHP update removes a manual
+copy, so [a permanent setup](#composer-updates-remove-manual-files) keeps the library outside
+`vendor/`.
 
 Prebuilt FFI library binaries are available for:
 
@@ -1323,7 +1333,7 @@ $qr->getBackendSelector()->force('portable'); // pin one, for a benchmark or a t
 | Backend | Versions | Requirements | Relative Speed |
 |---|---|---|---|
 | `native` | v1–v40 | 64-bit PHP + `scanmeqr` extension | **7–9×** faster (a v10 code in ~7 µs) |
-| `ffi` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr.so` | **6–8×** faster (a v10 code in ~8 µs) |
+| `ffi` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr` library | **6–8×** faster (a v10 code in ~8 µs) |
 | `bitset` | v1–v27 | 64-bit PHP | baseline (bitset fast path) |
 | `portable` | v1–v40 | PHP 8.4+, 32- or 64-bit | baseline — same fast path for v1–v27, scalar pipeline for v28–v40 |
 
@@ -1380,26 +1390,53 @@ a description of the SIMD mask-selection kernel.
 
 ### Building the C++ Library (optional)
 
-The native C++ encoder is optional — ScanMePHP works without it. To enable `FfiEncoder`:
+The native C++ encoder is optional — ScanMePHP works without it. To enable `FfiEncoder` with a
+local build, run this in a ScanMePHP checkout:
 
 ```bash
-cmake -B clib/build -S clib -DCMAKE_BUILD_TYPE=Release
-cmake --build clib/build -j$(nproc)
-cp clib/build/libscanme_qr.so .
+cmake -S clib -B clib/build -DCMAKE_BUILD_TYPE=Release
+cmake --build clib/build -j
 ```
 
-Then pass the library path when creating the encoder:
+In a project that installed ScanMePHP with Composer, build inside the package directory:
 
-The `ffi` backend finds it automatically — it looks for
-`clib/build/libscanme_qr.so` in the project root, and for the binary the
-Composer plugin downloads. To point at one somewhere else, construct the
-encoder yourself:
+```bash
+cmake -S vendor/crazy-goat/scanmephp/clib -B vendor/crazy-goat/scanmephp/clib/build -DCMAKE_BUILD_TYPE=Release
+cmake --build vendor/crazy-goat/scanmephp/clib/build -j
+```
+
+The build creates `libscanme_qr.so` on Linux and `libscanme_qr.dylib` on macOS. Leave the file
+in `clib/build/`; you do not need to copy it. In a Composer project,
+[a ScanMePHP update removes this build](#composer-updates-remove-manual-files).
+
+#### FFI library search paths
+
+The `ffi` backend can run only when the `ffi` extension is loaded and it finds the library. The
+`native` backend has a higher priority. The library is searched for in these two places, in this
+order:
+
+1. `vendor/crazy-goat/scanmephp/ffi-binaries/<platform name>`, where the platform name is one
+   from the [FFI Library Binaries](#ffi-library-binaries) table
+2. `clib/build/libscanme_qr.so` (Linux) or `clib/build/libscanme_qr.dylib` (macOS), inside the
+   ScanMePHP package directory (`vendor/crazy-goat/scanmephp/` in a Composer project)
+
+Your project root and the current working directory are not searched. To use a library in any
+other place, construct the encoder yourself:
 
 ```php
+use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\FfiEncoder;
 
-$encoder = new FfiEncoder(__DIR__ . '/libscanme_qr.so');
+$encoder = new FfiEncoder('/path/to/libscanme_qr.so'); // .dylib on macOS
+$matrix = $encoder->encode('https://example.com', ErrorCorrectionLevel::Medium);
 ```
+
+##### Composer updates remove manual files
+
+When Composer updates or reinstalls ScanMePHP from a release archive (the default), it replaces
+the whole `vendor/crazy-goat/scanmephp/` directory. A library that you copied or built there is
+removed, so you must copy or build it again. For a permanent setup, keep the library outside
+`vendor/` and pass its path to `FfiEncoder`, as shown above.
 
 ### Prebuilt Binaries
 
@@ -1428,7 +1465,9 @@ Prebuilt binaries are available from [GitHub Releases](https://github.com/crazy-
 > For native speed on Windows, build `clib/` from source with MSVC and point
 > `FfiEncoder` at the resulting `scanme_qr.dll`.
 
-Place the downloaded binary in your project directory. The `FfiEncoder` will automatically detect and load it.
+Put an FFI library binary in `vendor/crazy-goat/scanmephp/ffi-binaries/`, or pass its path to
+`FfiEncoder` (see [FFI library search paths](#ffi-library-search-paths)). A file in `vendor/`
+does not [survive a ScanMePHP update](#composer-updates-remove-manual-files).
 
 ## Requirements
 
