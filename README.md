@@ -32,7 +32,7 @@ SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in termina
 ## Features
 
 - **Zero dependencies** — no external packages, no PHP extensions required
-- **8 built-in renderers** — SVG, PNG, GD (PNG/JPEG/WebP/GIF/AVIF, needs `ext-gd`), HTML (div/table), ASCII (full/half/simple blocks)
+- **9 built-in renderers** — SVG, PNG, GD (PNG/JPEG/WebP/GIF/AVIF, needs `ext-gd`), Imagick (also PDF and TIFF, needs `ext-imagick`), HTML (div/table), ASCII (full/half/simple blocks)
 - **All QR versions** — v1–v40, all error correction levels (L/M/Q/H)
 - **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 6–8×
 - **Customizable** — module styles, colors, labels, dark mode, margins
@@ -343,7 +343,7 @@ echo $config->engine->render($matrix, $config->toRenderOptions());
 
 ## Renderers
 
-ScanMePHP ships with 8 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
+ScanMePHP ships with 9 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
 
 | Renderer | Output | Constructor Options |
 |---|---|---|
@@ -353,6 +353,7 @@ ScanMePHP ships with 8 renderers. Each implements `RendererInterface` and can be
 | `SvgRenderer` | SVG XML | `moduleSize` (int, default: 10) |
 | `PngRenderer` | PNG image (1-bit) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
 | `GdRenderer` | PNG, JPEG, WebP, GIF, AVIF (needs `ext-gd`) | `format` (`GdFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: GD default) |
+| `ImagickRenderer` | PNG, JPEG, WebP, GIF, PDF, TIFF, AVIF (needs `ext-imagick`) | `format` (`ImagickFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: ImageMagick default), `font` (string, default: ImageMagick default font) |
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 
@@ -477,6 +478,33 @@ $config = new QRCodeConfig(
 );
 $qr = new QRCode('https://example.com', $config);
 $qr->saveToFile('qrcode.webp');
+```
+
+### Raster and PDF — ImagickRenderer
+
+**Examples:** [qrcode_imagick.png](examples/generated-assets/qrcode_imagick.png) | [qrcode_imagick.tiff](examples/generated-assets/qrcode_imagick.tiff) | [qrcode_imagick.pdf](examples/generated-assets/qrcode_imagick.pdf)
+
+Draws through [`ext-imagick`](https://www.php.net/manual/en/book.imagick.php) and writes PNG, JPEG, WebP, GIF, PDF, TIFF or AVIF, in colour and with a label. `ext-imagick` is optional: without it, or without support for the requested format, `render()` throws a `RenderException`.
+
+- A PDF holds the raster image, one pixel per point. It is not vector output.
+- Some ImageMagick packages (older Debian and Ubuntu releases, for example Ubuntu 22.04) disable PDF in `policy.xml`. Then `render()` throws a `RenderException`. The same policy file can set a size limit lower than the one below.
+- Colours must be `#RRGGBB`.
+- A label is one line of UTF-8 text and is drawn as it is. It needs a font: pass `font` (path of a font file), or the ImageMagick default font is used. The font must have the characters of the label.
+- `quality` applies to JPEG, WebP and AVIF. The other formats ignore it. 0 is the lowest quality, the same as 1. For WebP, some ImageMagick 6 versions (for example 6.9.12) apply only 100.
+- Modules are square; `moduleStyle` is ignored.
+- The image can be at most 10000 pixels wide and high. An image near this limit needs up to about 3.3 GB of memory, depending on the format. PHP's `memory_limit` does not count or restrict it.
+- If ImageMagick cannot write the image, for example at a resource limit, `render()` throws a `RenderException`.
+
+```php
+use CrazyGoat\ScanMePHP\Renderer\ImagickFormat;
+use CrazyGoat\ScanMePHP\Renderer\ImagickRenderer;
+
+$config = new QRCodeConfig(
+    engine: new ImagickRenderer(ImagickFormat::Tiff, moduleSize: 10),
+    label: 'Scan me',
+);
+$qr = new QRCode('https://example.com', $config);
+$qr->saveToFile('qrcode.tiff');
 ```
 
 ### HTML — HtmlDivRenderer
@@ -753,7 +781,7 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 ## Requirements
 
 - PHP >= 8.4
-- No extensions required (`GdRenderer` needs `ext-gd`)
+- No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
 
@@ -789,6 +817,7 @@ php examples/ascii_fullblocks.php
 php examples/svg_example.php
 php examples/png_example.php
 php examples/gd_example.php
+php examples/imagick_example.php
 php examples/html_div.php
 php examples/html_table.php
 ```
