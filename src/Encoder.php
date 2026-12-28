@@ -26,7 +26,7 @@ class Encoder implements EncoderInterface
     // [version-1][errorCorrectionLevel][mode] = capacity
     // Modes: 0=Numeric, 1=Alphanumeric, 2=Byte, 3=Kanji
     // Source: ISO/IEC 18004:2015 Table 7
-    private array $capacityTable = [
+    private const CAPACITY_TABLE = [
         [[41, 25, 17, 10], [34, 20, 14, 8], [27, 16, 11, 7], [17, 10, 7, 4]],           // v1
         [[77, 47, 32, 20], [63, 38, 26, 16], [48, 29, 20, 12], [34, 20, 14, 8]],         // v2
         [[127, 77, 53, 32], [101, 61, 42, 26], [77, 47, 32, 20], [58, 35, 24, 15]],      // v3
@@ -161,7 +161,7 @@ class Encoder implements EncoderInterface
         $eccIndex = $errorCorrectionLevel->value;
 
         for ($version = 1; $version <= 40; $version++) {
-            $capacity = $this->capacityTable[$version - 1][$eccIndex][$modeIndex];
+            $capacity = self::CAPACITY_TABLE[$version - 1][$eccIndex][$modeIndex];
             if ($dataLength <= $capacity) {
                 return $version;
             }

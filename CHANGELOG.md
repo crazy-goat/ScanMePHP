@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bytes. Code that used `QRCode` to reject a value that is not a URL must check it itself (#54).
 - `Encoder` packs Byte mode data into codewords without an array with one element per bit
   (versions 28-40). The output does not change (#110).
+- The capacity and ECC tables of `Encoder` and `ReedSolomon` are class constants. The output does
+  not change (#116).
 
 ### Deprecated
 
