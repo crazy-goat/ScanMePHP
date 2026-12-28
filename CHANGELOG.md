@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PngRenderer` draws `foregroundColor` and `backgroundColor`. Colours other than black and white
   give a 1-bit palette PNG. It throws `RenderException` for a colour that is not `#RRGGBB`. The
   output with the default colours does not change (#88).
+- `QRCode` calls the renderer once per instance and keeps the output. `render()`,
+  `getDataUri()`, `toBase64()`, `saveToFile()` and `(string)` use the same output (#113).
 
 ### Deprecated
 
