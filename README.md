@@ -291,8 +291,8 @@ If the check fails, it throws `InvalidDataException`. Examples on PHP 8.4:
 | `https://example.com` | `hello world` (plain text) |
 | `http://example.com` | `example.com` (no scheme) |
 | `mailto:user@example.com` | `tel:+48123456789` |
-| `https://xn--zaek-poa.pl` (Punycode host) | `WIFI:T:WPA;S:MyNet;P:secret;;` |
-| `https://example.com/za%C5%BC` (percent-encoded path) | `https://zażółć.pl` and `https://example.com/zażółć` (non-ASCII) |
+| `https://xn--bcher-kva.example` (Punycode host) | `WIFI:T:WPA;S:MyNet;P:secret;;` |
+| `https://example.com/b%C3%BCcher` (percent-encoded path) | `https://bücher.example` and `https://example.com/bücher` (non-ASCII) |
 
 Convert a non-ASCII host to Punycode and percent-encode other non-ASCII characters before you pass
 the URL. The check is not a security filter: for example, it accepts `javascript://alert(1)`.
