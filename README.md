@@ -347,6 +347,10 @@ ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 
+The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `moduleSize` is less than 1.
+`PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
+(`(modules + 2 × margin) × moduleSize`).
+
 ### ASCII — FullBlocksRenderer (default)
 
 **Example:** [qrcode_fullblocks.txt](examples/generated-assets/qrcode_fullblocks.txt)

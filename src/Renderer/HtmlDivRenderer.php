@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\RendererInterface;
 use CrazyGoat\ScanMePHP\RenderOptions;
@@ -14,6 +15,9 @@ class HtmlDivRenderer implements RendererInterface
         private readonly int $moduleSize = 10,
         private readonly bool $fullHtml = false,
     ) {
+        if ($this->moduleSize < 1) {
+            throw InvalidConfigurationException::invalidModuleSize($this->moduleSize);
+        }
     }
 
     public function getContentType(): string
