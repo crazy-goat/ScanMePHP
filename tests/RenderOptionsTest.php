@@ -71,7 +71,7 @@ class RenderOptionsTest extends TestCase
         new $class(margin: -1);
     }
 
-    /** @param class-string $class */
+    /** @param class-string<RenderOptions|QRCodeConfig> $class */
     #[DataProvider('classProvider')]
     public function testZeroMarginIsAccepted(string $class): void
     {

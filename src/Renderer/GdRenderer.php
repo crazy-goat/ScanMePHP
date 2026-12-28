@@ -19,16 +19,16 @@ class GdRenderer implements RendererInterface
     use ValidatesColor;
 
     /** Widest (and tallest) image in pixels that is rendered. */
-    private const MAX_IMAGE_SIZE = 20000;
+    private const int MAX_IMAGE_SIZE = 20000;
 
     /** The WebP format cannot store a larger side. */
-    private const MAX_WEBP_SIZE = 16383;
+    private const int MAX_WEBP_SIZE = 16383;
 
     /** Largest of the built-in GD fonts. */
-    private const FONT = 5;
+    private const int FONT = 5;
 
     /** Blank pixels around the label. */
-    private const LABEL_PADDING = 2;
+    private const int LABEL_PADDING = 2;
 
     /**
      * @param int $moduleSize Pixels per module
@@ -93,10 +93,15 @@ class GdRenderer implements RendererInterface
             throw InvalidConfigurationException::imageTooLarge($maxSize);
         }
 
+        // Neither side is below 1: the symbol has at least 21 modules of at least 1 pixel. PHPStan
+        // cannot tell, the margin is a plain int.
+        $width = max(1, (int) $width);
+        $height = max(1, $height);
+
         // PNG and GIF keep a palette image; WebP and AVIF require true colour.
         $image = match ($this->format) {
-            GdFormat::Png, GdFormat::Gif => imagecreate((int) $width, $height),
-            default => imagecreatetruecolor((int) $width, $height),
+            GdFormat::Png, GdFormat::Gif => imagecreate($width, $height),
+            default => imagecreatetruecolor($width, $height),
         };
         if ($image === false) {
             throw RenderException::renderingFailed('GD could not create the image');

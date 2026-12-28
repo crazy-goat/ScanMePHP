@@ -169,8 +169,8 @@ class QRCodeTest extends TestCase
 
     private function qrCodeWithFailingEncoder(\Throwable $failure): QRCode
     {
-        $encoder = new class ($failure) implements EncoderInterface {
-            public function __construct(private readonly \Throwable $failure)
+        $encoder = new readonly class ($failure) implements EncoderInterface {
+            public function __construct(private \Throwable $failure)
             {
             }
 

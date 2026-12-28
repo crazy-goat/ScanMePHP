@@ -381,13 +381,16 @@ class PluginTest extends TestCase
         foreach (['linux', 'macos'] as $os) {
             $job = '/^  build-ext-' . $os . ':\n(.*?)(?=^  [\w-]+:\n)/ms';
             $this->assertSame(1, preg_match($job, $workflow, $block), "No build-ext-$os job");
+            $this->assertTrue(isset($block[1]));
             $this->assertSame(1, preg_match('/cp scanmeqr\.so "([^"]+)"/', $block[1], $template));
+            $this->assertTrue(isset($template[1]));
 
             if ($os === 'linux') {
                 preg_match_all('/\{ variant: (\w+), arch: x86_64,/', $block[1], $matches);
                 $platforms = array_map(fn (string $variant): array => [$variant, 'x86_64'], $matches[1]);
             } else {
                 $this->assertSame(1, preg_match('/arch: \[([^\]]+)\]/', $block[1], $matches));
+                $this->assertTrue(isset($matches[1]));
                 $platforms = array_map(fn (string $arch): array => [null, trim($arch)], explode(',', $matches[1]));
             }
             $this->assertNotEmpty($platforms);

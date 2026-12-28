@@ -23,10 +23,10 @@
         "ext-gd": "*",
         "brianium/paratest": "^7.6",
         "composer/composer": "^2",
-        "friendsofphp/php-cs-fixer": "^3",
-        "phpstan/phpstan": "^2",
+        "friendsofphp/php-cs-fixer": "3.95.33",
+        "phpstan/phpstan": "2.4.1",
         "phpunit/phpunit": "^13.5",
-        "rector/rector": "^2"
+        "rector/rector": "2.9.8"
     },
     "suggest": {
         "ext-gd": "Needed by GdRenderer (PNG, JPEG, WebP, GIF, AVIF output)",

@@ -122,6 +122,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   selection and about 0.2 KB instead of 516 KB for a clone at version 40 (#347).
 - `bench/benchmark_all.php` stops with an error without the FFI library, as
   `benchmark_encoder.php` does (#348).
+- `composer.json` pins exact versions of PHP-CS-Fixer, PHPStan and Rector. A new tool release can
+  no longer change the lint result. Dependabot updates the pins (#251).
+- Rector now applies the PHP 8.4 rule sets, and the private constants are typed. The behaviour and
+  the public API do not change (#271).
+- `bin/lint.sh` runs PHPStan with `--memory-limit=1G` (#271).
+- PHPStan runs at level 8 (was 5) and has no baseline. PHPDoc types are more exact, and
+  `Matrix::getData()` is documented as `list<list<bool>>`. The behaviour does not change (#242).
 
 ### Deprecated
 
@@ -230,6 +237,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bench/benchmark_e2e.php` loads the FFI library on Linux too (#348).
 - Tests that need `ext-gd` are skipped without it, `tests/make-jobs-darwin.test.sh` passes with GNU
   `nproc` in `PATH`, and the tests run the PHP examples of the README (#348).
+- `new Matrix()` and `Matrix::setRawData()` accept module data whose keys are in another insertion order.
+  The renderers drew a wrong symbol for it (#242).
+- `Composer\InstallScript` no longer throws `TypeError` when the working directory was removed
+  (#242).
 
 ### Security
 

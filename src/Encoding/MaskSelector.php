@@ -64,6 +64,7 @@ class MaskSelector
 
     /**
      * @param array{string, string, string, string} $layers
+     * @param int<1, max> $size
      */
     private function evaluatePenalty(array $layers, int $size, int $maskPattern, ErrorCorrectionLevel $ecl): int
     {

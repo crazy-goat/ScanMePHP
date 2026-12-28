@@ -25,15 +25,15 @@ use PHPUnit\Framework\TestCase;
  */
 class AsciiQuietZoneTest extends TestCase
 {
-    private const TEST_URL = 'https://qrcode.crazy-goat.com';
-    private const MARGIN_SIZE = 4;
+    private const string TEST_URL = 'https://qrcode.crazy-goat.com';
+    private const int MARGIN_SIZE = 4;
 
     /**
      * Count margin lines at top and bottom
      *
      * @param string[] $lines
      * @param string $marginChar Character used for margin (█ for inverted, ' ' for normal)
-     * @return array [topCount, bottomCount]
+     * @return array{int, int} [topCount, bottomCount]
      */
     private function countMarginLines(array $lines, string $marginChar): array
     {

@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 /** The `$forcedMode` argument of Encoder (#84). */
 final class EncoderModeTest extends TestCase
 {
-    private const ALPHABETS = [
+    private const array ALPHABETS = [
         'Numeric' => '0123456789',
         'Alphanumeric' => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:',
         'Kanji' => "\x93\x5f\xe4\xaa\x81\x40\x9f\xfc\xe0\x40\xeb\xbf",

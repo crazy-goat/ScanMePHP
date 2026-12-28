@@ -9,8 +9,11 @@ use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 class DataEncoder
 {
-    private const ALPHANUMERIC_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+    private const string ALPHANUMERIC_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
+    /**
+     * @return list<int> the data codewords
+     */
     public function encode(string $data, Mode $mode, int $version): array
     {
         $bits = [];
@@ -60,6 +63,9 @@ class DataEncoder
         return array_values((array) unpack('C*', str_pad($bytes, $totalCapacity, "\xec\x11")));
     }
 
+    /**
+     * @return list<int> bits
+     */
     private function encodeNumeric(string $data): array
     {
         $bits = [];
@@ -84,6 +90,9 @@ class DataEncoder
         return $bits;
     }
 
+    /**
+     * @return list<int> bits
+     */
     private function encodeAlphanumeric(string $data): array
     {
         $bits = [];
@@ -119,6 +128,9 @@ class DataEncoder
         return $bits;
     }
 
+    /**
+     * @return list<int> bits
+     */
     private function encodeByte(string $data): array
     {
         $bits = [];
@@ -133,6 +145,9 @@ class DataEncoder
         return $bits;
     }
 
+    /**
+     * @return list<int> bits
+     */
     private function encodeKanji(string $data): array
     {
         // The same check as Encoder uses. No pair can be skipped: the character count includes it.
@@ -160,6 +175,10 @@ class DataEncoder
         return $bits;
     }
 
+    /**
+     * @param list<int> $bits
+     * @return list<int>
+     */
     private function bitsToBytes(array $bits): array
     {
         $bytes = [];
@@ -181,7 +200,11 @@ class DataEncoder
         return $bytes;
     }
 
-    /** @throws DataTooLargeException when $bits do not fit in $totalCapacity codewords */
+    /**
+     * @throws DataTooLargeException when $bits do not fit in $totalCapacity codewords
+     * @param list<int> $bits
+     * @return list<int> the codewords
+     */
     public function addTerminatorAndPadding(array $bits, int $totalCapacity): array
     {
         $totalBits = $totalCapacity * 8;

@@ -10,8 +10,8 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 class HalfBlocksRenderer extends AbstractAsciiRenderer
 {
     /** Indexed by top bit | bottom bit << 1, i.e. the digits '0'..'3'. */
-    private const GLYPHS = [' ', '▀', '▄', '█'];
-    private const GLYPHS_INVERTED = ['█', '▄', '▀', ' '];
+    private const array GLYPHS = [' ', '▀', '▄', '█'];
+    private const array GLYPHS_INVERTED = ['█', '▄', '▀', ' '];
 
     public function render(Matrix $matrix, RenderOptions $options): string
     {

@@ -182,7 +182,7 @@ class SvgRenderer implements RendererInterface
     /**
      * Rounded rects for the seven finder-pattern columns starting at $x0 of one row.
      *
-     * @param list<string> $coord Pixel coordinate per module index
+     * @param array<int, string> $coord Pixel coordinate per module index
      */
     private function finderModules(string $row, int $x0, string $py, array $coord, string $tail): string
     {

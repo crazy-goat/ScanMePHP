@@ -26,7 +26,7 @@ class FastEncoder implements EncoderInterface
     public const MAX_VERSION = 27;
 
     // Byte-mode capacity: [version-1][ecl] = max URL length
-    private const BYTE_CAPACITY = [
+    private const array BYTE_CAPACITY = [
         [  17,   14,   11,    7], // v1
         [  32,   26,   20,   14], // v2
         [  53,   42,   32,   24], // v3
@@ -56,7 +56,7 @@ class FastEncoder implements EncoderInterface
         [1465, 1125,  805,  625], // v27
     ];
 
-    private const ECC_COUNT = [
+    private const array ECC_COUNT = [
         [   7,   10,   13,   17], // v1
         [  10,   16,   22,   28], // v2
         [  15,   26,   36,   44], // v3
@@ -86,7 +86,7 @@ class FastEncoder implements EncoderInterface
         [ 360,  700, 1020, 1200], // v27
     ];
 
-    private const TOTAL_CODEWORDS = [
+    private const array TOTAL_CODEWORDS = [
         0,
         26, 44, 70, 100, 134, 172, 196, 242, 292, 346,
         404, 466, 532, 581, 655, 733, 815, 901, 991, 1085,
@@ -94,7 +94,7 @@ class FastEncoder implements EncoderInterface
     ];
 
     // [version-1][ecl] = [g1_blocks, g1_data, ecc_per_block, g2_blocks, g2_data]
-    private const EC_BLOCKS = [
+    private const array EC_BLOCKS = [
         [[1,19,7,0,0],[1,16,10,0,0],[1,13,13,0,0],[1,9,17,0,0]],         // v1
         [[1,34,10,0,0],[1,28,16,0,0],[1,22,22,0,0],[1,16,28,0,0]],       // v2
         [[1,55,15,0,0],[1,44,26,0,0],[2,17,18,0,0],[2,13,22,0,0]],       // v3
@@ -124,7 +124,7 @@ class FastEncoder implements EncoderInterface
         [[8,122,30,4,123],[22,45,28,3,46],[8,23,30,26,24],[12,15,30,28,16]], // v27
     ];
 
-    private const ALIGNMENT_POSITIONS = [
+    private const array ALIGNMENT_POSITIONS = [
         [], [],
         [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
         [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54],
@@ -148,11 +148,24 @@ class FastEncoder implements EncoderInterface
     /**
      * Per-version cached data. All row/col arrays use int-pair layout:
      * baseHi/baseLo are parallel int[] arrays (one pair per row/col).
-     * @var array<int, array>
+     * @var array<int, array{
+     *     baseRowsHi: array<int, int>, baseRowsLo: array<int, int>,
+     *     baseColsHi: array<int, int>, baseColsLo: array<int, int>,
+     *     zigX: array<int, int>, zigY: array<int, int>,
+     *     zigRowBitHi: array<int, int>, zigRowBitLo: array<int, int>,
+     *     zigColBitHi: array<int, int>, zigColBitLo: array<int, int>,
+     *     maskRowsHi: array<int, array<int, int>>, maskRowsLo: array<int, array<int, int>>,
+     *     maskColsHi: array<int, array<int, int>>, maskColsLo: array<int, array<int, int>>
+     * }>
      */
     private static array $versionCache = [];
 
-    /** @var array<string, array> */
+    /**
+     * @var array<string, array{
+     *     fmtRowsHi: array<int, array<int, int>>, fmtRowsLo: array<int, array<int, int>>,
+     *     fmtColsHi: array<int, array<int, int>>, fmtColsLo: array<int, array<int, int>>
+     * }>
+     */
     private static array $formatCache = [];
 
     /** @var array<int, array<int, int[]>> */
@@ -487,10 +500,10 @@ class FastEncoder implements EncoderInterface
     // Popcounts use SWAR reduced to 16-bit fields and accumulated across lines
     // (max 48 per field per line, <= 122 lines), folded once per mask.
 
-    private const SWAR_M1 = 0x5555555555555555;
-    private const SWAR_M2 = 0x3333333333333333;
-    private const SWAR_M4 = 0x0F0F0F0F0F0F0F0F;
-    private const SWAR_M8 = 0x00FF00FF00FF00FF;
+    private const int SWAR_M1 = 0x5555555555555555;
+    private const int SWAR_M2 = 0x3333333333333333;
+    private const int SWAR_M4 = 0x0F0F0F0F0F0F0F0F;
+    private const int SWAR_M8 = 0x00FF00FF00FF00FF;
 
     /**
      * Sizes <= 61 (v1-v11): one non-negative 64-bit int per line.

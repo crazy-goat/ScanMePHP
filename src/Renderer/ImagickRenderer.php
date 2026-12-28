@@ -22,12 +22,12 @@ class ImagickRenderer implements RendererInterface
      * Widest (and tallest) image in pixels that is rendered. ImageMagick memory is not
      * counted by memory_limit, and this size already needs up to about 3.3 GB.
      */
-    private const MAX_IMAGE_SIZE = 10000;
+    private const int MAX_IMAGE_SIZE = 10000;
 
-    private const FONT_SIZE = 15;
+    private const int FONT_SIZE = 15;
 
     /** Blank pixels around the label. */
-    private const LABEL_PADDING = 2;
+    private const int LABEL_PADDING = 2;
 
     /**
      * @param int $moduleSize Pixels per module

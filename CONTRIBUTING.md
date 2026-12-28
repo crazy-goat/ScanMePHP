@@ -14,6 +14,14 @@ The full process (issue, worktree, review, pull request, merge) is in
 3. Run `composer test` and `bin/lint.sh` before opening a pull request. `bin/lint.sh` needs
    `clang-format`, `clang-tidy`, `cmake`, `shellcheck` and `hadolint`; `bin/lint.sh --fix` applies the fixes.
 
+## Lint tool versions
+
+`composer.json` pins exact versions of PHP-CS-Fixer, PHPStan and Rector. `composer.lock` is not
+committed, so the pins keep a new tool release from changing the `lint` result. Dependabot opens
+a weekly pull request for a new version. PHPStan and Rector are in one group, so they move
+together. Fix new findings in the same pull request. To update by hand, run
+`composer require --dev <package>:<version>`.
+
 ## Pull requests
 
 - Keep changes focused. One issue, one branch, one pull request.

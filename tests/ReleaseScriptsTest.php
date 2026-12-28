@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  */
 class ReleaseScriptsTest extends TestCase
 {
-    private const ASSETS = [
+    private const array ASSETS = [
         'libscanme_qr-linux-glibc-x86_64.so',
         'libscanme_qr-linux-musl-x86_64.so',
         'libscanme_qr-macos-arm64.dylib',

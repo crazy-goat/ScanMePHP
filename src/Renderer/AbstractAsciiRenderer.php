@@ -100,6 +100,9 @@ abstract class AbstractAsciiRenderer implements RendererInterface
         return str_repeat($fillChar, $leftPad) . $text . str_repeat($fillChar, $rightPad);
     }
 
+    /**
+     * @param list<string> $lines
+     */
     protected function appendLabel(array &$lines, ?string $label, int $totalWidth, string $bgChar = ' '): void
     {
         $label = $this->plainLabel($label ?? '');

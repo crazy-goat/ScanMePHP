@@ -19,10 +19,11 @@ class Matrix
      * set() and fastSet() write into a string in place. The raw and nested
      * accessors convert to bool[] first.
      *
-     * @var list<bool|int>|string
+     * @var array<int, bool|int>|string
      */
     private array|string $data;
     private int $version;
+    /** @var int<1, max> */
     private int $size;
     /** @var bool[]|null Lazily computed reserved bitmap (flat) */
     private ?array $reserved = null;
@@ -34,7 +35,7 @@ class Matrix
     private ?string $moduleString = null;
 
     /**
-     * @param list<bool|int>|null $data Prefilled flat module data (size*size
+     * @param array<int, bool|int>|null $data Prefilled flat module data (size*size
      *        entries, [y * size + x]); null allocates an all-light matrix.
      * @param bool $normalized Pass false when $data holds 0/1 ints instead of
      *        bools; the public raw getters then convert lazily on first use.
@@ -52,6 +53,10 @@ class Matrix
                 $this->size * $this->size,
                 \count($data)
             ));
+        }
+
+        if ($data !== null && !array_is_list($data)) {
+            ksort($data); // toModuleString() reads in insertion order
         }
 
         $this->data = $data ?? array_fill(0, $this->size * $this->size, false);
@@ -98,6 +103,8 @@ class Matrix
     /**
      * Ensure $data is strictly bool[] before exposing it as an array.
      * Renderers only go through toModuleString()/get() so they never pay this.
+     *
+     * @phpstan-assert array<int, bool> $this->data
      */
     private function normalize(): void
     {
@@ -126,17 +133,16 @@ class Matrix
         if (\is_string($this->data)) {
             return $this->data;
         }
-        if ($this->moduleString === null) {
-            // int[] of 0/1 implodes to '0'/'1' as-is (12 µs at
-            // v10); bool[] needs pack() first, since false implodes to ''.
-            $this->moduleString = $this->normalized
-                ? strtr(pack('C*', ...$this->data), "\0\1", '01')
-                : implode('', $this->data);
-        }
+        // int[] of 0/1 implodes to '0'/'1' as-is (12 µs at
+        // v10); bool[] needs pack() first, since false implodes to ''.
+        $this->moduleString ??= $this->normalized
+            ? strtr(pack('C*', ...$this->data), "\0\1", '01')
+            : implode('', $this->data);
 
         return $this->moduleString;
     }
 
+    /** @return int<1, max> */
     public function getSize(): int
     {
         return $this->size;
@@ -203,15 +209,23 @@ class Matrix
     public function getRawData(): array
     {
         $this->normalize();
-        \assert(\is_array($this->data));
-        return $this->data;
+        /** @var list<bool> $data */
+        $data = $this->data;
+
+        return $data;
     }
 
     /**
      * Set the raw flat data array. For high-performance bulk operations.
+     * The values are not converted.
+     *
+     * @param array<int, bool> $data One value for each key [y * size + x], in any order
      */
     public function setRawData(array $data): void
     {
+        if (!array_is_list($data)) {
+            ksort($data); // toModuleString() reads in insertion order
+        }
         $this->data = $data;
         $this->normalized = true;
         $this->moduleString = null;
@@ -322,7 +336,7 @@ class Matrix
 
     /**
      * Backward-compatible getData() — returns nested bool[][].
-     * @return bool[][]
+     * @return list<list<bool>>
      */
     public function getData(): array
     {
@@ -344,6 +358,8 @@ class Matrix
      * Backward-compatible setData() — accepts nested bool[][].
      *
      * @throws \InvalidArgumentException when $data is not size rows of size modules
+     *
+     * @param array<mixed> $data
      */
     public function setData(array $data): void
     {
@@ -368,7 +384,7 @@ class Matrix
         $this->moduleString = null;
     }
 
-    private const ALIGNMENT_POSITIONS = [
+    private const array ALIGNMENT_POSITIONS = [
         [],
         [],
         [6, 18],
@@ -418,12 +434,13 @@ class Matrix
      */
     public function getReservedBitmap(): array
     {
-        if ($this->reserved === null) {
-            $this->reserved = $this->computeReservedBitmap();
-        }
+        $this->reserved ??= $this->computeReservedBitmap();
         return $this->reserved;
     }
 
+    /**
+     * @return bool[]
+     */
     private function computeReservedBitmap(): array
     {
         $size = $this->size;

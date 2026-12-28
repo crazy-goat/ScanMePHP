@@ -29,6 +29,9 @@ class QrReferenceTest extends TestCase
         };
     }
 
+    /**
+     * @param array<array<bool>> $data
+     */
     private function matrixToBits(array $data, int $size): string
     {
         $bits = '';
@@ -64,9 +67,12 @@ class QrReferenceTest extends TestCase
     private static function versionRows(): \Generator
     {
         $handle = fopen(__DIR__ . '/fixtures/qr_reference_versions.csv', 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
+            self::assertIsString($row[0]);
             $payload = base64_decode($row[0], true);
+            self::assertNotFalse($payload);
             $label = sprintf('version %d ECL=%s %d bytes', $row[2], $row[1], strlen($payload));
             yield $label => [$payload, $row[1], (int)$row[2], (int)$row[3], $row[4]];
         }
@@ -81,11 +87,13 @@ class QrReferenceTest extends TestCase
         }
 
         $handle = fopen($csv, 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
             if (count($row) < 5) {
                 continue;
             }
+            self::assertIsString($row[0]);
             $label = sprintf('%s ECL=%s', substr($row[0], 0, 60), $row[1]);
             yield $label => [$row[0], $row[1], (int)$row[2], (int)$row[3], $row[4]];
         }
@@ -95,6 +103,7 @@ class QrReferenceTest extends TestCase
     public static function capacityProvider(): \Generator
     {
         $handle = fopen(__DIR__ . '/fixtures/qr_capacities.csv', 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
             yield sprintf('version %d ECL=%s', $row[0], $row[1]) => [(int)$row[0], $row[1], (int)$row[2]];

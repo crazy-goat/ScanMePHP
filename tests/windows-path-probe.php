@@ -38,7 +38,7 @@ try {
     // Only the fixture tools and Windows system tools are visible. where.exe is real.
     putenv('PATH=' . $bin . ';' . getenv('SystemRoot') . '\\System32');
     foreach ($cases as [$label, $tools, $hasClib, $expected]) {
-        foreach (glob($bin . '/*') as $file) {
+        foreach (glob($bin . '/*') ?: [] as $file) {
             unlink($file);
         }
         foreach ($tools as $tool) {
@@ -51,7 +51,7 @@ try {
     }
 } finally {
     putenv('PATH=' . $originalPath);
-    foreach (glob($bin . '/*') as $file) {
+    foreach (glob($bin . '/*') ?: [] as $file) {
         unlink($file);
     }
     if (is_dir($root . '/clib')) {

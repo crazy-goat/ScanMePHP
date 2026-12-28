@@ -6,11 +6,16 @@ namespace CrazyGoat\ScanMePHP;
 
 class ChecksumManager
 {
+    /** @var array<mixed>|null */
     private ?array $checksums = null;
 
     private bool $nativeBinaries = false;
 
-    /** The content of checksums.json of the installed package, when the root project turned the setting on */
+    /**
+     * The content of checksums.json of the installed package, when the root project turned the setting on
+     *
+     * @var array<mixed>|null
+     */
     private ?array $packageChecksums = null;
 
     public function __construct(private readonly string $projectRoot)

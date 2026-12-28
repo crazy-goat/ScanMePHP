@@ -17,7 +17,7 @@ use ReflectionMethod;
  */
 class ExtensionNameConsistencyTest extends TestCase
 {
-    private const EXTENSION_NAME = 'scanmeqr';
+    private const string EXTENSION_NAME = 'scanmeqr';
 
     /**
      * R1-1 guard: FFI library path resolution must be a single source of truth.
@@ -77,6 +77,7 @@ class ExtensionNameConsistencyTest extends TestCase
         $directory = dirname(__DIR__) . '/php-ext';
         $config = (string) file_get_contents($directory . '/config.m4');
         self::assertSame(1, preg_match('/PHP_NEW_EXTENSION\(\[scanmeqr\], \[([^\]]+)\]/', $config, $match));
+        self::assertTrue(isset($match[1]));
         $compiled = preg_split('/\s+/', trim($match[1]));
         self::assertIsArray($compiled);
 

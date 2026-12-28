@@ -6,12 +6,14 @@ namespace CrazyGoat\ScanMePHP\Encoding;
 
 class ReedSolomon
 {
-    private const PRIMITIVE = 0x11d;
+    private const int PRIMITIVE = 0x11d;
 
+    /** @var array<int, int> */
     private static array $expTable = [];
+    /** @var array<int, int> */
     private static array $logTable = [];
 
-    /** @var array<int, array> Cached generator polynomials keyed by degree */
+    /** @var array<int, array<int, int>> Cached generator polynomials keyed by degree */
     private static array $generatorCache = [];
 
     /**
@@ -23,7 +25,7 @@ class ReedSolomon
     private static array $factorTableCache = [];
 
     // [version-1][ecl] = [g1_blocks, g1_data, ecc_per_block, g2_blocks, g2_data]
-    private const EC_BLOCKS = [
+    private const array EC_BLOCKS = [
         [[1,19,7,0,0],[1,16,10,0,0],[1,13,13,0,0],[1,9,17,0,0]],         // v1
         [[1,34,10,0,0],[1,28,16,0,0],[1,22,22,0,0],[1,16,28,0,0]],       // v2
         [[1,55,15,0,0],[1,44,26,0,0],[2,17,18,0,0],[2,13,22,0,0]],       // v3
@@ -67,7 +69,7 @@ class ReedSolomon
     ];
 
     // [version-1][ecl] = ECC codewords of the whole symbol
-    private const ECC_COUNTS = [
+    private const array ECC_COUNTS = [
         [7, 10, 13, 17],
         [10, 16, 22, 28],
         [15, 26, 36, 44],
@@ -135,6 +137,10 @@ class ReedSolomon
         }
     }
 
+    /**
+     * @param array<int, int> $data
+     * @return array<int, int>
+     */
     public function encode(array $data, int $eccCount): array
     {
         $factorTable = $this->getFactorTable($eccCount);
@@ -155,6 +161,10 @@ class ReedSolomon
         return $ecc;
     }
 
+    /**
+     * @param array<int, int> $data
+     * @return list<int>
+     */
     public function encodeWithInterleaving(array $data, int $version, int $eclLevel): array
     {
         $ecBlock = self::EC_BLOCKS[$version - 1][$eclLevel];
@@ -248,6 +258,8 @@ class ReedSolomon
 
     /**
      * Get generator polynomial, cached by degree.
+     *
+     * @return array<int, int>
      */
     private function getGeneratorPolynomial(int $degree): array
     {
@@ -260,6 +272,9 @@ class ReedSolomon
         return $poly;
     }
 
+    /**
+     * @return array<int, int>
+     */
     private function buildGeneratorPolynomial(int $degree): array
     {
         $expTable = self::$expTable;

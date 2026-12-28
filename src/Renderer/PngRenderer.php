@@ -16,7 +16,7 @@ class PngRenderer implements RendererInterface
     use ValidatesColor;
 
     /** Widest (and tallest) image in pixels that is rendered. */
-    private const MAX_IMAGE_SIZE = 20000;
+    private const int MAX_IMAGE_SIZE = 20000;
 
     private readonly PngEncoder $encoder;
 

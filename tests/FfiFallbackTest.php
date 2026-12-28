@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  */
 class FfiFallbackTest extends TestCase
 {
-    private const SCRIPT = <<<'PHP'
+    private const string SCRIPT = <<<'PHP'
         <?php
         spl_autoload_register(static function (string $class): void {
             require __DIR__ . '/src/' . str_replace('\\', '/', substr($class, strlen('CrazyGoat\\ScanMePHP\\'))) . '.php';

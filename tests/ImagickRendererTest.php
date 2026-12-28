@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 class ImagickRendererTest extends TestCase
 {
-    private const DATA = 'https://example.com';
+    private const string DATA = 'https://example.com';
 
     /** @return \Generator<string, array{ImagickFormat, int}> format and allowed error per channel */
     public static function formatProvider(): \Generator
@@ -131,6 +131,7 @@ class ImagickRendererTest extends TestCase
             'R',
             \Imagick::PIXEL_CHAR
         );
+        self::assertNotEmpty($pixels);
         self::assertLessThan(128, min($pixels));
     }
 
