@@ -222,14 +222,19 @@ class QRCodeTest extends TestCase
 
     public function testSaveToFileNamesTheFileItCannotWrite(): void
     {
-        // A directory cannot be written as a file, also not by root
-        $path = sys_get_temp_dir();
+        // A directory cannot be written as a file, also not by root. Its parent must be writable.
+        $path = sys_get_temp_dir() . '/scanme_dir_' . uniqid();
+        mkdir($path);
 
         $this->expectException(FileWriteException::class);
         $this->expectExceptionMessage('Cannot write to file: ' . $path);
 
-        // file_put_contents() also raises a warning; the exception is what is under test
-        @(new QRCode('https://example.com'))->saveToFile($path);
+        try {
+            // file_put_contents() also raises a warning; the exception is what is under test
+            @(new QRCode('https://example.com'))->saveToFile($path);
+        } finally {
+            rmdir($path);
+        }
     }
 
     public function testInvertColors(): void
