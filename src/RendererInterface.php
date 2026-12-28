@@ -12,6 +12,8 @@ interface RendererInterface
     /**
      * The renderer adds the quiet zone itself: $matrix holds only the symbol. It can ignore
      * options that its format cannot express.
+     *
+     * @throws Exception\RenderException when the renderer cannot draw the matrix with these options
      */
     public function render(Matrix $matrix, RenderOptions $options): string;
 }

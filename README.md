@@ -551,8 +551,6 @@ The classes are in `CrazyGoat\ScanMePHP\Exception`. They have no common base cla
 | `\RuntimeException` | `NativeEncoder` finds no native library. `new FfiEncoder()`: `ext-ffi` is missing, or the file does not exist. `new FastEncoder()` on 32-bit PHP. | Install the native code, or use `Encoder`. |
 | `\FFI\Exception` | `new FfiEncoder()`: PHP does not allow FFI ([`ffi.enable`](#ffienable)), or the file is not a usable library. It is an `Error`, so `catch (\Exception)` does not catch it. | Set `ffi.enable`, or correct the path. |
 
-With the `scanmeqr` extension, `NativeEncoder::encode()` throws a plain `\Exception` for empty data.
-
 `validate()` returns `false` when encoding throws an `\Exception`. It does not render, so it does
 not report `RenderException`.
 

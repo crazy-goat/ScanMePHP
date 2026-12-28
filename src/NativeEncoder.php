@@ -14,13 +14,17 @@ if (extension_loaded('scanmeqr')) {
     final class NativeEncoder extends NativeEncoderCore implements EncoderInterface
     {
         /**
-         * @throws \Exception for empty data
+         * @throws Exception\InvalidDataException
          * @throws Exception\DataTooLargeException
          */
         public function encode(
             string $url,
             ErrorCorrectionLevel $errorCorrectionLevel,
         ): Matrix {
+            if ($url === '') {
+                throw Exception\InvalidDataException::emptyData();
+            }
+
             // Delegate to NativeEncoderCore (defined in C)
             try {
                 return parent::encodeMatrix($url, $errorCorrectionLevel);

@@ -139,6 +139,7 @@ class Encoder implements EncoderInterface
     }
 
     /**
+     * @param Mode|null $forcedMode Ignored: the capacity is always that of Byte mode.
      * @throws DataTooLargeException
      */
     public function getMinimumVersion(
@@ -163,6 +164,9 @@ class Encoder implements EncoderInterface
         );
     }
 
+    /**
+     * @param Mode|null $forcedMode Ignored: the capacity is always that of Byte mode.
+     */
     public function validateDataFits(
         string $data,
         int $version,

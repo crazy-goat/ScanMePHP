@@ -61,6 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `NativeEncoder::encode()` with the `scanmeqr` extension throws `InvalidDataException` for empty
+  data, as `EncoderInterface` says. It threw a plain `\Exception` (#156).
+- `bench/benchmark_all.php` and `bench/benchmark_e2e.php` print the name `NativeEncoder` (#152).
 - The README, `BENCHMARK.md` and the C comments name the real classes `NativeEncoder` and
   `NativeEncoderCore`, not `NativeEncoderExt` (#152).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
