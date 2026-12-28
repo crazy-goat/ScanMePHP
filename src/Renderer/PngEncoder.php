@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\RenderException;
+
 /**
  * Minimal PNG encoder for 1-bit images.
  *
@@ -110,7 +112,7 @@ final class PngEncoder
     ): string {
         $context = deflate_init(ZLIB_ENCODING_DEFLATE, ['level' => $compressionLevel]);
         if ($context === false) {
-            throw new \RuntimeException('deflate_init() failed while encoding PNG data');
+            throw RenderException::renderingFailed('deflate_init() failed while encoding PNG data');
         }
 
         $compressed = '';
@@ -144,7 +146,7 @@ final class PngEncoder
     {
         $out = deflate_add($context, $data, $flushMode);
         if ($out === false) {
-            throw new \RuntimeException('deflate_add() failed while encoding PNG data');
+            throw RenderException::renderingFailed('deflate_add() failed while encoding PNG data');
         }
 
         return $out;

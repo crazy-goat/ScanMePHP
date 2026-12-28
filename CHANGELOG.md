@@ -55,7 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
 - `RenderOptions` and `QRCodeConfig` throw `InvalidConfigurationException` for a negative
-  `margin`. It gave a clipped image without an error (#90).
+  `margin`. Before, `SvgRenderer` gave a clipped image without an error, `PngRenderer`,
+  `HtmlDivRenderer` and `HtmlTableRenderer` threw `ValueError`, and the ASCII renderers drew no
+  margin without an error (#90).
+- `PngRenderer` and `PngEncoder` throw `RenderException` when zlib cannot compress the image
+  data. Version 0.6.0 threw `\RuntimeException` (#89).
 - `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
   With a label, the SVG is now two modules taller. The output without a label does not change (#86).
 
