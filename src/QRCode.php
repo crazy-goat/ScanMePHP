@@ -63,7 +63,7 @@ class QRCode
         if (!$this->matrix instanceof \CrazyGoat\ScanMePHP\Matrix) {
             $encoder = $this->encoder;
 
-            // Only Encoder honours a fixed version. The other encoders would ignore it.
+            // The interface has no version argument, so a fixed version goes to Encoder.
             if ($this->config->version !== 0 && !$encoder instanceof Encoder) {
                 $encoder = new Encoder();
             }
