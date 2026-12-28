@@ -209,6 +209,22 @@ final class MatrixTest extends TestCase
         self::assertSame(str_repeat('0', 441), $matrix->toModuleString());
     }
 
+    public function testSetDataAndSetRawDataConvertValuesToBool(): void
+    {
+        $row = array_merge([1, 'a', 0, '', '0'], array_fill(0, 16, false));
+        $nested = new Matrix(1);
+        $nested->setData(array_fill(0, 21, $row));
+        $raw = new Matrix(1);
+        $raw->setRawData(array_merge(...array_fill(0, 21, $row)));
+
+        $expected = array_merge([true, true, false, false, false], array_fill(0, 16, false));
+        foreach ([$nested, $raw] as $matrix) {
+            self::assertSame($expected, $matrix->getData()[0]);
+            self::assertSame(array_merge(...array_fill(0, 21, $expected)), $matrix->getRawData());
+            self::assertSame(str_repeat('11' . str_repeat('0', 19), 21), $matrix->toModuleString());
+        }
+    }
+
     public function testRawDataKeepsItsKeysInAnyInsertionOrder(): void
     {
         $data = [];

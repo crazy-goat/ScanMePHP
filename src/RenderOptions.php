@@ -13,7 +13,7 @@ class RenderOptions
      * renderers, not this class, check the label and the colours.
      *
      * @param string|null $label SVG and HTML renderers accept at most 4096 bytes. ASCII renderers
-     *     remove control characters. PngRenderer
+     *     remove control characters and bidi controls. PngRenderer
      *     accepts no label, GdRenderer only printable ASCII, ImagickRenderer only one line of
      *     valid UTF-8.
      *

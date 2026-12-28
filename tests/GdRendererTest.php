@@ -177,9 +177,9 @@ class GdRendererTest extends TestCase
     {
         $code = sprintf(
             'require %s; if (extension_loaded("gd")) { echo "builtin"; exit; }'
-            . (' try { (new ' . \CrazyGoat\ScanMePHP\Renderer\GdRenderer::class . '())->render(new ' . \CrazyGoat\ScanMePHP\Matrix::class . '(1),')
-            . (' new ' . \CrazyGoat\ScanMePHP\RenderOptions::class . '()); } catch (' . \CrazyGoat\ScanMePHP\Exception\RenderException::class . ' $e)')
-            . ' { echo $e->getMessage(); }',
+            . ' try { (new CrazyGoat\\ScanMePHP\\Renderer\\GdRenderer())->render('
+            . 'new CrazyGoat\\ScanMePHP\\Matrix(1), new CrazyGoat\\ScanMePHP\\RenderOptions()); }'
+            . ' catch (CrazyGoat\\ScanMePHP\\Exception\\RenderException $e) { echo $e->getMessage(); }',
             var_export(\dirname(__DIR__) . '/vendor/autoload.php', true)
         );
         // -n skips php.ini, so a shared ext-gd is not loaded.

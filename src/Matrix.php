@@ -217,16 +217,16 @@ class Matrix
 
     /**
      * Set the raw flat data array. For high-performance bulk operations.
-     * The values are not converted.
+     * Each value is converted to bool.
      *
-     * @param array<int, bool> $data One value for each key [y * size + x], in any order
+     * @param array<int, mixed> $data One value for each key [y * size + x], in any order
      */
     public function setRawData(array $data): void
     {
         if (!array_is_list($data)) {
             ksort($data); // toModuleString() reads in insertion order
         }
-        $this->data = $data;
+        $this->data = array_map(boolval(...), $data);
         $this->normalized = true;
         $this->moduleString = null;
     }
@@ -355,7 +355,7 @@ class Matrix
     }
 
     /**
-     * Backward-compatible setData() — accepts nested bool[][].
+     * Backward-compatible setData() — accepts nested bool[][]; other values are converted to bool.
      *
      * @throws \InvalidArgumentException when $data is not size rows of size modules
      *
@@ -376,7 +376,7 @@ class Matrix
                 throw new \InvalidArgumentException($error);
             }
             for ($x = 0; $x < $size; $x++) {
-                $flat[] = $row[$x] ?? throw new \InvalidArgumentException($error);
+                $flat[] = (bool) ($row[$x] ?? throw new \InvalidArgumentException($error));
             }
         }
         $this->data = $flat;

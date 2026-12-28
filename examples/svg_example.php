@@ -1,19 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 require_once __DIR__ . '/../vendor/autoload.php';
 
+use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\ModuleStyle;
 use CrazyGoat\ScanMePHP\QRCode;
 use CrazyGoat\ScanMePHP\QRCodeConfig;
 use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
-use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
-use CrazyGoat\ScanMePHP\ModuleStyle;
 
 echo "=== ScanMePHP - SVG QR Code Example ===\n\n";
 
 echo "1. Basic SVG:\n";
 $config = new QRCodeConfig(engine: new SvgRenderer());
 $qr = new QRCode('https://github.com/crazy-goat/ScanMePHP', $config);
-echo "SVG output length: " . strlen($qr->render()) . " bytes\n\n";
+echo 'SVG output length: ' . strlen($qr->render()) . " bytes\n\n";
 
 echo "2. Save SVG to file:\n";
 $qr->saveToFile(__DIR__ . '/generated-assets/qrcode.svg');
@@ -72,11 +74,11 @@ echo "8. Data URI:\n";
 $config = new QRCodeConfig(engine: new SvgRenderer());
 $qr = new QRCode('https://github.com/crazy-goat/ScanMePHP', $config);
 $dataUri = $qr->getDataUri();
-echo "Data URI (first 100 chars): " . substr($dataUri, 0, 100) . "...\n\n";
+echo 'Data URI (first 100 chars): ' . substr($dataUri, 0, 100) . "...\n\n";
 
 echo "9. Base64:\n";
 $base64 = $qr->toBase64();
-echo "Base64 length: " . strlen($base64) . " bytes\n\n";
+echo 'Base64 length: ' . strlen($base64) . " bytes\n\n";
 
 echo "10. Get minimum version:\n";
 $minVersion = QRCode::getMinimumVersion(

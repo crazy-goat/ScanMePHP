@@ -12,8 +12,8 @@ trait EscapesLabel
     /**
      * Makes a label safe for a terminal: one line without control characters.
      *
-     * Line breaks and tabs become a space, other control characters are removed,
-     * and bytes that are not valid UTF-8 become U+FFFD.
+     * Line breaks and tabs become a space, other control characters and the bidi controls
+     * (U+202A-U+202E, U+2066-U+2069) are removed, and bytes that are not valid UTF-8 become U+FFFD.
      */
     private function plainLabel(string $label): string
     {
@@ -21,7 +21,7 @@ trait EscapesLabel
         $utf8 = htmlspecialchars_decode(htmlspecialchars($label, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8'), ENT_NOQUOTES);
 
         return (string) preg_replace(
-            ['/\r\n|[\t\n\x0B\x0C\r\x{85}\x{2028}\x{2029}]/u', '/\p{Cc}/u'],
+            ['/\r\n|[\t\n\x0B\x0C\r\x{85}\x{2028}\x{2029}]/u', '/[\p{Cc}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u'],
             [' ', ''],
             $utf8
         );

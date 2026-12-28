@@ -36,6 +36,16 @@ class RendererTextSafetyTest extends TestCase
     }
 
     #[DataProvider('textRenderers')]
+    public function testBidiControlsDoNotReachTheOutput(RendererInterface $renderer): void
+    {
+        $label = "a\u{202A}\u{202B}\u{202C}\u{202D}\u{202E}\u{2066}\u{2067}\u{2068}\u{2069}b";
+        $output = $renderer->render(new Matrix(1), new RenderOptions(label: $label));
+
+        $this->assertSame(0, preg_match('/[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', $output));
+        $this->assertStringContainsString(' ab ', $output);
+    }
+
+    #[DataProvider('textRenderers')]
     public function testLineBreakInTheLabelKeepsTheLayout(RendererInterface $renderer): void
     {
         $matrix = new Matrix(1);
