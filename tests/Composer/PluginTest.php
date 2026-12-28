@@ -209,9 +209,42 @@ class PluginTest extends TestCase
         $this->assertLessThan(strpos($output, 'download failed'), strpos($output, $url));
     }
 
-    /**
-     * @dataProvider buildTypes
-     */
+    public function testDownloadedExtensionComesWithInstructionsThatSurviveAnUpdate(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $binaryDir = $this->installPath . '/ext-binaries';
+        $plugin = new StubDownloaderPlugin($this->downloadFactory(new SucceedingStubBinaryDownloader($binaryDir)));
+
+        $output = implode("\n", $this->runPackageInstall($this->pinnedComposerJson(), $plugin));
+
+        $this->assertEnableInstructions($binaryDir . '/' . $this->extensionBinaryName(), $output);
+    }
+
+    public function testDevelopmentVersionMessageNamesNoFixedVersion(): void
+    {
+        $output = implode("\n", $this->runPackageInstall(['name' => 'test/project'], null, 'vendor', 'dev-main'));
+
+        $this->assertStringContainsString('Development version detected (dev-main)', $output);
+        $this->assertStringContainsString('composer require crazy-goat/scanmephp', $output);
+        $this->assertStringNotContainsString('0.4', $output);
+    }
+
+    private function assertEnableInstructions(string $binaryPath, string $output): void
+    {
+        $pie = strpos($output, 'pie install crazy-goat/qrcode-ext');
+        $copy = strpos($output, 'cp "' . $binaryPath . '" "$(php-config --extension-dir)/scanmeqr.so"');
+        $this->assertNotFalse($pie);
+        $this->assertNotFalse($copy);
+        $this->assertLessThan($copy, $pie, 'PIE is the recommended way');
+        $this->assertStringContainsString("extension=scanmeqr.so\n", $output . "\n");
+        $this->assertStringContainsString('Do not point php.ini at the file in vendor/', $output);
+        // No line that could be pasted into php.ini names another file
+        $this->assertSame(1, substr_count($output, 'extension='));
+    }
+
     #[DataProvider('buildTypes')]
     public function testPrebuiltExtensionIsDownloadedOnlyForANonThreadSafeReleaseBuild(bool $zts, bool $debug): void
     {
@@ -329,7 +362,7 @@ class PluginTest extends TestCase
 
         $output = implode("\n", $output);
         $this->assertStringContainsString('already exists', $output);
-        $this->assertStringContainsString('extension=' . $binaryPath, $output);
+        $this->assertEnableInstructions($binaryPath, $output);
         $this->assertStringNotContainsString('Re-downloading', $output);
         $this->assertSame('verified-binary-content', file_get_contents($binaryPath));
         $this->assertSame([$binaryName], array_map(basename(...), glob($binaryDir . '/*') ?: []));
@@ -728,7 +761,7 @@ class PluginTest extends TestCase
      *
      * @return list<string>
      */
-    private function runPackageInstall(array $composerJson, ?Plugin $plugin = null, string $vendorDir = 'vendor'): array
+    private function runPackageInstall(array $composerJson, ?Plugin $plugin = null, string $vendorDir = 'vendor', string $version = 'v0.4.6'): array
     {
         $output = [];
         $io = $this->createStub(IOInterface::class);
@@ -756,7 +789,7 @@ class PluginTest extends TestCase
 
         $package = $this->createStub(PackageInterface::class);
         $package->method('getName')->willReturn('crazy-goat/scanmephp');
-        $package->method('getPrettyVersion')->willReturn('v0.4.6');
+        $package->method('getPrettyVersion')->willReturn($version);
 
         $operation = new InstallOperation($package);
         $event = $this->createPackageEvent($composer, $io, $operation);
@@ -812,7 +845,7 @@ class PluginTest extends TestCase
      * ffi-absent environments behave identically for the assertions.
      */
     private function downloadFactory(
-        FailingStubBinaryDownloader $extDownloader,
+        BinaryDownloader $extDownloader,
         ?FailingStubBinaryDownloader $ffiDownloader = null
     ): \Closure {
         return function (string $binaryPath, string $version, ChecksumManager $checksumManager) use ($extDownloader, $ffiDownloader): BinaryDownloader {
@@ -876,6 +909,22 @@ final class FailingStubBinaryDownloader extends BinaryDownloader
     {
         $this->downloadCalls++;
         throw $this->failure ?? new \RuntimeException('stub: simulated download failure');
+    }
+}
+
+/**
+ * Offline stand-in for a download that succeeds; it writes no file.
+ */
+final class SucceedingStubBinaryDownloader extends BinaryDownloader
+{
+    public function __construct(private readonly string $directory)
+    {
+        parent::__construct('crazy-goat/scanmephp', '0.4.6', $directory);
+    }
+
+    public function download(string $binaryName, ?string $expectedChecksum = null): string
+    {
+        return $this->directory . '/' . $binaryName;
     }
 }
 

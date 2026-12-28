@@ -170,9 +170,14 @@ With a pinned checksum, `composer install` or `composer update` makes the plugin
 
 1. Check if the `scanmeqr` extension is already loaded
 2. Download the appropriate prebuilt binary for your platform (NTS, non-debug PHP only)
-3. Provide instructions to enable it in `php.ini`
+3. Tell you how to enable it: with [PIE](#installing-with-pie) (recommended), or by copying the file
+   to the PHP extension directory, as in [Manual Installation](#manual-installation). Do not point
+   `php.ini` at the file in `vendor/`: a Composer update removes it
 
 #### Manual Installation
+
+The recommended way to enable the extension is [PIE](#installing-with-pie):
+`pie install crazy-goat/qrcode-ext`. To use a prebuilt binary instead:
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
