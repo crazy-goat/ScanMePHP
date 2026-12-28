@@ -10,10 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
-- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
-  the download of native binaries on. You copy no checksum: the package ships them in
-  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
-  `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
 - Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
   against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
   With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
@@ -29,14 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not match `clib/include/scanme_qr.h` (#250).
 - `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
   job installs clang-tidy 23.1.8 (#247).
-
-### Changed
-
-- A release publishes the binaries of the build run that `checksums.json` names and does not build
-  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
-- CI retries the download of the build tools and stops that step after 5 minutes (#179).
-- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
-  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
 
 ### Changed
 
@@ -66,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
 - `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
   printed `N/A` for FFI and measured nothing (#119).
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 
 ### Deprecated
 
@@ -101,13 +97,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
   copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
   names an old release (#280).
-- Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
-  disabled (#94).
-- `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
-  directory. The Composer plugin reports it and goes on. A directory that another process creates at
-  the same time is no error (#93).
-- A missing FFI header file is reported by its path. `new FfiEncoder()` throws `RuntimeException`.
-  The automatic lookup logs the message and uses the next encoder (#92).
 - `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
   With a label, the SVG is now two modules taller. The output without a label does not change (#86).
 - `RenderOptions` and `QRCodeConfig` throw `InvalidConfigurationException` for a negative
@@ -119,31 +108,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
   `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
   entry point rejects empty data like the other entry points (#97).
-
-### Security
-
-- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
-  the pins (#68).
-- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
-  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
-- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
-  (#59).
-- Linux libc detection reads `/proc/self/maps` and starts no process. It runs `ldd --version` only
-  when that file cannot be read or names no libc (#61).
-- The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
-  trailing newline. Only such a version becomes part of the download URL (#55).
+- Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
+  disabled (#94).
+- `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
+  directory. The Composer plugin reports it and goes on. A directory that another process creates at
+  the same time is no error (#93).
+- A missing FFI header file is reported by its path. `new FfiEncoder()` throws `RuntimeException`.
+  The automatic lookup logs the message and uses the next encoder (#92).
 
 ### Security
 
 - `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
   version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
   downloads nothing when the version is unknown or is not a release version (#81, #50).
+- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
+  the pins (#68).
+- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
+  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
+- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
+  (#59).
 - `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
   would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
   now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
 - `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
   does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
   Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
+- Linux libc detection reads `/proc/self/maps` and starts no process. It runs `ldd --version` only
+  when that file cannot be read or names no libc (#61).
+- The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
+  trailing newline. Only such a version becomes part of the download URL (#55).
 
 ## [0.6.0] - 2026-12-28
 
