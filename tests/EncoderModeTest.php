@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\Encoder;
+use CrazyGoat\ScanMePHP\Encoding\DataEncoder;
 use CrazyGoat\ScanMePHP\Encoding\Mode;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
@@ -95,5 +96,26 @@ final class EncoderModeTest extends TestCase
         $this->expectException(DataTooLargeException::class);
 
         (new Encoder())->encode(str_repeat('1', 42), ErrorCorrectionLevel::Low, 1, Mode::Numeric);
+    }
+
+    /** encodeByteCodewords() gives the same as the bit by bit path, up to exact capacity. */
+    public function testByteCodewordsMatchTheBitPath(): void
+    {
+        $encoder = new DataEncoder();
+
+        foreach ([[1, 19, [1, 16, 17]], [10, 274, [1, 200, 271]], [40, 2956, [1, 2000, 2953]]] as [$version, $capacity, $lengths]) {
+            foreach ($lengths as $length) {
+                $data = substr(str_repeat("\x00\xffab", $length), 0, $length);
+
+                self::assertSame(
+                    $encoder->addTerminatorAndPadding($encoder->encode($data, Mode::Byte, $version), $capacity),
+                    $encoder->encodeByteCodewords($data, $version, $capacity)
+                );
+            }
+        }
+
+        $this->expectException(DataTooLargeException::class);
+        $this->expectExceptionMessage('Data needs 156 bits but the symbol holds 152');
+        $encoder->encodeByteCodewords(str_repeat('a', 18), 1, 19);
     }
 }

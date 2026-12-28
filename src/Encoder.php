@@ -112,11 +112,13 @@ class Encoder implements EncoderInterface
         // Calculate total capacity
         $totalCapacity = $this->getTotalDataCodewords($version, $errorCorrectionLevel);
 
-        // Encode data
-        $encodedData = $this->dataEncoder->encode($data, $mode, $version);
-
-        // Add terminator and padding
-        $encodedData = $this->dataEncoder->addTerminatorAndPadding($encodedData, $totalCapacity);
+        // Encode data, add terminator and padding
+        $encodedData = $mode === Mode::Byte
+            ? $this->dataEncoder->encodeByteCodewords($data, $version, $totalCapacity)
+            : $this->dataEncoder->addTerminatorAndPadding(
+                $this->dataEncoder->encode($data, $mode, $version),
+                $totalCapacity
+            );
 
         // Generate ECC per block and interleave all codewords
         $allCodewords = $this->reedSolomon->encodeWithInterleaving(

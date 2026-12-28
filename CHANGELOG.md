@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   them, and applying a mask is several times faster. The output does not change (#112).
 - `QRCode` accepts any non-empty data, not only URLs: text, WiFi settings, vCard or binary
   bytes. Code that used `QRCode` to reject a value that is not a URL must check it itself (#54).
+- `Encoder` packs Byte mode data into codewords without an array with one element per bit
+  (versions 28-40). The output does not change (#110).
 
 ### Deprecated
 
