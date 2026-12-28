@@ -37,14 +37,14 @@ class DataAnalyzer
                 return false;
             }
         }
-        return true;
+        return $data !== '';
     }
 
     public function isKanji(string $data): bool
     {
         // Check if data is valid Shift-JIS Kanji
         // This is a simplified check
-        if (strlen($data) % 2 !== 0) {
+        if ($data === '' || strlen($data) % 2 !== 0) {
             return false;
         }
 

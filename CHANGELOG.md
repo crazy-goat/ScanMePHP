@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   byte that is not a Shift JIS trail byte as Kanji (#84).
 - `FfiEncoder` throws `InvalidConfigurationException` for a mode other than Byte. Before, it
   ignored the mode (#84).
+- `DataAnalyzer::isAlphanumeric()` and `isKanji()` return `false` for an empty string (#91).
 
 ## [0.6.0] - 2026-12-28
 
