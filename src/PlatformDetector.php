@@ -95,6 +95,19 @@ class PlatformDetector
         };
     }
 
+    /** The name of a prebuilt scanmeqr extension; $phpVersion is major.minor, for example "8.4". */
+    public static function getExtensionBinaryName(string $os, ?string $variant, string $arch, string $phpVersion): string
+    {
+        return match ($os) {
+            'linux' => sprintf('php-ext-linux-%s-%s-php%s.so', $variant ?? 'glibc', $arch, $phpVersion),
+            'macos' => sprintf('php-ext-macos-%s-php%s.so', $arch, $phpVersion),
+            // No Windows extension binaries are published; the download simply
+            // fails and the installer falls back, same as any missing asset.
+            'windows' => sprintf('php-ext-windows-%s-php%s.dll', $arch, $phpVersion),
+            default => throw new \RuntimeException('Unsupported OS: ' . $os),
+        };
+    }
+
     public static function getCurrentPlatformBinaryName(): string
     {
         $os = self::getOperatingSystem();

@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A release publishes the binaries of the build run that `checksums.json` names and does not build
   again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 - CI retries the download of the build tools and stops that step after 5 minutes (#179).
+- `PlatformDetector::getExtensionBinaryName()` returns the name of a prebuilt extension. The
+  Composer plugin and the tests use it (#194).
 
 ### Changed
 
