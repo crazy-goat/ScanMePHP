@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use FFI;
 
@@ -54,6 +55,10 @@ class FfiEncoder implements EncoderInterface
     ): Matrix {
         if ($data === '') {
             throw InvalidDataException::emptyData();
+        }
+
+        if ($forcedMode instanceof Mode && $forcedMode !== Mode::Byte) {
+            throw InvalidConfigurationException::unsupportedMode('FfiEncoder', $forcedMode);
         }
 
         $out = $this->ffi->new('scanme_qr_result_t');
@@ -140,6 +145,11 @@ class FfiEncoder implements EncoderInterface
             self::load($libraryPath);
         } catch (\FFI\Exception) {
             return false;
+        } catch (\RuntimeException $e) {
+            // A broken installation: fall back, but do not hide why
+            error_log('ScanMePHP: ' . $e->getMessage());
+
+            return false;
         }
 
         return true;
@@ -179,10 +189,19 @@ class FfiEncoder implements EncoderInterface
 
     private static function load(string $libraryPath): FFI
     {
-        return self::$instances[$libraryPath] ??= FFI::cdef(
-            (string) file_get_contents(__DIR__ . '/ffi/scanme_qr.h'),
-            $libraryPath
-        );
+        return self::$instances[$libraryPath] ??= FFI::cdef(self::readHeader(), $libraryPath);
+    }
+
+    private static function readHeader(): string
+    {
+        $path = __DIR__ . '/ffi/scanme_qr.h';
+        // @: the exception below says it, and FFI::cdef() would accept an empty header
+        $header = @file_get_contents($path);
+        if ($header === false) {
+            throw new \RuntimeException(sprintf('FFI header file not found or not readable: %s', $path));
+        }
+
+        return $header;
     }
 
     /**

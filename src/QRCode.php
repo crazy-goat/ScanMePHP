@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Exception\FileWriteException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
@@ -16,9 +17,19 @@ class QRCode
     private ?string $output = null;
     private readonly EncoderInterface $encoder;
 
+    /**
+     * @param string $url any non-empty data: a URL, text, WiFi settings, a vCard or binary bytes
+     *
+     * @throws InvalidDataException when $url is empty
+     */
     public function __construct(string $url, ?QRCodeConfig $config = null, ?EncoderInterface $encoder = null)
     {
-        $this->validateUrl($url);
+        // `empty()` is wrong here: in PHP empty("0") is true, so the non-empty
+        // payload "0" would be rejected (#75). Compare explicitly.
+        if ($url === '') {
+            throw InvalidDataException::emptyData();
+        }
+
         $this->url = $url;
         $this->config = $config ?? new QRCodeConfig();
         $this->encoder = $encoder ?? $this->createDefaultEncoder();
@@ -45,21 +56,6 @@ class QRCode
 
         // Final fallback to portable Encoder
         return new Encoder();
-    }
-
-    private function validateUrl(string $url): void
-    {
-        // `empty()` is wrong here: in PHP empty("0") is true, so the non-empty
-        // payload "0" would be reported as empty data instead of failing URL
-        // validation below (#75). Compare explicitly.
-        if ($url === '') {
-            throw InvalidDataException::emptyData();
-        }
-
-        // Basic URL validation
-        if (!filter_var($url, FILTER_VALIDATE_URL)) {
-            throw InvalidDataException::invalidUrl($url);
-        }
     }
 
     private function ensureMatrix(): Matrix
@@ -142,12 +138,18 @@ class QRCode
         return $this->ensureMatrix();
     }
 
+    /**
+     * False means that the data does not fit or is invalid. Any other failure, for example a
+     * broken native backend, is not an answer about the data, so it is not caught.
+     *
+     * @throws \Throwable when the encoder fails for another reason, such as \FFI\Exception
+     */
     public function validate(): bool
     {
         try {
             $this->ensureMatrix();
             return true;
-        } catch (\Exception) {
+        } catch (DataTooLargeException | InvalidDataException) {
             return false;
         }
     }

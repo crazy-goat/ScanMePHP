@@ -24,7 +24,7 @@ composer decoders:install
 # Write tests/fixtures/golden/ again after an intended change of renderer output, then review the diff
 UPDATE_GOLDEN=1 vendor/bin/phpunit tests/GoldenTest.php
 
-# Regenerate tests/fixtures/qr_reference.csv with Nayuki's qrcodegen
+# Regenerate the QR reference fixtures (tests/fixtures/qr_*.csv) with Nayuki's qrcodegen
 composer reference:qr
 
 # Validate composer files
@@ -57,6 +57,10 @@ php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror
 bash bin/build-ext-mirror.sh
+
+# Build, test and zip one prebuilt PIE binary in Docker, as release-build.yml does. It builds in the
+# mounted checkout, so mount a copy if you want to keep php-ext/ clean.
+docker run --rm -v "$PWD:/src" ubuntu:22.04 /src/bin/build-ext-binary.sh 8.4 /src/build/pie
 ```
 
 If `scanmeqr` is loaded when you run `bin/lint.sh`, build it from the current `php-ext/`. An old
@@ -168,8 +172,12 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to 
 line coverage of `src/` is below the minimum in `ci.yml` (`bin/check-coverage.php`).
 The required check is `ci-ok`. `macos.yml` builds the library and runs PHPUnit on macOS on
 pushes to `main`, weekly and on demand; it fails when an FFI test is skipped and is not a part of
-`ci-ok`. `release-build.yml` builds the binaries and creates the GitHub
-Release when a `v*` tag is pushed.
+`ci-ok`.
+
+`release-build.yml` builds the binaries when it is run by hand. The
+release branch commits their SHA-256 values to `checksums.json` (`bin/pin-checksums.sh`). A pushed
+`v*` tag builds nothing: it verifies those files (`bin/verify-release.sh`) and creates the GitHub
+Release.
 
 ## Workflow
 

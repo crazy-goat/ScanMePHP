@@ -32,6 +32,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not match `clib/include/scanme_qr.h` (#250).
 - `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
   job installs clang-tidy 23.1.8 (#247).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- Prebuilt PIE binaries of the `scanmeqr` extension for Linux with glibc (built on Ubuntu 22.04) and
+  musl (Alpine), x86_64 and arm64, PHP 8.4 and 8.5, NTS only. PIE 1.4.0 or newer downloads them for
+  `crazy-goat/qrcode-ext` and compiles on every other system. PIE 1.3.8 to 1.3.13 always compiles;
+  PIE 1.3.7 and older cannot install a release with this setting. The glibc binaries need glibc 2.34
+  or newer (#30).
+- Tests for `FastEncoder` with empty input and with data that fills version 40 (#129).
+- Tests for `Matrix`: size of every version, coordinates of `set()` and `get()`, writes out of range,
+  `getPackedRows()` against `getData()` and a repeated XOR mask (#130).
+- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
+  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
+  of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
 
 ### Changed
 
@@ -61,11 +76,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
 - `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
   printed `N/A` for FFI and measured nothing (#119).
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
+- A refused download without a checksum throws `ChecksumMissingException`, a subclass of
+  `DownloadException` (#184).
+- `PlatformDetector::getExtensionBinaryName()` returns the name of a prebuilt extension. The
+  Composer plugin and the tests use it (#194).
+- `QRCode::validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`.
+  Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
+  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
+  encoder must throw one of these two exceptions for data that it cannot encode (#85).
+- `MatrixBuilder` reads the reserved bitmap once when it places the data, not once per module.
+  The output does not change (#111).
+- The PHP mask formulas exist only in `MaskSelector`. `MatrixBuilder` and `FastEncoder` use
+  them, and applying a mask is several times faster. The output does not change (#112).
+- `QRCode` accepts any non-empty data, not only URLs: text, WiFi settings, vCard or binary
+  bytes. Code that used `QRCode` to reject a value that is not a URL must check it itself (#54).
+- `Encoder` packs Byte mode data into codewords without an array with one element per bit
+  (versions 28-40). The output does not change (#110).
 
 ### Deprecated
 
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
   work, also as the fourth positional argument (#77).
+- `InvalidDataException::invalidUrl()`: ScanMePHP does not throw it any more (#54).
 
 ### Removed
 
@@ -107,6 +141,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
   `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
   entry point rejects empty data like the other entry points (#97).
+- Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
+  disabled (#94).
+- `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
+  directory. The Composer plugin reports it and goes on. A directory that another process creates at
+  the same time is no error (#93).
+- A missing FFI header file is reported by its path. `new FfiEncoder()` throws `RuntimeException`.
+  The automatic lookup logs the message and uses the next encoder (#92).
+- Without the PHP curl extension, `BinaryDownloader` throws `DownloadException` with a clear
+  message. Before, an `Error` about an undefined constant or function stopped the Composer plugin
+  (#324).
+- The deprecated `Builder` throws `BuildException` with the path when it cannot create the build
+  directory, not a CMake failure (#189).
+- `DataEncoder::addTerminatorAndPadding()` throws `DataTooLargeException` for more bits than the
+  capacity. It returned too many codewords, and the excess was lost in the matrix (#83).
+- `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
+  17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
+- `Encoder` honours `$forcedMode` (Numeric, Alphanumeric, Kanji, Byte) in `encode()`,
+  `getMinimumVersion()` and `validateDataFits()`, and in `QRCode::getMinimumVersion()`. Before, it
+  was ignored. Data that does not fit the mode throws `InvalidDataException`. Without a mode the
+  output does not change (#84).
+- `DataAnalyzer` no longer accepts digits with a trailing newline as numeric, or a pair with a
+  byte that is not a Shift JIS trail byte as Kanji (#84).
+- `FfiEncoder` throws `InvalidConfigurationException` for a mode other than Byte. Before, it
+  ignored the mode (#84).
 
 ### Security
 
@@ -125,6 +183,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
   does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
   Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
+- Linux libc detection reads `/proc/self/maps` and starts no process. It runs `ldd --version` only
+  when that file cannot be read or names no libc (#61).
+- The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
+  trailing newline. Only such a version becomes part of the download URL (#55).
 
 ## [0.6.0] - 2026-12-28
 

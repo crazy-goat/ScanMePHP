@@ -1,13 +1,12 @@
 name: Build FFI Library and PHP Extension on Release
 
 on:
+  # A tag builds nothing: it publishes the binaries of the run that checksums.json names.
   push:
     tags:
       - 'v*'
-  # Dry run: builds every binary without publishing anything, so a toolchain
-  # break is found before a tag exists rather than after. Three releases in a
-  # row were tagged with no release behind them because this workflow is the
-  # only place anything but Ubuntu/PHP 8.2-8.4 gets built.
+  # Builds every binary and publishes nothing. A release starts with such a run, and its
+  # SHA-256 values are committed before the tag (docs/release-workflow.md).
   workflow_dispatch:
 
 permissions:
@@ -21,6 +20,7 @@ jobs:
   # FFI Library Builds
   build-ffi-linux:
     name: Build FFI Linux ${{ matrix.variant }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -68,6 +68,7 @@ jobs:
 
   build-ffi-macos:
     name: Build FFI macOS ${{ matrix.arch }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     strategy:
       matrix:
@@ -98,78 +99,54 @@ jobs:
           name: ffi-macos-${{ matrix.arch }}
           path: clib/build/libscanme_qr-macos-${{ matrix.arch }}.dylib
 
+  # One job per PIE zip. PHP runs NTS and non-debug only. The x86_64 PHP 8.4 jobs also
+  # publish the bare .so that the Composer plugin downloads.
   build-ext-linux:
-    name: Build PHP-Ext Linux ${{ matrix.variant }} PHP ${{ matrix.php-version }}
-    runs-on: ubuntu-latest
+    name: Build PHP-Ext Linux ${{ matrix.variant }} ${{ matrix.arch }} PHP ${{ matrix.php-version }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
+        # The containers: the oldest Ubuntu LTS with standard support, and for each PHP
+        # version an Alpine whose own community repository has its -dev package.
         include:
-          - variant: glibc
-            container: ubuntu:22.04
-            php-version: '8.4'
-          - variant: musl
-            # The oldest Alpine whose own community repository has php84-dev.
-            container: alpine:3.21
-            php-version: '8.4'
-    container:
-      image: ${{ matrix.container }}
+          - { variant: glibc, arch: x86_64, php-version: '8.4', container: 'ubuntu:22.04', runner: ubuntu-latest }
+          - { variant: glibc, arch: arm64, php-version: '8.4', container: 'ubuntu:22.04', runner: ubuntu-24.04-arm }
+          - { variant: glibc, arch: x86_64, php-version: '8.5', container: 'ubuntu:22.04', runner: ubuntu-latest }
+          - { variant: glibc, arch: arm64, php-version: '8.5', container: 'ubuntu:22.04', runner: ubuntu-24.04-arm }
+          - { variant: musl, arch: x86_64, php-version: '8.4', container: 'alpine:3.21', runner: ubuntu-latest }
+          - { variant: musl, arch: arm64, php-version: '8.4', container: 'alpine:3.21', runner: ubuntu-24.04-arm }
+          - { variant: musl, arch: x86_64, php-version: '8.5', container: 'alpine:3.23', runner: ubuntu-latest }
+          - { variant: musl, arch: arm64, php-version: '8.5', container: 'alpine:3.23', runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install dependencies (Ubuntu)
-        if: matrix.variant == 'glibc'
+      # docker run, not `container:`, so that one step serves glibc and Alpine on both architectures
+      - name: Build, test and package the PHP extension
+        env:
+          CONTAINER: ${{ matrix.container }}
+          PHP_VERSION: ${{ matrix.php-version }}
         run: |
-          export DEBIAN_FRONTEND=noninteractive
-          export TZ=UTC
-          apt-get update
-          apt-get install -y g++ make software-properties-common
-          add-apt-repository -y ppa:ondrej/php
-          apt-get update
-          apt-get install -y php${{ matrix.php-version }}-dev
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" "$CONTAINER" /src/bin/build-ext-binary.sh "$PHP_VERSION" /src/dist
 
-      - name: Install dependencies (Alpine)
-        if: matrix.variant == 'musl'
-        run: |
-          export TZ=UTC
-          apk add --no-cache g++ make linux-headers
-          # Alpine uses different naming: php81-dev instead of php8.1-dev
-          ALPINE_PHP_VERSION=$(echo "${{ matrix.php-version }}" | tr -d '.')
-          apk add --no-cache "php${ALPINE_PHP_VERSION}-dev"
-
-      - name: Build PHP extension
-        working-directory: php-ext
-        run: |
-          if [ "${{ matrix.variant }}" = "musl" ]; then
-            # Alpine uses different naming: phpize81 instead of phpize8.1
-            ALPINE_PHP_VERSION=$(echo "${{ matrix.php-version }}" | tr -d '.')
-            "phpize${ALPINE_PHP_VERSION}"
-            ./configure --with-php-config="/usr/bin/php-config${ALPINE_PHP_VERSION}" --with-scanmeqr-clib="$GITHUB_WORKSPACE/clib"
-          else
-            phpize${{ matrix.php-version }}
-            ./configure --with-php-config=/usr/bin/php-config${{ matrix.php-version }} --with-scanmeqr-clib="$GITHUB_WORKSPACE/clib"
-          fi
-          make -j"$(nproc)"
-
-          # The official php:alpine images have no libstdc++, so the musl binary must
-          # carry it. libtool drops -static-libstdc++, so link the objects again.
-          if [ "${{ matrix.variant }}" = "musl" ]; then
-            g++ -shared -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL \
-              -Wl,-soname,scanmeqr.so -o modules/scanmeqr.so .libs/*.o
-          fi
-
-      - name: Rename artifact
+      - name: Add the bare binary for the Composer plugin
+        if: matrix.arch == 'x86_64' && matrix.php-version == '8.4'
         working-directory: php-ext/modules
         run: |
-          cp scanmeqr.so "php-ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}.so"
+          sudo cp scanmeqr.so "php-ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}.so"
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}
-          path: php-ext/modules/php-ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}.so
+          name: ext-linux-${{ matrix.variant }}-${{ matrix.arch }}-php${{ matrix.php-version }}
+          path: |
+            dist/*.zip
+            php-ext/modules/php-ext-*.so
+          if-no-files-found: error
 
   build-ext-macos:
     name: Build PHP-Ext macOS ${{ matrix.arch }} PHP ${{ matrix.php-version }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     strategy:
       matrix:
@@ -203,28 +180,24 @@ jobs:
 
   release:
     name: Create Release
-    needs: [build-ffi-linux, build-ffi-macos, build-ext-linux, build-ext-macos]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read # to download the artifacts of the build run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Download all artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: artifacts
-          merge-multiple: true
-
-      - name: List artifacts
-        run: ls -la artifacts/
+      - name: Download and verify the binaries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bin/verify-release.sh "$GITHUB_REF_NAME" artifacts
 
       # sha256sum writes the standard "<digest>  <name>" format, so a consumer can
       # check the binaries they downloaded with
       # `sha256sum -c --ignore-missing checksums.txt` (shasum -a 256 on macOS).
-      # It is the published source for the digests a project pins in its
-      # composer.json: the installer never trusts a digest fetched from here.
+      # The installer never trusts a digest fetched from here: it uses checksums.json
+      # of the installed package, or a pin in the project's composer.json.
       - name: Compute SHA-256 checksums
         run: |
           set -euo pipefail

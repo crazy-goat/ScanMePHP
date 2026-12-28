@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\Encoder;
+use CrazyGoat\ScanMePHP\Encoding\Mode;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\QRCode;
@@ -32,7 +33,7 @@ final class DecoderRoundTripTest extends TestCase
     ];
 
     /**
-     * The library always encodes in byte mode. The kinds vary the content.
+     * Without a forced mode the library encodes in byte mode. The kinds vary the content.
      */
     private const PAYLOAD_KINDS = [
         'numeric' => '0123456789',
@@ -84,6 +85,24 @@ final class DecoderRoundTripTest extends TestCase
         self::assertSame($version, $matrix->getVersion());
 
         $this->assertScansBack($data, $matrix);
+    }
+
+    /** @return \Generator<string, array{string, Mode}> */
+    public static function modeProvider(): \Generator
+    {
+        yield 'numeric' => ['01234567', Mode::Numeric];
+        yield 'numeric v10' => [str_repeat('0123456789', 50), Mode::Numeric];
+        yield 'numeric v40' => [str_repeat('9', 7089), Mode::Numeric];
+        yield 'alphanumeric' => ['HELLO WORLD', Mode::Alphanumeric];
+        yield 'alphanumeric v27' => [str_repeat('AB 1$%*+-./:', 160), Mode::Alphanumeric];
+        yield 'kanji' => ["\x93\x5f\xe4\xaa", Mode::Kanji];
+        yield 'kanji v27' => [str_repeat("\x93\x5f\xe4\xaa", 300), Mode::Kanji];
+    }
+
+    #[DataProvider('modeProvider')]
+    public function testForcedModeScansBack(string $data, Mode $mode): void
+    {
+        $this->assertScansBack($data, (new Encoder())->encode($data, ErrorCorrectionLevel::Low, 0, $mode));
     }
 
     /** @return \Generator<string, array{string}> */

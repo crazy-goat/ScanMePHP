@@ -27,7 +27,7 @@ class DataAnalyzer
 
     public function isNumeric(string $data): bool
     {
-        return preg_match('/^[0-9]+$/', $data) === 1;
+        return preg_match('/^[0-9]+$/D', $data) === 1;
     }
 
     public function isAlphanumeric(string $data): bool
@@ -53,7 +53,10 @@ class DataAnalyzer
             $byte2 = ord($data[$i + 1]);
             $value = ($byte1 << 8) | $byte2;
 
-            if (($value < 0x8140 || $value > 0x9ffc) && ($value < 0xe040 || $value > 0xebbf)) {
+            // Outside the Shift JIS trail bytes two characters would get the same 13-bit value.
+            if (($value < 0x8140 || $value > 0x9ffc) && ($value < 0xe040 || $value > 0xebbf)
+                || $byte2 < 0x40 || $byte2 > 0xfc || $byte2 === 0x7f
+            ) {
                 return false;
             }
         }

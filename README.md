@@ -49,8 +49,9 @@ composer require crazy-goat/scanmephp
 **This package can download native code during installation.** It is a Composer plugin that runs
 when `composer require`, `install` or `update` installs or updates a tagged version of ScanMePHP. Composer asks once whether you trust it (`allow-plugins`).
 
-**The download is opt-in.** A SHA-256 pinned for the installed version in your `composer.json` is
-the opt-in; the plugin does not ask again before a download. Without a pin it starts no shell,
+**The download is opt-in.** You turn it on in your `composer.json`, with
+`extra.scanmephp.native-binaries` or with a pinned SHA-256; the plugin does not ask again before a
+download. Without that it starts no shell,
 creates no directory and opens no connection, and prints one line with a link to
 [Checksum Verification](#checksum-verification). It only removes a binary that is already in place
 and cannot be verified.
@@ -65,16 +66,14 @@ without a pin, ignore `COMPOSER_DISABLE_NETWORK`, and do not print the URL.
 - **Where to:** `ext-binaries/` or `ffi-binaries/` in `vendor/crazy-goat/scanmephp/`.
 - **Execution:** the plugin does not run the downloaded file. ScanMePHP loads the FFI library from
   `ffi-binaries/` when your code creates a QR code. PHP loads the extension only if you enable it.
-- **Integrity:** nothing is downloaded unless you pin its SHA-256 in your `composer.json` (see
-  [Checksum Verification](#checksum-verification)).
+- **Integrity:** every download must match a SHA-256 from `checksums.json` in the installed package,
+  or from your own pin (see [Checksum Verification](#checksum-verification)).
 
 Limits of the current protection:
 
-- Releases up to v0.5.2 have no `checksums.txt`, and no release is signed. A pin that you compute
-  from a download detects later changes only, not a release that was already bad
-  ([#260](https://github.com/crazy-goat/ScanMePHP/issues/260)).
-- No native binary is installed out of the box
-  ([#63](https://github.com/crazy-goat/ScanMePHP/issues/63)).
+- No release is signed. Releases up to v0.6.0 have no `checksums.json`, so the setting does nothing
+  with them. Releases up to v0.5.2 have no `checksums.txt` either: a pin that you compute from a
+  download detects later changes only, not a release that was already bad.
 - In v0.5.2 and older, a failed download can leave a broken file at the final path, which
   ScanMePHP then tries to load. Delete that file.
 - In v0.5.3 and older, the plugin asks for a wrong extension file name (`php84`, not `php8.4`),
@@ -98,7 +97,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 ## Binary Auto-Download
 
 When you install or update the package via Composer, and you have
-[pinned a checksum](#checksum-verification) for that version, the plugin will:
+[turned the download on](#checksum-verification), the plugin will:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
 2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster).
@@ -107,8 +106,8 @@ When you install or update the package via Composer, and you have
 3. Fall back to FFI library if extension is not available — **90–130× faster**
 4. Use pure PHP encoder as final fallback — works everywhere
 
-If no binary matches your platform — arm64 Linux, an unusual PHP build — the extension can be
-compiled on the spot with [PIE](https://github.com/php/pie): `pie install crazy-goat/qrcode-ext`.
+If no binary matches your platform, the extension can be installed with
+[PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`.
 
 #### Checksum Verification
 
@@ -120,18 +119,33 @@ that is when ScanMePHP is installed or updated — not on a plain `composer inst
 installed version alone. Verification is fail-closed: without a checksum for the requested version
 and binary, nothing is kept.
 
-The pin is also the opt-in. Without any valid pin for the installed version, the plugin does not try
-to download and prints one line. With a pin for another binary of that version only, it prints which
-binary it wanted and does not request it. With `COMPOSER_DISABLE_NETWORK` set (any value that PHP
-reads as true, as in Composer), nothing is downloaded.
+To turn the download on, add one setting to **your** `composer.json`. You copy no checksum:
 
-Checksums are read from `extra.scanmephp.checksums` in **your** `composer.json` — the installer
-never trusts a digest it fetched next to the binary it is checking. If the `COMPOSER` variable names
-another file, put the pin in that file. Every release publishes the
-digests of all its binaries in `checksums.txt`, so pinning the one for your platform is a
-copy-paste. That file exists from the first release that ships this feature; earlier releases have
-none, so there is nothing to copy from them and the pure PHP encoder is used until the release you
-install has one.
+```json
+{
+    "extra": {
+        "scanmephp": {
+            "native-binaries": true
+        }
+    }
+}
+```
+
+The plugin then uses `checksums.json` from the installed package, when that file is for the
+installed version. The file ships with the package, and the release publishes exactly the binaries
+that it names.
+
+Without the setting and without a valid pin for the installed version, the plugin does not try to
+download and prints one line. It does the same with the setting when the package has no checksum for
+the installed version. With `COMPOSER_DISABLE_NETWORK` set (any value that PHP reads as true, as in
+Composer), nothing is downloaded.
+
+You can also pin checksums yourself, in `extra.scanmephp.checksums`. A pin is an opt-in too, and it
+wins over `checksums.json`. With only a pin for another binary of that version, and without the
+setting, the plugin prints which binary it wanted and does not request it. The installer never
+trusts a digest that it fetched next to the binary that it checks. If the `COMPOSER` variable names
+another file, put the setting or the pin in that file. Every release publishes the digests of all
+its binaries in `checksums.txt`; releases up to v0.5.2 have none.
 
 ```bash
 gh release download vX.Y.Z -p checksums.txt
@@ -158,15 +172,15 @@ matches, so every install deletes the binary and then refuses to download it aga
 The same file verifies a manual download; check just what you have with
 `sha256sum -c --ignore-missing checksums.txt` (Linux) or `shasum -a 256 -c checksums.txt` (macOS).
 
-Until you pin a digest, `composer install` installs no native code and the pure PHP encoder is used.
+Without the setting or a pin, `composer install` installs no native code and the pure PHP encoder is used.
 
 ### PHP Extension Installation (Recommended)
 
-The PHP extension provides the best performance. The Composer plugin downloads it if you [pinned its checksum](#checksum-verification).
+The PHP extension provides the best performance. The Composer plugin downloads it if you [turned the download on](#checksum-verification).
 
 #### Auto-Download
 
-With a pinned checksum, `composer install` or `composer update` makes the plugin:
+With the download turned on, `composer install` or `composer update` makes the plugin:
 
 1. Check if the `scanmeqr` extension is already loaded
 2. Download the appropriate prebuilt binary for your platform (NTS, non-debug PHP only)
@@ -230,9 +244,25 @@ pie install crazy-goat/qrcode-ext
 ```
 
 Both halves are needed: the extension builds a `CrazyGoat\ScanMePHP\Matrix` and can only throw
-without the library loaded. Building needs a C++20 compiler and takes a few seconds; there is
-nothing else to install, since the C++ core is compiled into the extension rather than linked
-against `libscanme_qr`.
+without the library loaded.
+
+PIE 1.4.0 or newer downloads a prebuilt binary when there is one for your PHP:
+
+| | Prebuilt |
+|---|---|
+| Linux, glibc (built on Ubuntu 22.04 LTS; needs glibc 2.34 or newer) | x86_64, arm64 |
+| Linux, musl (Alpine) | x86_64, arm64 |
+| PHP | 8.4 and 8.5, non-thread-safe (NTS), non-debug |
+
+On every other system PIE compiles the extension. This needs a C++20 compiler and takes a few
+seconds; there is nothing else to install, since the C++ core is compiled into the extension rather
+than linked against `libscanme_qr`.
+
+PIE chooses a binary by libc, not by distribution. On a system with glibc older than 2.34 (for
+example Debian 11 or RHEL 8) the prebuilt binary does not load; compile there with
+`pie install crazy-goat/qrcode-ext --suppress-download-url-method=pre-packaged-binary` (PIE 1.5.0 or
+newer). PIE 1.3.8 to 1.3.13 always compiles. PIE 1.3.7 and older cannot install a release with
+prebuilt binaries: update PIE.
 
 [crazy-goat/qrcode-ext](https://github.com/crazy-goat/qrcode-ext) is generated from `php-ext/`
 and `clib/` by `bin/build-ext-mirror.sh` — issues and pull requests belong in this repository.
@@ -260,7 +290,7 @@ CMake is only needed for the FFI library and the C++ test suite; the extension d
 ### FFI Library Installation
 
 If the PHP extension is not available, the plugin downloads the FFI library instead, if you
-pinned its checksum.
+turned the download on.
 
 #### Requirements for Auto-Download
 
@@ -301,7 +331,7 @@ Prebuilt FFI library binaries are available for:
 
 ## Quick Start
 
-> **`QRCode` accepts URLs only, not plain text.** See [Accepted input](#accepted-input).
+`QRCode` accepts any non-empty data. See [Accepted input](#accepted-input).
 
 ```php
 use CrazyGoat\ScanMePHP\QRCode;
@@ -312,34 +342,37 @@ echo $qr->render();
 
 ### Accepted input
 
-The `QRCode` constructor checks its argument with PHP's `filter_var($url, FILTER_VALIDATE_URL)`.
-If the check fails, it throws `InvalidDataException`. Examples on PHP 8.4:
-
-| Accepted | Rejected |
-|---|---|
-| `https://example.com` | `hello world` (plain text) |
-| `http://example.com` | `example.com` (no scheme) |
-| `mailto:user@example.com` | `tel:+48123456789` |
-| `https://xn--bcher-kva.example` (Punycode host) | `WIFI:T:WPA;S:MyNet;P:secret;;` |
-| `https://example.com/b%C3%BCcher` (percent-encoded path) | `https://bücher.example` and `https://example.com/bücher` (non-ASCII) |
-
-Convert a non-ASCII host to Punycode and percent-encode other non-ASCII characters before you pass
-the URL. The check is not a security filter: for example, it accepts `javascript://alert(1)`.
-Validate untrusted input yourself.
-
-Whether `QRCode` should accept other data is tracked in
-[#54](https://github.com/crazy-goat/ScanMePHP/issues/54). The encoder classes do not make this
-check. To encode other data now, call an encoder and a renderer directly:
+The `QRCode` constructor accepts any non-empty string: a URL, plain text, WiFi settings, a vCard
+or binary bytes. An empty string throws `InvalidDataException`, as with the encoders. Data that
+does not fit in a symbol throws `DataTooLargeException` when the code is built.
 
 ```php
-use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
-use CrazyGoat\ScanMePHP\FastEncoder;
-use CrazyGoat\ScanMePHP\QRCodeConfig;
-
-$matrix = (new FastEncoder())->encode('hello world', ErrorCorrectionLevel::Medium);
-$config = new QRCodeConfig();
-echo $config->engine->render($matrix, $config->toRenderOptions());
+$qr = new QRCode('WIFI:T:WPA;S:MyNet;P:secret;;');
 ```
+
+ScanMePHP does not check what the data means. Validate untrusted input yourself.
+
+### Encoding mode
+
+`QRCode` encodes in Byte mode. The PHP `Encoder` also has Numeric, Alphanumeric and Kanji
+(Shift JIS) mode. A compact mode can give a smaller version:
+
+```php
+use CrazyGoat\ScanMePHP\Encoder;
+use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+
+// Version 2; version 3 in Byte mode.
+$matrix = (new Encoder())->encode(
+    str_repeat('1', 40),
+    ErrorCorrectionLevel::Medium,
+    forcedMode: Mode::Numeric,
+);
+```
+
+Data that the mode cannot encode throws `InvalidDataException`. `FfiEncoder` encodes only Byte
+mode and throws `InvalidConfigurationException` for another mode. `FastEncoder` and
+`NativeEncoder` have no mode argument.
 
 ## Renderers
 
@@ -609,9 +642,14 @@ $qr->getDataUri();          // data:image/svg+xml;base64,...
 $qr->toBase64();            // raw base64
 $qr->toHttpResponse();      // sends Content-Type header, outputs, exits
 $qr->getMatrix();           // raw Matrix object
-$qr->validate();            // true if data fits in QR version
+$qr->validate();            // false if the data does not fit or is invalid
 echo $qr;                   // __toString() calls render()
 ```
+
+`validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`. It does
+not catch other failures, for example `FFI\Exception` or `RuntimeException` from a broken native
+backend, because they say nothing about the data. A custom encoder must throw one of these two
+exceptions to reject data.
 
 ## Custom Renderer
 

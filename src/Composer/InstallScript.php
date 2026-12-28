@@ -6,7 +6,7 @@ namespace CrazyGoat\ScanMePHP\Composer;
 
 use CrazyGoat\ScanMePHP\BinaryDownloader;
 use CrazyGoat\ScanMePHP\ChecksumManager;
-use CrazyGoat\ScanMePHP\Exception\DownloadException;
+use CrazyGoat\ScanMePHP\Exception\ChecksumMissingException;
 use CrazyGoat\ScanMePHP\PlatformDetector;
 
 /**
@@ -99,16 +99,10 @@ class InstallScript
             echo "✓ Binary downloaded successfully to: $downloadedPath\n";
             echo "\n🎉 FFI binary is ready to use!\n";
             echo "   Use FfiEncoder with: '$downloadedPath'\n";
+        } catch (ChecksumMissingException $e) {
+            echo '⛔ ' . $e->getMessage() . "\n";
+            echo "   The pure PHP encoder will be used instead.\n";
         } catch (\Exception $e) {
-            if (
-                $e instanceof DownloadException
-                && $e->getMessage() === DownloadException::checksumMissing($binaryName)->getMessage()
-            ) {
-                echo '⛔ ' . $e->getMessage() . "\n";
-                echo "   The pure PHP encoder will be used instead.\n";
-                return;
-            }
-
             echo '⚠️  Download failed: ' . $e->getMessage() . "\n";
             echo "   The pure PHP encoder will be used instead.\n";
             self::printBuildInstructions();
