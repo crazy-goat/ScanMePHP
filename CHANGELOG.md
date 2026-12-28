@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
+  `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
 ### Fixed
 
 - README gives the correct number of built-in renderers: 7, not 8 (#147).
