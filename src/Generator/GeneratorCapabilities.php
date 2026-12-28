@@ -21,8 +21,9 @@ final readonly class GeneratorCapabilities
 {
     /**
      * Input limit of the linear symbologies, which have no capacity of their
-     * own. No renderer draws more than 100000 modules, and no linear symbology
-     * here puts this many bytes into that width.
+     * own. It is a choice: SVG, HTML and the image renderers draw at most 100000
+     * modules, and no linear symbology here puts this many bytes into that width.
+     * The ASCII renderers have no such limit.
      */
     public const int MAX_LINEAR_DATA_BYTES = 40000;
 
