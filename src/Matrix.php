@@ -12,12 +12,12 @@ class Matrix
      * Flat size*size module storage indexed as [y * size + x]; truthiness of
      * an element marks a dark module. Three representations share the same
      * read path (`(bool) $this->data[$i]`):
-     *   - bool[]           — pure-PHP encoders, and after normalize();
-     *   - int[] of 0/1     — straight from unpack() (FastEncoder);
-     *   - string of '0'/'1' — native encoders (ext / FFI) hand in one byte per
-     *                        module, which avoids building size*size zvals
-     *                        (~3 µs of a 9 µs encode at v10, ~35 µs at v40).
-     * Any write goes through normalize() first, so mutation always sees bool[].
+     *   - string of '0'/'1' — all encoders: one byte per module instead of a
+     *                        16-byte zval per module;
+     *   - bool[]           — `new Matrix()`, and after normalize();
+     *   - int[] of 0/1     — accepted by the constructor.
+     * set() and fastSet() write into a string in place. The raw and nested
+     * accessors convert to bool[] first.
      *
      * @var list<bool|int>|string
      */
@@ -55,11 +55,11 @@ class Matrix
 
     /**
      * Build a matrix from one byte per module, '0' = light, '1' = dark,
-     * ordered [y * size + x]. This is the zero-copy entry point for the native
+     * ordered [y * size + x]. This is the zero-copy entry point for the
      * encoders: the string is stored as-is and only expanded to bool[] if a
-     * caller mutates the matrix or asks for the raw array.
+     * caller asks for the raw or nested array, or applies a mask.
      *
-     * @internal Used by NativeEncoder (php-ext) and FfiEncoder.
+     * @internal Used by the encoders.
      */
     public static function fromModuleString(int $version, string $modules): self
     {
@@ -78,9 +78,8 @@ class Matrix
     }
 
     /**
-     * Ensure $data is strictly bool[] before exposing or mutating it.
-     * Renderers only go through get()/fastGet() (which cast), so this runs at
-     * most once and only for matrices built from native modules.
+     * Ensure $data is strictly bool[] before exposing it as an array.
+     * Renderers only go through toModuleString()/get() so they never pay this.
      */
     private function normalize(): void
     {
@@ -102,7 +101,7 @@ class Matrix
      * This is the form the renderers consume: a row is a substr(), a glyph or
      * markup mapping is a strtr(), dark runs are a preg_match_all() — all C
      * loops instead of one method call per module. Free for matrices built by
-     * the native encoders; one pack()+strtr() pass (~5 µs at v10) otherwise.
+     * the encoders; one pack()+strtr() pass (~5 µs at v10) for array data.
      */
     public function toModuleString(): string
     {
@@ -110,7 +109,7 @@ class Matrix
             return $this->data;
         }
         if ($this->moduleString === null) {
-            // int[] straight from unpack() implodes to '0'/'1' as-is (12 µs at
+            // int[] of 0/1 implodes to '0'/'1' as-is (12 µs at
             // v10); bool[] needs pack() first, since false implodes to ''.
             $this->moduleString = $this->normalized
                 ? strtr(pack('C*', ...$this->data), "\0\1", '01')
@@ -141,6 +140,11 @@ class Matrix
     public function set(int $x, int $y, bool $value): void
     {
         if ($x >= 0 && $x < $this->size && $y >= 0 && $y < $this->size) {
+            if (\is_string($this->data)) {
+                $this->data[$y * $this->size + $x] = $value ? '1' : '0';
+
+                return;
+            }
             $this->normalize();
             $this->moduleString = null;
             $this->data[$y * $this->size + $x] = $value;
@@ -157,11 +161,15 @@ class Matrix
 
     /**
      * Fast inline set — no bounds check. Caller must guarantee valid coords.
-     * Matrices built from native module strings pay a one-off normalize() on
-     * the first write; the pure-PHP pipeline never does.
+     * Writes into a module string in place; int[] data is normalized once.
      */
     public function fastSet(int $x, int $y, bool $value): void
     {
+        if (\is_string($this->data)) {
+            $this->data[$y * $this->size + $x] = $value ? '1' : '0';
+
+            return;
+        }
         if (!$this->normalized) {
             $this->normalize();
         }
@@ -188,6 +196,18 @@ class Matrix
     {
         $this->data = $data;
         $this->normalized = true;
+        $this->moduleString = null;
+    }
+
+    /**
+     * Replace all modules with a module string, in the format of fromModuleString().
+     *
+     * @internal Used by MatrixBuilder; the caller keeps the length.
+     */
+    public function setModuleString(string $modules): void
+    {
+        $this->data = $modules;
+        $this->normalized = false;
         $this->moduleString = null;
     }
 
