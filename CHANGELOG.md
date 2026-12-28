@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
 ### Fixed
 
+- An unreadable root `composer.json` no longer aborts `composer install` with a `TypeError`. No
+  checksum is pinned then (#261).
 - `Matrix::getPackedRows()`, `getPackedCols()` and `applyXorMask()` throw `LengthException` for
   version 12 and above, where a row does not fit in one integer, instead of silently losing
   columns (#72).
