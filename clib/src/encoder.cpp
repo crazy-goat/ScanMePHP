@@ -384,16 +384,4 @@ void scanme_qr_matrix_free(scanme_qr_matrix_t* matrix) {
 
 const char* scanme_qr_version(void) { return "1.0.0"; }
 
-int scanme_qr_debug_penalties(const char* data, size_t len, int ecl, int penalties_out[8]) {
-    if (!is_valid_ecl(ecl))
-        return -1;
-    try {
-        auto ecl_enum = static_cast<scanme::ECL>(ecl);
-        auto result = scanme::encode_for_debug(data, len, ecl_enum, penalties_out);
-        return result.version;
-    } catch (...) {
-        return -1;
-    }
-}
-
 } // extern "C"
