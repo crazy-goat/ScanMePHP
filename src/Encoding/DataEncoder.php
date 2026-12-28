@@ -135,27 +135,20 @@ class DataEncoder
 
     private function encodeKanji(string $data): array
     {
+        // The same check as Encoder uses. No pair can be skipped: the character count includes it.
+        if ($data !== '' && !(new DataAnalyzer())->isKanji($data)) {
+            throw InvalidDataException::incompatibleMode('Kanji', $data);
+        }
+
         $bits = [];
 
-        // Simplified Kanji encoding - assumes Shift-JIS
         for ($i = 0; $i < strlen($data); $i += 2) {
-            // The character count already includes this pair, so it cannot be skipped.
-            if ($i + 1 >= strlen($data)) {
-                throw InvalidDataException::incompatibleMode('Kanji', $data);
-            }
-
             $byte1 = ord($data[$i]);
             $byte2 = ord($data[$i + 1]);
             $value = ($byte1 << 8) | $byte2;
 
             // Convert to 13-bit value
-            if ($value >= 0x8140 && $value <= 0x9ffc) {
-                $value -= 0x8140;
-            } elseif ($value >= 0xe040 && $value <= 0xebbf) {
-                $value -= 0xc140;
-            } else {
-                throw InvalidDataException::incompatibleMode('Kanji', $data);
-            }
+            $value -= $value <= 0x9ffc ? 0x8140 : 0xc140;
 
             $value = (($value >> 8) * 0xc0) + ($value & 0xff);
 

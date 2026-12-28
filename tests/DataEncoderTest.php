@@ -59,6 +59,8 @@ final class DataEncoderTest extends TestCase
     #[TestWith(['AB'])]
     #[TestWith(["\x93\x5fAB"])]
     #[TestWith(["\x93\x5f\x93"])]
+    #[TestWith(["\x82\x00"])]
+    #[TestWith(["\x81\x7f"])]
     public function testKanjiRejectsInvalidBytePair(string $data): void
     {
         $this->expectException(InvalidDataException::class);

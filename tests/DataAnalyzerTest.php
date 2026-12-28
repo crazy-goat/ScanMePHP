@@ -34,7 +34,7 @@ final class DataAnalyzerTest extends TestCase
     {
         $analyzer = new DataAnalyzer();
 
-        foreach (['', 'A', '-1', '1.5', ' 1'] as $data) {
+        foreach (['', 'A', '-1', '1.5', ' 1', "1\n"] as $data) {
             $this->assertFalse($analyzer->isNumeric($data), var_export($data, true));
         }
     }
@@ -49,6 +49,15 @@ final class DataAnalyzerTest extends TestCase
         foreach (["\x81\x3f", "\x82\x00", "\x81\x7f", "\x81\xfd", "\x9f\xfd", "\xe0\x3f", "\xeb\xc0", "\x93", "\x93\x5f\x93"] as $data) {
             $this->assertFalse($analyzer->isKanji($data), bin2hex($data));
         }
+    }
+
+    public function testAlphanumericAndKanjiRejectEmptyData(): void
+    {
+        $analyzer = new DataAnalyzer();
+
+        $this->assertFalse($analyzer->isAlphanumeric(''));
+        $this->assertFalse($analyzer->isKanji(''));
+        $this->assertSame(Mode::Byte, $analyzer->analyze(''));
     }
 
     public function testBitsPerCharForEveryMode(): void

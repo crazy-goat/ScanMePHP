@@ -371,8 +371,8 @@ $matrix = (new Encoder())->encode(
 ```
 
 Data that the mode cannot encode throws `InvalidDataException`. `FfiEncoder` encodes only Byte
-mode and throws `InvalidConfigurationException` for another mode. `FastEncoder` and
-`NativeEncoder` have no mode argument.
+mode and throws `InvalidConfigurationException` for another mode. For a fixed version it uses the
+PHP `Encoder`. `FastEncoder` and `NativeEncoder` have no mode argument.
 
 ## Renderers
 

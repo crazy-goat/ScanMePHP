@@ -94,6 +94,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bytes. Code that used `QRCode` to reject a value that is not a URL must check it itself (#54).
 - `Encoder` packs Byte mode data into codewords without an array with one element per bit
   (versions 28-40). The output does not change (#110).
+- `DataAnalyzer::isAlphanumeric()` uses one `strspn()` call. The result for non-empty data does
+  not change (#118).
+- `ReedSolomon` keeps its GF(256) and factor tables in static properties, so a new `Encoder` does
+  not build them again. A long-running process keeps them until it ends. The output does not
+  change (#117).
+- The capacity and ECC tables of `Encoder` and `ReedSolomon` are class constants. The output does
+  not change (#116).
 
 ### Deprecated
 
@@ -165,6 +172,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   byte that is not a Shift JIS trail byte as Kanji (#84).
 - `FfiEncoder` throws `InvalidConfigurationException` for a mode other than Byte. Before, it
   ignored the mode (#84).
+- `FfiEncoder::encode()` honours `$requestedVersion`, with the PHP `Encoder`. Before, it ignored
+  the version (#116).
+- `DataEncoder` rejects the Kanji byte pairs that `DataAnalyzer::isKanji()` rejects. It encoded a
+  pair with an invalid trail byte (#116).
+- `DataAnalyzer::isAlphanumeric()` and `isKanji()` return `false` for an empty string (#91).
 
 ### Security
 

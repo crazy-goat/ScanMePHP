@@ -32,19 +32,14 @@ class DataAnalyzer
 
     public function isAlphanumeric(string $data): bool
     {
-        for ($i = 0; $i < strlen($data); $i++) {
-            if (strpos(self::ALPHANUMERIC_CHARS, $data[$i]) === false) {
-                return false;
-            }
-        }
-        return true;
+        return $data !== '' && strspn($data, self::ALPHANUMERIC_CHARS) === strlen($data);
     }
 
     public function isKanji(string $data): bool
     {
         // Check if data is valid Shift-JIS Kanji
         // This is a simplified check
-        if (strlen($data) % 2 !== 0) {
+        if ($data === '' || strlen($data) % 2 !== 0) {
             return false;
         }
 

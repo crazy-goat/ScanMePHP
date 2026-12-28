@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Tests;
 
+use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\Encoding\Mode;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
@@ -68,6 +69,30 @@ class FfiEncoderTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage('FfiEncoder encodes only Byte mode, got Numeric');
         $encoder->encode('123', ErrorCorrectionLevel::Low, 0, Mode::Numeric);
+    }
+
+    public function testHonoursRequestedVersion(): void
+    {
+        $encoder = new FfiEncoder($this->libraryPath);
+        $matrix = $encoder->encode('HELLO', ErrorCorrectionLevel::Medium, 5);
+
+        $this->assertSame(5, $matrix->getVersion());
+        $this->assertSame(
+            (new Encoder())->encode('HELLO', ErrorCorrectionLevel::Medium, 5)->getData(),
+            $matrix->getData()
+        );
+    }
+
+    public function testRejectsInvalidRequestedVersion(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        (new FfiEncoder($this->libraryPath))->encode('HELLO', ErrorCorrectionLevel::Medium, 41);
+    }
+
+    public function testRejectsRequestedVersionThatIsTooSmall(): void
+    {
+        $this->expectException(DataTooLargeException::class);
+        (new FfiEncoder($this->libraryPath))->encode(str_repeat('a', 100), ErrorCorrectionLevel::Medium, 1);
     }
 
     public function testEncodeMatchesFastEncoder(): void
