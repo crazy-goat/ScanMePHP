@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Generator\Qr\Backend;
 
+use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\FastEncoder;
 use CrazyGoat\ScanMePHP\Generator\Qr\QrBackendInterface;
@@ -65,9 +66,10 @@ final class BitsetBackend implements QrBackendInterface
             $version = $options->version;
         }
 
+        // Encoder checks that the data fits the pinned version, then takes the same fast path.
         $matrix = $version === null
             ? $this->encoder->encode($data, $level)
-            : $this->encoder->encodeVersion($data, $level, $version);
+            : (new Encoder())->encode($data, $level, $version);
 
         return QrSymbols::fromMatrix($matrix);
     }

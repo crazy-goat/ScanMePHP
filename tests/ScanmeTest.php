@@ -472,6 +472,16 @@ class ScanmeTest extends TestCase
         );
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith([1])]
+    #[\PHPUnit\Framework\Attributes\TestWith([27])]
+    #[\PHPUnit\Framework\Attributes\TestWith([28])]
+    public function testDataTooLargeForAPinnedVersion(int $version): void
+    {
+        $this->expectException(\CrazyGoat\ScanMePHP\Exception\DataTooLargeException::class);
+
+        Scanme::create()->generate(str_repeat('a', 2000), 'qrcode', new QrOptions(version: $version));
+    }
+
     public function testToFileIntoAMissingDirectoryThrows(): void
     {
         $this->expectException(\CrazyGoat\ScanMePHP\Exception\FileWriteException::class);
