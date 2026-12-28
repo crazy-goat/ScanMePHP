@@ -57,6 +57,10 @@ php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror
 bash bin/build-ext-mirror.sh
+
+# Build, test and zip one prebuilt PIE binary in Docker, as release-build.yml does. It builds in the
+# mounted checkout, so mount a copy if you want to keep php-ext/ clean.
+docker run --rm -v "$PWD:/src" ubuntu:22.04 /src/bin/build-ext-binary.sh 8.4 /src/build/pie
 ```
 
 If `scanmeqr` is loaded when you run `bin/lint.sh`, build it from the current `php-ext/`. An old
