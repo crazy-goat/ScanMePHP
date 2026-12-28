@@ -295,7 +295,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
      * Delete a binary that failed verification. The loaders probe these paths
      * themselves, so a file that stays behind would be used even though the
      * installer refused it — say so instead of carrying on. The caller must not
-     * continue with the same path: the download opens it for writing.
+     * continue with the same path.
      *
      * @return bool whether the path is free (true also when nothing was there)
      */
