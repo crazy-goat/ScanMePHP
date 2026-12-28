@@ -7,6 +7,7 @@ namespace CrazyGoat\ScanMePHP\Tests;
 use CrazyGoat\ScanMePHP\BinaryDownloader;
 use CrazyGoat\ScanMePHP\ChecksumManager;
 use CrazyGoat\ScanMePHP\Exception\DownloadException;
+use CrazyGoat\ScanMePHP\PlatformDetector;
 use PHPUnit\Framework\TestCase;
 
 class BinaryDownloaderTest extends TestCase
@@ -108,6 +109,70 @@ class BinaryDownloaderTest extends TestCase
         $this->expectExceptionMessage('checksum');
 
         $downloader->download('libscanme_qr-linux-glibc-x86_64.so');
+    }
+
+    public function testDownloadRequestsTheReleaseAssetWhenTheChecksumIsPinned(): void
+    {
+        $name = 'libscanme_qr-linux-glibc-x86_64.so';
+        file_put_contents($this->tempDir . '/composer.json', json_encode([
+            'extra' => ['scanmephp' => ['checksums' => ['0.4.4' => [$name => str_repeat('a', 64)]]]],
+        ]));
+        $downloader = new BinaryDownloader(
+            'crazy-goat/scanmephp',
+            '0.4.4',
+            $this->tempDir,
+            new ChecksumManager($this->tempDir)
+        );
+
+        // A proxy on a closed port: the request fails locally and never reaches the network.
+        $previous = [];
+        foreach (['https_proxy' => 'http://127.0.0.1:1', 'no_proxy' => '', 'NO_PROXY' => ''] as $variable => $value) {
+            $previous[$variable] = getenv($variable);
+            putenv($variable . '=' . $value);
+        }
+
+        try {
+            $downloader->download($name);
+            $this->fail('Expected DownloadException');
+        } catch (DownloadException $e) {
+            $this->assertStringContainsString(
+                'Failed to download https://github.com/crazy-goat/scanmephp/releases/download/v0.4.4/' . $name,
+                $e->getMessage()
+            );
+        } finally {
+            foreach ($previous as $variable => $value) {
+                putenv($value === false ? $variable : $variable . '=' . $value);
+            }
+        }
+
+        $this->assertSame([$this->tempDir . '/composer.json'], glob($this->tempDir . '/*'));
+    }
+
+    public function testDownloadForCurrentPlatformAsksForThisPlatformsBinary(): void
+    {
+        $downloader = new BinaryDownloader('crazy-goat/scanmephp', '0.4.4', $this->tempDir);
+        if (!$downloader->isFfiAvailable()) {
+            $this->markTestSkipped('FFI extension is not loaded');
+        }
+
+        // No checksum, so it stops before any request and names the binary it wanted.
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('binary ' . PlatformDetector::getCurrentPlatformBinaryName() . '.');
+        $downloader->downloadForCurrentPlatform();
+    }
+
+    public function testDownloadForCurrentPlatformRequiresFfi(): void
+    {
+        $downloader = new class ('crazy-goat/scanmephp', '0.4.4', $this->tempDir) extends BinaryDownloader {
+            public function isFfiAvailable(): bool
+            {
+                return false;
+            }
+        };
+
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('FFI extension is not available');
+        $downloader->downloadForCurrentPlatform(str_repeat('a', 64));
     }
 
     public function testDownloaderDoesNotCallDeprecatedCurlClose(): void
