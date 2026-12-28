@@ -161,6 +161,7 @@ class BuilderTest extends TestCase
      * Guards the security invariant for all four throw paths, not just the
      * tools-not-available one reached by build() in the test environment.
      *
+     * @param list<mixed> $args
      */
     #[DataProvider('sanitisedFactoryProvider')]
     public function testBuildExceptionFactoriesAreSanitised(string $factory, array $args, string $expectedFragment): void

@@ -33,7 +33,7 @@ class AsciiQuietZoneTest extends TestCase
      *
      * @param string[] $lines
      * @param string $marginChar Character used for margin (█ for inverted, ' ' for normal)
-     * @return array [topCount, bottomCount]
+     * @return array{int, int} [topCount, bottomCount]
      */
     private function countMarginLines(array $lines, string $marginChar): array
     {

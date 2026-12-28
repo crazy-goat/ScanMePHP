@@ -227,6 +227,9 @@ final class MatrixTest extends TestCase
         self::assertFalse($matrix->get(5, 6));
     }
 
+    /**
+     * @return iterable<string, array{int}>
+     */
     public static function everyVersion(): iterable
     {
         foreach (range(1, 40) as $version) {

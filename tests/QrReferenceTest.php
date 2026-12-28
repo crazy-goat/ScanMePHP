@@ -29,6 +29,9 @@ class QrReferenceTest extends TestCase
         };
     }
 
+    /**
+     * @param array<array<bool>> $data
+     */
     private function matrixToBits(array $data, int $size): string
     {
         $bits = '';

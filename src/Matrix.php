@@ -207,6 +207,8 @@ class Matrix
 
     /**
      * Set the raw flat data array. For high-performance bulk operations.
+     *
+     * @param list<bool|int> $data
      */
     public function setRawData(array $data): void
     {
@@ -342,6 +344,8 @@ class Matrix
      * Backward-compatible setData() — accepts nested bool[][].
      *
      * @throws \InvalidArgumentException when $data is not size rows of size modules
+     *
+     * @param array<mixed> $data
      */
     public function setData(array $data): void
     {
@@ -420,6 +424,9 @@ class Matrix
         return $this->reserved;
     }
 
+    /**
+     * @return bool[]
+     */
     private function computeReservedBitmap(): array
     {
         $size = $this->size;

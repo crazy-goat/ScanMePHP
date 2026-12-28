@@ -148,11 +148,24 @@ class FastEncoder implements EncoderInterface
     /**
      * Per-version cached data. All row/col arrays use int-pair layout:
      * baseHi/baseLo are parallel int[] arrays (one pair per row/col).
-     * @var array<int, array>
+     * @var array<int, array{
+     *     baseRowsHi: array<int, int>, baseRowsLo: array<int, int>,
+     *     baseColsHi: array<int, int>, baseColsLo: array<int, int>,
+     *     zigX: array<int, int>, zigY: array<int, int>,
+     *     zigRowBitHi: array<int, int>, zigRowBitLo: array<int, int>,
+     *     zigColBitHi: array<int, int>, zigColBitLo: array<int, int>,
+     *     maskRowsHi: array<int, array<int, int>>, maskRowsLo: array<int, array<int, int>>,
+     *     maskColsHi: array<int, array<int, int>>, maskColsLo: array<int, array<int, int>>
+     * }>
      */
     private static array $versionCache = [];
 
-    /** @var array<string, array> */
+    /**
+     * @var array<string, array{
+     *     fmtRowsHi: array<int, array<int, int>>, fmtRowsLo: array<int, array<int, int>>,
+     *     fmtColsHi: array<int, array<int, int>>, fmtColsLo: array<int, array<int, int>>
+     * }>
+     */
     private static array $formatCache = [];
 
     /** @var array<int, array<int, int[]>> */

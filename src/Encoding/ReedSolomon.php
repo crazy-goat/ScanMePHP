@@ -8,10 +8,12 @@ class ReedSolomon
 {
     private const int PRIMITIVE = 0x11d;
 
+    /** @var array<int, int> */
     private static array $expTable = [];
+    /** @var array<int, int> */
     private static array $logTable = [];
 
-    /** @var array<int, array> Cached generator polynomials keyed by degree */
+    /** @var array<int, array<int, int>> Cached generator polynomials keyed by degree */
     private static array $generatorCache = [];
 
     /**
@@ -135,6 +137,10 @@ class ReedSolomon
         }
     }
 
+    /**
+     * @param array<int, int> $data
+     * @return list<int>
+     */
     public function encode(array $data, int $eccCount): array
     {
         $factorTable = $this->getFactorTable($eccCount);
@@ -155,6 +161,10 @@ class ReedSolomon
         return $ecc;
     }
 
+    /**
+     * @param array<int, int> $data
+     * @return list<int>
+     */
     public function encodeWithInterleaving(array $data, int $version, int $eclLevel): array
     {
         $ecBlock = self::EC_BLOCKS[$version - 1][$eclLevel];
@@ -248,6 +258,8 @@ class ReedSolomon
 
     /**
      * Get generator polynomial, cached by degree.
+     *
+     * @return array<int, int>
      */
     private function getGeneratorPolynomial(int $degree): array
     {
@@ -260,6 +272,9 @@ class ReedSolomon
         return $poly;
     }
 
+    /**
+     * @return array<int, int>
+     */
     private function buildGeneratorPolynomial(int $degree): array
     {
         $expTable = self::$expTable;
