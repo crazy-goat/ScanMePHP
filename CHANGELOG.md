@@ -47,6 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The README now names the two places where the FFI library is searched for, with the
+  platform-specific file names. It no longer says that a library in the project root or project
+  directory is found (#143).
 - Creating a `QRCode` no longer repeats the environment detection every time. On Linux it
   started a shell (`ldd --version`) for each object. `PlatformDetector::getLinuxVariant()` and
   `FfiEncoder::resolveLibraryPath()` now look up their answer once per request (once per process
