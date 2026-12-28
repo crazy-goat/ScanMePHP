@@ -287,7 +287,7 @@ EncodeResult encode_timed(const char* data, size_t len, ECL ecl, EncodeStages& s
     st.place_us = us(t2, t3);
     st.select_mask_us = us(t3, t4);
     st.apply_us = us(t4, t5);
-    return {std::move(m), version};
+    return {m, version};
 }
 
 EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalties_out[8]) {
@@ -315,7 +315,7 @@ EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalti
     place_format_info(m, ecl_idx, best_mask);
     apply_mask(m, best_mask);
 
-    return {std::move(m), version};
+    return {m, version};
 }
 
 } // namespace scanme

@@ -19,9 +19,8 @@ static int failures = 0;
 void test_version_string() {
     printf("[test_version_string]\n");
     const char* v = scanme_qr_version();
-    ASSERT(v != nullptr, "version not null");
-    ASSERT(strlen(v) > 0, "version not empty");
-    printf("  version = %s\n", v);
+    ASSERT(v != nullptr && strlen(v) > 0, "version not null or empty");
+    printf("  version = %s\n", v != nullptr ? v : "(null)");
 }
 
 void test_encode_basic() {
@@ -154,7 +153,8 @@ void test_deterministic() {
     scanme_qr_encode(data, len, 1, &b);
     ASSERT(a.size == b.size, "same size");
     ASSERT(a.version == b.version, "same version");
-    bool same = (memcmp(a.modules, b.modules, static_cast<size_t>(a.size * a.size)) == 0);
+    bool same = (memcmp(a.modules, b.modules,
+                        static_cast<size_t>(a.size) * static_cast<size_t>(a.size)) == 0);
     ASSERT(same, "deterministic output");
     scanme_qr_result_free(&a);
     scanme_qr_result_free(&b);

@@ -27,14 +27,15 @@ composer reference:qr
 # Validate composer files
 composer validate --strict
 
-# Lint: PHP-CS-Fixer, Rector, PHPStan, clang-format, shellcheck, hadolint
+# Lint: PHP-CS-Fixer, Rector, PHPStan, clang-format, clang-tidy, shellcheck, hadolint
 bin/lint.sh              # check only, runs every step, non-zero on any failure
 bin/lint.sh --fix        # apply fixes first, then check
 composer lint            # same as bin/lint.sh (composer lint-fix = --fix)
 ```
 
-`bin/lint.sh` needs `clang-format` 23.1.2, `shellcheck` and `hadolint` on the `PATH`; a missing
-tool is a failure. CI installs pinned versions (see `.github/workflows/ci.yml`).
+`bin/lint.sh` needs `clang-format` 23.1.2, `clang-tidy` 23.1.8, `cmake`, `php-config`, `shellcheck`
+and `hadolint` on the `PATH`; a missing tool is a failure. clang-tidy configures `clib/build-tidy/`
+for its compile flags; its checks are in `.clang-tidy`. CI installs pinned versions (see `.github/workflows/ci.yml`).
 
 ### C++ library and PHP extension
 
