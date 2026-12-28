@@ -58,14 +58,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The message of `InvalidDataException` for data that does not fit the forced mode gives the length
-  of the data and the mode, not the data, which can be secret (#347).
-- `new Matrix()` with module data of the wrong length and `Matrix::setData()` with a wrong grid throw
-  `InvalidArgumentException`. A refused `setData()` does not change the matrix (#347).
-- Mask selection and `Matrix::clone()` use less memory: about 0.5 MB instead of 1.2 MB for mask
-  selection and about 0.2 KB instead of 516 KB for a clone at version 40 (#347).
-- `bench/benchmark_all.php` stops with an error without the FFI library, as
-  `benchmark_encoder.php` does (#348).
 - The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
   `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
   below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
@@ -117,6 +109,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   change (#117).
 - The capacity and ECC tables of `Encoder` and `ReedSolomon` are class constants. The output does
   not change (#116).
+- The message of `InvalidDataException` for data that does not fit the forced mode gives the length
+  of the data and the mode, not the data, which can be secret (#347).
+- `new Matrix()` with module data of the wrong length and `Matrix::setData()` with a wrong grid throw
+  `InvalidArgumentException`. A refused `setData()` does not change the matrix (#347).
+- Mask selection and `Matrix::clone()` use less memory: about 0.5 MB instead of 1.2 MB for mask
+  selection and about 0.2 KB instead of 516 KB for a clone at version 40 (#347).
+- `bench/benchmark_all.php` stops with an error without the FFI library, as
+  `benchmark_encoder.php` does (#348).
 
 ### Deprecated
 
@@ -126,22 +126,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- The unused C++ function `scanme_qr_debug_penalties()`, which the shared library did not export, and
-  the unused `shl1()` and `andnot()` of `Row3` (#348).
 - Dead code in `clib/`: the SIMD headers `row3_sse2.hpp`, `row3_avx2.hpp`, `row3_neon.hpp` and
   `cpuid.hpp`, which nothing included, and the `shr()`/`shl()` helpers, which shifted by 64 for a
   zero shift. The SIMD mask kernels do not change. Wrong comments about the alignment table are
   fixed (#98).
+- The unused C++ function `scanme_qr_debug_penalties()`, which the shared library did not export, and
+  the unused `shl1()` and `andnot()` of `Row3` (#348).
 
 ### Fixed
 
-- `php-ext/php_scanme_qr.h` declares the module entry of `scanmeqr` and tests
-  `COMPILE_DL_SCANMEQR` (#348).
-- `docker/test.sh shell` opens an interactive shell. The default command of the test image does not
-  use a `clib/build/` from the host: CMake stops with an error (#348).
-- `bench/benchmark_e2e.php` loads the FFI library on Linux too (#348).
-- Tests that need `ext-gd` are skipped without it, `tests/make-jobs-darwin.test.sh` passes with GNU
-  `nproc` in `PATH`, and the tests run the PHP examples of the README (#348).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).
@@ -225,6 +218,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `new QRCode()` no longer throws `RuntimeException` ("Unsupported architecture" or "Unsupported
   OS") without the `scanmeqr` extension on a system or processor that has no prebuilt binaries, for
   example riscv64 or FreeBSD. It uses a library in `clib/build`, or else the PHP encoder (#350).
+- `php-ext/php_scanme_qr.h` declares the module entry of `scanmeqr` and tests
+  `COMPILE_DL_SCANMEQR` (#348).
+- `docker/test.sh shell` opens an interactive shell. The default command of the test image does not
+  use a `clib/build/` from the host: CMake stops with an error (#348).
+- `bench/benchmark_e2e.php` loads the FFI library on Linux too (#348).
+- Tests that need `ext-gd` are skipped without it, `tests/make-jobs-darwin.test.sh` passes with GNU
+  `nproc` in `PATH`, and the tests run the PHP examples of the README (#348).
 
 ### Security
 
