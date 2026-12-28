@@ -13,8 +13,8 @@ use PHPUnit\Framework\TestCase;
 class SvgLabelLayoutTest extends TestCase
 {
     // Vertical metrics of Arial, as a share of the font size.
-    private const ASCENT = 0.905;
-    private const DESCENT = 0.212;
+    private const float ASCENT = 0.905;
+    private const float DESCENT = 0.212;
 
     /** @return iterable<string, array{int, int}> */
     public static function sizes(): iterable

@@ -16,7 +16,7 @@ use CrazyGoat\ScanMePHP\PlatformDetector;
  */
 class InstallScript
 {
-    private const PACKAGE_NAME = 'crazy-goat/scanmephp';
+    private const string PACKAGE_NAME = 'crazy-goat/scanmephp';
 
     public static function run(): void
     {

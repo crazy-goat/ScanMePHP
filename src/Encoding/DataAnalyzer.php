@@ -6,7 +6,7 @@ namespace CrazyGoat\ScanMePHP\Encoding;
 
 class DataAnalyzer
 {
-    private const ALPHANUMERIC_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+    private const string ALPHANUMERIC_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
     public function analyze(string $data): Mode
     {

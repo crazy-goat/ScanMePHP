@@ -120,7 +120,7 @@ class MatrixBuilder
         }
     }
 
-    private const ALIGNMENT_POSITIONS = [
+    private const array ALIGNMENT_POSITIONS = [
         [],
         [],
         [6, 18],

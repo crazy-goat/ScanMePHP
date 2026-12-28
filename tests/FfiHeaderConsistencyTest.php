@@ -12,8 +12,8 @@ use PHPUnit\Framework\TestCase;
  */
 class FfiHeaderConsistencyTest extends TestCase
 {
-    private const STRUCT = '/typedef struct\{[^{}]*\}\w+;/';
-    private const PROTOTYPE = '/(?<=^|[;{}])[\w* ]+\([^()]*\);/';
+    private const string STRUCT = '/typedef struct\{[^{}]*\}\w+;/';
+    private const string PROTOTYPE = '/(?<=^|[;{}])[\w* ]+\([^()]*\);/';
 
     public function testFfiHeaderDeclaresOnlyStructsAndFunctions(): void
     {

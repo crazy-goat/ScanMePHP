@@ -25,8 +25,8 @@ use PHPUnit\Framework\TestCase;
  */
 class AsciiQuietZoneTest extends TestCase
 {
-    private const TEST_URL = 'https://qrcode.crazy-goat.com';
-    private const MARGIN_SIZE = 4;
+    private const string TEST_URL = 'https://qrcode.crazy-goat.com';
+    private const int MARGIN_SIZE = 4;
 
     /**
      * Count margin lines at top and bottom

@@ -14,8 +14,8 @@ use PHPUnit\Framework\TestCase;
  */
 class BinaryDownloaderAtomicTest extends TestCase
 {
-    private const NAME = 'libscanme_qr-test.so';
-    private const BODY = 'new-binary-content';
+    private const string NAME = 'libscanme_qr-test.so';
+    private const string BODY = 'new-binary-content';
 
     private static string $serverDir;
     private static string $baseUrl;

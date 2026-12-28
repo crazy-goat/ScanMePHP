@@ -124,6 +124,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `benchmark_encoder.php` does (#348).
 - `composer.json` pins exact versions of PHP-CS-Fixer, PHPStan and Rector. A new tool release can
   no longer change the lint result. Dependabot updates the pins (#251).
+- Rector now applies the PHP 8.4 rule sets, and the private constants are typed. The behaviour and
+  the public API do not change (#271).
+- `bin/lint.sh` runs PHPStan with `--memory-limit=1G` (#271).
 
 ### Deprecated
 

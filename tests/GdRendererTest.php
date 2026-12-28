@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 class GdRendererTest extends TestCase
 {
-    private const DATA = 'https://example.com';
+    private const string DATA = 'https://example.com';
 
     /** @return \Generator<string, array{GdFormat, int}> format and allowed error per channel */
     public static function formatProvider(): \Generator
@@ -177,8 +177,8 @@ class GdRendererTest extends TestCase
     {
         $code = sprintf(
             'require %s; if (extension_loaded("gd")) { echo "builtin"; exit; }'
-            . ' try { (new CrazyGoat\\ScanMePHP\\Renderer\\GdRenderer())->render(new CrazyGoat\\ScanMePHP\\Matrix(1),'
-            . ' new CrazyGoat\\ScanMePHP\\RenderOptions()); } catch (CrazyGoat\\ScanMePHP\\Exception\\RenderException $e)'
+            . (' try { (new ' . \CrazyGoat\ScanMePHP\Renderer\GdRenderer::class . '())->render(new ' . \CrazyGoat\ScanMePHP\Matrix::class . '(1),')
+            . (' new ' . \CrazyGoat\ScanMePHP\RenderOptions::class . '()); } catch (' . \CrazyGoat\ScanMePHP\Exception\RenderException::class . ' $e)')
             . ' { echo $e->getMessage(); }',
             var_export(\dirname(__DIR__) . '/vendor/autoload.php', true)
         );

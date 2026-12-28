@@ -17,7 +17,7 @@ use ReflectionMethod;
  */
 class ExtensionNameConsistencyTest extends TestCase
 {
-    private const EXTENSION_NAME = 'scanmeqr';
+    private const string EXTENSION_NAME = 'scanmeqr';
 
     /**
      * R1-1 guard: FFI library path resolution must be a single source of truth.

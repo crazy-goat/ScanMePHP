@@ -41,7 +41,7 @@ class QRCode
     private function createDefaultEncoder(): EncoderInterface
     {
         // Try NativeEncoder (PHP extension) first - fastest option
-        if (extension_loaded('scanmeqr') && class_exists('CrazyGoat\\ScanMePHP\\NativeEncoder')) {
+        if (extension_loaded('scanmeqr') && class_exists(NativeEncoder::class)) {
             return new NativeEncoder();
         }
 

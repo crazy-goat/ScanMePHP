@@ -126,13 +126,11 @@ class Matrix
         if (\is_string($this->data)) {
             return $this->data;
         }
-        if ($this->moduleString === null) {
-            // int[] of 0/1 implodes to '0'/'1' as-is (12 µs at
-            // v10); bool[] needs pack() first, since false implodes to ''.
-            $this->moduleString = $this->normalized
-                ? strtr(pack('C*', ...$this->data), "\0\1", '01')
-                : implode('', $this->data);
-        }
+        // int[] of 0/1 implodes to '0'/'1' as-is (12 µs at
+        // v10); bool[] needs pack() first, since false implodes to ''.
+        $this->moduleString ??= $this->normalized
+            ? strtr(pack('C*', ...$this->data), "\0\1", '01')
+            : implode('', $this->data);
 
         return $this->moduleString;
     }
@@ -368,7 +366,7 @@ class Matrix
         $this->moduleString = null;
     }
 
-    private const ALIGNMENT_POSITIONS = [
+    private const array ALIGNMENT_POSITIONS = [
         [],
         [],
         [6, 18],
@@ -418,9 +416,7 @@ class Matrix
      */
     public function getReservedBitmap(): array
     {
-        if ($this->reserved === null) {
-            $this->reserved = $this->computeReservedBitmap();
-        }
+        $this->reserved ??= $this->computeReservedBitmap();
         return $this->reserved;
     }
 

@@ -22,7 +22,7 @@ final class ReadmeExamplesTest extends TestCase
 {
     use RequiresFfiLibrary;
 
-    private const CONTINUED_IMPORTS = [QRCode::class, QRCodeConfig::class, FullBlocksRenderer::class, SvgRenderer::class];
+    private const array CONTINUED_IMPORTS = [QRCode::class, QRCodeConfig::class, FullBlocksRenderer::class, SvgRenderer::class];
 
     /** @return iterable<string, array{string}> */
     public static function examples(): iterable

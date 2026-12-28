@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 class PngRendererTest extends TestCase
 {
-    private const PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
+    private const string PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
 
     public function testOutputStartsWithPngSignature(): void
     {

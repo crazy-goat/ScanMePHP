@@ -9,7 +9,7 @@ use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 class DataEncoder
 {
-    private const ALPHANUMERIC_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+    private const string ALPHANUMERIC_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
     public function encode(string $data, Mode $mode, int $version): array
     {

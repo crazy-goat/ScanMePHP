@@ -18,8 +18,8 @@ use PHPUnit\Framework\TestCase;
  */
 class BinaryDownloadIntegrationTest extends TestCase
 {
-    private const VERSION = 'v1.2.3';
-    private const BODY = 'release binary';
+    private const string VERSION = 'v1.2.3';
+    private const string BODY = 'release binary';
 
     private string $dir;
 
