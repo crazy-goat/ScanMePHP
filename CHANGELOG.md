@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   data (#51).
 - `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
   `cmake` commands to run by hand (#49).
+- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
+  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
+  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
 
 ### Deprecated
 
@@ -26,9 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts. It will be removed in 2.0.0 (#175).
 - `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
   removed in 2.0.0 (#49).
-- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
-  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
-  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
 
 ### Changed
 
