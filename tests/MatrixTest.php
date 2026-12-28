@@ -9,6 +9,8 @@ use CrazyGoat\ScanMePHP\Matrix;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 /**
  * Covers the three module representations Matrix accepts (bool[], 0/1 int[],
@@ -164,6 +166,88 @@ final class MatrixTest extends TestCase
         $this->expectExceptionMessage(sprintf('QR version must be between 1 and 40, got %d', $version));
 
         new Matrix($version);
+    }
+
+    public static function everyVersion(): iterable
+    {
+        foreach (range(1, 40) as $version) {
+            yield "v$version" => [$version];
+        }
+    }
+
+    #[DataProvider('everyVersion')]
+    public function testSizeFollowsTheVersion(int $version): void
+    {
+        $matrix = new Matrix($version);
+
+        $this->assertSame($version, $matrix->getVersion());
+        $this->assertSame(17 + 4 * $version, $matrix->getSize());
+    }
+
+    public function testSetAndGetUseTheSameCoordinates(): void
+    {
+        $matrix = new Matrix(1);
+        $matrix->set(5, 2, true);
+
+        $this->assertTrue($matrix->get(5, 2));
+        $this->assertFalse($matrix->get(2, 5));
+        $this->assertTrue($matrix->getData()[2][5]);
+    }
+
+    public function testSetOutOfRangeIsIgnored(): void
+    {
+        $matrix = new Matrix(1);
+
+        // (21, 0) and (-1, 1) would hit other modules through the flat index.
+        foreach ([[21, 0], [-1, 1], [0, -1], [0, 21]] as [$x, $y]) {
+            $matrix->set($x, $y, true);
+
+            $this->assertFalse($matrix->get($x, $y), "get($x,$y)");
+            $this->assertFalse($matrix->isReserved($x, $y), "isReserved($x,$y)");
+        }
+
+        $this->assertSame(str_repeat('0', 21 * 21), $matrix->toModuleString());
+    }
+
+    #[TestWith([1])]
+    #[TestWith([11])]
+    public function testPackedRowsMatchGetData(int $version): void
+    {
+        $matrix = $this->randomMatrix($version);
+
+        $expected = array_map(
+            static fn (array $row): int => (int) bindec(implode('', array_map(intval(...), $row))),
+            $matrix->getData()
+        );
+
+        $this->assertSame($expected, $matrix->getPackedRows());
+    }
+
+    public function testApplyingTheSameXorMaskTwiceRestoresTheMatrix(): void
+    {
+        $matrix = $this->randomMatrix(2);
+        $before = $matrix->toModuleString();
+        $xorRows = [];
+        for ($y = 0; $y < $matrix->getSize(); $y++) {
+            $xorRows[] = 0x1555555 & ((1 << $matrix->getSize()) - 1);
+        }
+
+        $matrix->applyXorMask($xorRows);
+        $this->assertNotSame($before, $matrix->toModuleString());
+        $matrix->applyXorMask($xorRows);
+        $this->assertSame($before, $matrix->toModuleString());
+    }
+
+    private function randomMatrix(int $version): Matrix
+    {
+        $randomizer = new Randomizer(new Mt19937($version));
+        $size = 17 + 4 * $version;
+        $modules = [];
+        for ($i = 0; $i < $size * $size; $i++) {
+            $modules[] = $randomizer->getInt(0, 1) === 1;
+        }
+
+        return new Matrix($version, $modules);
     }
 
     public function testFromModuleStringRejectsWrongLength(): void

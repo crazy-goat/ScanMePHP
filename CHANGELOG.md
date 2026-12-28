@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
+- Tests for `FastEncoder` with empty input and with data that fills version 40 (#129).
+- Tests for `Matrix`: size of every version, coordinates of `set()` and `get()`, writes out of range,
+  `getPackedRows()` against `getData()` and a repeated XOR mask (#130).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
   alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
