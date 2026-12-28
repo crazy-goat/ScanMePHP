@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
+  work, also as the fourth positional argument (#77).
+
 ### Changed
 
 - PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
@@ -14,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).
@@ -25,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `QRCodeConfig` throws `InvalidConfigurationException` for a version outside 0-40, and when
+  `version` and `size` differ (#77).
+- A fixed version is no longer ignored by the FFI encoder, the `scanmeqr` extension or a custom
+  encoder. `QRCode` uses the PHP `Encoder` for such a code (#77).
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
