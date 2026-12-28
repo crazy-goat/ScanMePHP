@@ -10,8 +10,11 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 abstract class AbstractAsciiRenderer implements RendererInterface
 {
+    /**
+     * @param int|null $sideMargin Left and right quiet zone in modules; null uses RenderOptions::$margin
+     */
     public function __construct(
-        private readonly int $sideMargin = 0,
+        private readonly ?int $sideMargin = null,
     ) {
     }
 
@@ -48,7 +51,7 @@ abstract class AbstractAsciiRenderer implements RendererInterface
      */
     protected function assemble(string $block, int $size, RenderOptions $options, string $bgChar): string
     {
-        $sideMargin = $this->sideMargin;
+        $sideMargin = max(0, $this->sideMargin ?? $options->margin);
         if ($sideMargin > 0) {
             $side = str_repeat($bgChar, $sideMargin);
             $block = $side . str_replace("\n", $side . "\n" . $side, $block) . $side;
@@ -69,7 +72,8 @@ abstract class AbstractAsciiRenderer implements RendererInterface
         return implode("\n", $out);
     }
 
-    protected function getSideMargin(): int
+    /** The explicit side margin, or null when RenderOptions::$margin applies. */
+    protected function getSideMargin(): ?int
     {
         return $this->sideMargin;
     }

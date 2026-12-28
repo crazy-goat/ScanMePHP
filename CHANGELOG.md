@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
   `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
   classes does not change (#41).
+- The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
+  `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
+  below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
+  An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0`.
+  The protected `AbstractAsciiRenderer::getSideMargin()` now returns `?int` (#80).
+
 ### Added
 
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
