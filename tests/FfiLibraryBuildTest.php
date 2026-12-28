@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A CMake build whose library FfiEncoder does not find would only make the FFI
- * tests skip, and QRCode fall back to pure PHP (#43, #178).
+ * tests skip, and QrGenerator fall back to pure PHP (#43, #178).
  */
 class FfiLibraryBuildTest extends TestCase
 {

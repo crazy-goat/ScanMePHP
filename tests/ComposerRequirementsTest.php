@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 class ComposerRequirementsTest extends TestCase
 {
     /**
-     * The default QRCode uses FastEncoder, which refuses 32-bit PHP, and PngRenderer packs
+     * The default QR backend uses FastEncoder, which refuses 32-bit PHP, and PngRenderer packs
      * 64-bit integers, so Composer must refuse such a PHP (#342). CI has no 32-bit PHP.
      */
     public function testThePackageRequiresA64BitPhp(): void

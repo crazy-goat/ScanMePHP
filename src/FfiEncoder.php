@@ -78,7 +78,7 @@ class FfiEncoder implements EncoderInterface
             throw InvalidConfigurationException::unsupportedMode('FfiEncoder', $forcedMode);
         }
 
-        // The C API cannot take a version. The PHP encoder honours it, as in QRCode.
+        // The C API cannot take a version. The PHP encoder honours it, as in FfiBackend.
         if ($requestedVersion !== 0) {
             return (new Encoder())->encode($data, $errorCorrectionLevel, $requestedVersion);
         }
@@ -115,7 +115,7 @@ class FfiEncoder implements EncoderInterface
 
     /**
      * Single source of truth for the FFI library path resolution used by both
-     * QRCode::createDefaultEncoder() and NativeEncoder's no-extension fallback.
+     * FfiBackend and NativeEncoder's no-extension fallback.
      * Returns the first usable library path (vendor binary first, then local
      * build), or null when none is available: ext-ffi is absent, ffi.enable blocks
      * FFI calls here, or no library file can be loaded. A file that other users
