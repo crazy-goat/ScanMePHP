@@ -41,12 +41,13 @@
 
 #### 5. **PngRenderer + PngEncoder** (`src/Renderer/PngRenderer.php`, `src/Renderer/PngEncoder.php`)
 **Problem:** Built full 2D bitmap array in memory before encoding
-**Solution:** Streaming approach - generate scanlines on-demand via callback
-**Improvement:** ~40-50% memory reduction for large QR codes
+**Solution:** Generate scanlines one module row at a time and compress each with `deflate_add()`
+**Improvement:** Raw pixel data held in memory is one module row, not the whole image; the
+compressed output is still held in full
 
 ```php
-// Before: $bitmap[][] = ... full 2D array stored in memory
-// After: encodeStreaming(fn($y) => buildScanline($y)) - row by row
+// Before: gzcompress($allScanlines)
+// After: deflate_add($context, $moduleRow) - row by row
 ```
 
 ### Benchmark Results
@@ -66,7 +67,7 @@ Test conditions: 57x57 matrix (version 5), 50 iterations
 ### Memory Usage
 
 Memory improvements are most significant for:
-- **PngRenderer**: Eliminated full bitmap storage (O(width×height) → O(width))
+- **PngRenderer**: Raw pixel data is no longer buffered (one module row of scanlines at a time)
 - **All renderers**: Reduced array allocation overhead
 
 ### Testing
