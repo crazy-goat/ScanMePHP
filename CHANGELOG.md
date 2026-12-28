@@ -7,20 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
-
-- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
-  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
-  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
-
-### Changed
-
-- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
-  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
-
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
@@ -34,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
   matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
   peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
+- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
+  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
 
 ### Deprecated
 
@@ -60,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
   version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
   downloads nothing when the version is unknown or is not a release version (#81, #50).
+- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
+  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
+  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
 
 ## [0.6.0] - 2026-12-28
 
