@@ -299,6 +299,24 @@ class ChecksumManagerTest extends TestCase
         }
     }
 
+    public function testUnreadableComposerJsonIsNotAPin(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('permission bits do not stop root (or Windows) from reading');
+        }
+
+        $tempDir = $this->createChecksumFixture(null);
+        chmod($tempDir . '/composer.json', 0000);
+
+        try {
+            $manager = new ChecksumManager($tempDir);
+
+            $this->assertNull($manager->getChecksum('v0.4.4', 'libscanme_qr-linux-glibc-x86_64.so'));
+        } finally {
+            $this->cleanupFixture($tempDir);
+        }
+    }
+
     public function testExistingBinaryIsInvalidWhenFileMissing(): void
     {
         $tempDir = $this->createChecksumFixture([
