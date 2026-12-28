@@ -13,24 +13,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the download of native binaries on. You copy no checksum: the package ships them in
   `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
   `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
+  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
+  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
+  extension is not loaded (#127, #128).
 
 ### Changed
 
 - A release publishes the binaries of the build run that `checksums.json` names and does not build
   again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
+- CI retries the download of the build tools and stops that step after 5 minutes (#179).
+
+### Fixed
+
+- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
+  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
+  cannot load. It says so and installs the FFI library instead (#294).
+- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
+  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
+  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
+  names an old release (#280).
 
 ### Security
 
-- `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
-  other users can write to the file, or to its directory without the sticky bit. The next place or
-  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
-  `new FfiEncoder($path)` is unchanged (#67).
-
-- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
-  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
-  data (#51).
-- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
-  `cmake` commands to run by hand (#49).
 - The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
   the pins (#68).
 - The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
@@ -38,27 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
   (#59).
 
-### Deprecated
-
-- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
-  scripts. It will be removed in 2.0.0 (#175).
-- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
-  removed in 2.0.0 (#49).
-
-### Changed
-
-- CI retries the download of the build tools and stops that step after 5 minutes (#179).
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
 ## [0.6.0] - 2026-12-28
 
 ### Added
 
-- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
-  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
-  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
-  extension is not loaded (#127, #128).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).
@@ -70,23 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the skip message says how to build it (#125).
 - A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
   library (#178).
-
-### Fixed
-
-- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
-  no longer reports this as a failed download (#183).
-- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
-  read (#175).
-- When `BinaryDownloader` cannot create a file in the target directory, the exception message
-  now names that directory (#123).
-- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
-  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
-- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
-  cannot load. It says so and installs the FFI library instead (#294).
-- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
-  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
-  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
-  names an old release (#280).
 
 ### Changed
 
