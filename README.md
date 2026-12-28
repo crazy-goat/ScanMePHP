@@ -58,8 +58,9 @@ compiled on the spot with [PIE](https://github.com/php/pie): `pie install crazy-
 
 #### Checksum Verification
 
-A downloaded binary is hashed with SHA-256 right after the transfer, compared with the checksum the
-installer expects, and deleted again when it does not match. A binary that is already in
+A binary is downloaded to a temporary file, hashed with SHA-256 and compared with the checksum the
+installer expects. It gets its final name (with mode 0644) only when it matches; after any failure
+the temporary file is deleted. A binary that is already in
 `vendor/crazy-goat/scanmephp/{ext,ffi}-binaries/` is checked the same way whenever the plugin runs,
 that is when ScanMePHP is installed or updated — not on a plain `composer install` that leaves the
 installed version alone. Verification is fail-closed: without a checksum for the requested version

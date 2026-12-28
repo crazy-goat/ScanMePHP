@@ -53,6 +53,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A failed binary download (HTTP error, cURL error, write error or checksum mismatch) no longer
+  leaves an empty, partial or wrong file at the final path, where it could break
+  `new QRCode()`, and no longer overwrites a file that is already there. The download goes to a
+  temporary file in the same directory and is renamed atomically after the checksum matched. The
+  FFI library built from source is installed the same way. Both now get mode 0644 instead of
+  0755 (#65).
 - The README steps for a manual extension install now copy the downloaded file to
   `scanmeqr.so`, so PHP can load it, and show the asset names that releases publish
   (`-php8.4.so`). The outdated second table of prebuilt binaries is removed (#144).

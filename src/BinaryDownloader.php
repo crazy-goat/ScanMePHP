@@ -87,47 +87,75 @@ class BinaryDownloader
         $url = $this->getDownloadUrl($binaryName);
         $targetPath = $this->downloadPath . '/' . $binaryName;
 
+        $this->fetch($url, $binaryName, $targetPath, $expectedChecksum, $this->curlOptions());
+
+        return $targetPath;
+    }
+
+    /**
+     * Downloads to a temporary file next to the target and renames it only after the checksum
+     * matched, so a failure leaves neither a partial file nor a damaged target.
+     *
+     * Private on purpose, like curlOptions(): the tests pass options that allow a local HTTP server.
+     *
+     * @param array<int, mixed> $curlOptions
+     */
+    private function fetch(string $url, string $binaryName, string $targetPath, string $expectedChecksum, array $curlOptions): void
+    {
         // Download using cURL
         $ch = curl_init($url);
         if ($ch === false) {
             throw DownloadException::downloadFailed($url, 'Failed to initialize cURL');
         }
 
-        $fp = fopen($targetPath, 'wb');
+        // Same directory, so that rename() is atomic. 'x' never opens an existing file or symlink.
+        $tempPath = $targetPath . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        $fp = @fopen($tempPath, 'xb');
         if ($fp === false) {
             throw DownloadException::downloadFailed($url, 'Failed to open target file');
         }
 
         try {
-            $this->applyCurlOptions($ch, [CURLOPT_FILE => $fp] + $this->curlOptions(), $url);
+            try {
+                $this->applyCurlOptions($ch, [CURLOPT_FILE => $fp] + $curlOptions, $url);
 
-            $result = curl_exec($ch);
+                $result = curl_exec($ch);
 
-            if ($result === false) {
-                throw DownloadException::downloadFailed($url, curl_error($ch));
+                if ($result === false) {
+                    throw DownloadException::downloadFailed($url, curl_error($ch));
+                }
+
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                if ($httpCode !== 200) {
+                    throw DownloadException::downloadFailed($url, 'HTTP ' . $httpCode);
+                }
+
+                if (!fflush($fp)) {
+                    throw DownloadException::downloadFailed($url, 'Failed to write target file');
+                }
+            } finally {
+                fclose($fp);
             }
 
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            if ($httpCode !== 200) {
-                throw DownloadException::downloadFailed($url, 'HTTP ' . $httpCode);
+            // Verify checksum (always — fail-closed)
+            if (hash_file('sha256', $tempPath) !== $expectedChecksum) {
+                throw DownloadException::checksumMismatch($binaryName);
+            }
+
+            // FFI and dlopen() do not need the executable bit
+            if (PHP_OS_FAMILY !== 'Windows' && !chmod($tempPath, 0644)) {
+                throw DownloadException::downloadFailed($url, 'Failed to set file permissions');
+            }
+
+            if (!@rename($tempPath, $targetPath)) {
+                throw DownloadException::downloadFailed($url, 'Failed to move the file to ' . $targetPath);
             }
         } finally {
-            fclose($fp);
+            // Gone already after a successful rename
+            if (is_file($tempPath)) {
+                unlink($tempPath);
+            }
         }
-
-        // Verify checksum (always — fail-closed)
-        $actualChecksum = hash_file('sha256', $targetPath);
-        if ($actualChecksum !== $expectedChecksum) {
-            unlink($targetPath);
-            throw DownloadException::checksumMismatch($binaryName);
-        }
-
-        // Make executable on Unix systems
-        if (PHP_OS_FAMILY !== 'Windows') {
-            chmod($targetPath, 0755);
-        }
-
-        return $targetPath;
     }
 
     public function isFfiAvailable(): bool

@@ -61,6 +61,27 @@ class InstallScriptTest extends TestCase
         $this->assertSame($binaryPath . '/' . PlatformDetector::getCurrentPlatformBinaryName(), $targetPath);
         $this->assertSame('built library contents', file_get_contents($targetPath));
         $this->assertFileDoesNotExist($binaryPath . '/libscanme_qr.dylib');
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $this->assertSame(0644, fileperms($targetPath) & 0777);
+        }
+    }
+
+    public function testFailedInstallOfBuiltLibraryKeepsTheExistingFile(): void
+    {
+        $binaryPath = InstallScript::getBinaryPath($this->tempDir);
+        $targetPath = $binaryPath . '/' . PlatformDetector::getCurrentPlatformBinaryName();
+        file_put_contents($targetPath, 'valid');
+
+        try {
+            (new \ReflectionMethod(InstallScript::class, 'installBuiltLibrary'))
+                ->invoke(null, $this->tempDir . '/missing.so', $binaryPath);
+            $this->fail('Expected RuntimeException');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Could not install', $e->getMessage());
+        }
+
+        $this->assertStringEqualsFile($targetPath, 'valid');
+        $this->assertSame([$targetPath], glob($binaryPath . '/*'));
     }
 
     public function testGetPackageVersionFromComposer(): void
