@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\PlatformDetector;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class PlatformDetectorTest extends TestCase
@@ -32,6 +33,31 @@ class PlatformDetectorTest extends TestCase
         $variant = PlatformDetector::getLinuxVariant();
         $this->assertIsString($variant);
         $this->assertContains($variant, ['glibc', 'musl']);
+    }
+
+    /** @return iterable<string, array{string, string, ?string}> */
+    public static function mappings(): iterable
+    {
+        yield 'Linux' => ['operatingSystemFrom', 'Linux', 'linux'];
+        yield 'Darwin' => ['operatingSystemFrom', 'Darwin', 'macos'];
+        yield 'Windows' => ['operatingSystemFrom', 'Windows', 'windows'];
+        yield 'BSD' => ['operatingSystemFrom', 'BSD', null];
+        yield 'x86_64' => ['architectureFrom', 'x86_64', 'x86_64'];
+        yield 'amd64' => ['architectureFrom', 'amd64', 'x86_64'];
+        yield 'aarch64' => ['architectureFrom', 'aarch64', 'arm64'];
+        yield 'arm64' => ['architectureFrom', 'arm64', 'arm64'];
+        yield 'i686' => ['architectureFrom', 'i686', null];
+    }
+
+    #[DataProvider('mappings')]
+    public function testMapsPlatformStrings(string $method, string $input, ?string $expected): void
+    {
+        if ($expected === null) {
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage($input);
+        }
+
+        $this->assertSame($expected, (new \ReflectionMethod(PlatformDetector::class, $method))->invoke(null, $input));
     }
 
     public function testGeneratesBinaryName(): void

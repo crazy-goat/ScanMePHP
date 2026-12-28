@@ -79,8 +79,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $installPath = $installManager->getInstallPath($package);
 
         // Get version - skip download for dev versions
+        $isRelease = BinaryDownloader::isReleaseVersion($package->getPrettyVersion());
         $version = ltrim($package->getPrettyVersion(), 'v');
-        $isRelease = preg_match('/^\d+\.\d+\.\d+$/', $version) === 1;
 
         // The root project's composer.json turns the download on: extra.scanmephp.native-binaries
         // uses checksums.json of the package, extra.scanmephp.checksums pins digests and wins
@@ -211,11 +211,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             return false;
         }
 
-        // Create binary directory
-        if (!is_dir($binaryPath)) {
-            mkdir($binaryPath, 0755, true);
-        }
-
         // Download binary
         $this->io->write('📥 Downloading extension binary...');
 
@@ -314,11 +309,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             return;
         }
 
-        // Create binary directory
-        if (!is_dir($binaryPath)) {
-            mkdir($binaryPath, 0755, true);
-        }
-
         // Download binary
         $this->io->write('📥 Downloading FFI library...');
 
@@ -338,7 +328,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     /**
      * For a run that downloads nothing: remove what installExtensionBinary() and installFfiBinary()
-     * would remove. It takes both Linux variants, because detecting the libc starts a shell.
+     * would remove. It takes both Linux variants, so a file of the other libc does not stay either.
      */
     private function removeUnverifiedBinaries(string $installPath, string $version, ChecksumManager $checksumManager): void
     {
