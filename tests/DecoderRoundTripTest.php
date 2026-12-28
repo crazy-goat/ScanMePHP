@@ -56,6 +56,22 @@ class DecoderRoundTripTest extends TestCase
 {
     use ScansBack;
 
+    /** Byte mode capacity per QR version and level (ISO/IEC 18004, table 7). */
+    private const QR_BYTE_CAPACITY = [
+        1 => ['L' => 17, 'M' => 14, 'Q' => 11, 'H' => 7],
+        10 => ['L' => 271, 'M' => 213, 'Q' => 151, 'H' => 119],
+        25 => ['L' => 1273, 'M' => 997, 'Q' => 715, 'H' => 535],
+        40 => ['L' => 2953, 'M' => 2331, 'Q' => 1663, 'H' => 1273],
+    ];
+
+    /** The library always encodes in byte mode. The kinds vary the content. */
+    private const QR_PAYLOAD_KINDS = [
+        'numeric' => '0123456789',
+        'alphanumeric' => 'HELLO WORLD $%*+-./: 42 ',
+        'byte' => 'https://example.com/path?q=a_b&x=~#frag;',
+        'utf-8' => 'zażółć gęślą jaźń 日本語 😀 ',
+    ];
+
     /** zxing-cpp's own name for each symbology we ship. */
     private const FORMAT_NAMES = [
         Symbology::QrCode->value => 'QR Code',
@@ -208,6 +224,47 @@ class DecoderRoundTripTest extends TestCase
     public function testQrCodeScansBack(string $data, ?string $expected): void
     {
         $this->assertScansBack($data, Symbology::QrCode->value, self::FORMAT_NAMES['qrcode'], $expected);
+    }
+
+    /** @return iterable<string, array{string, QrOptions}> */
+    public static function qrMatrixProvider(): iterable
+    {
+        $levels = [
+            'L' => ErrorCorrectionLevel::Low,
+            'M' => ErrorCorrectionLevel::Medium,
+            'Q' => ErrorCorrectionLevel::Quartile,
+            'H' => ErrorCorrectionLevel::High,
+        ];
+
+        foreach (self::QR_BYTE_CAPACITY as $version => $capacities) {
+            foreach ($levels as $name => $level) {
+                foreach (self::QR_PAYLOAD_KINDS as $kind => $alphabet) {
+                    yield "v{$version} {$name} {$kind}" => [
+                        self::fill($alphabet, $capacities[$name]),
+                        new QrOptions(errorCorrection: $level, version: $version),
+                    ];
+                }
+            }
+        }
+    }
+
+    /**
+     * Full symbols at both ends of the version range and two points between.
+     * Bytes, not text: the library writes no ECI, so a decoder guesses the
+     * charset.
+     */
+    #[DataProvider('qrMatrixProvider')]
+    public function testAFullQrSymbolScansBack(string $data, QrOptions $options): void
+    {
+        $this->assertBytesScanBack($data, Symbology::QrCode->value, self::FORMAT_NAMES['qrcode'], $options);
+    }
+
+    /** $alphabet repeated to exactly $bytes bytes, never cutting a character. */
+    private static function fill(string $alphabet, int $bytes): string
+    {
+        $data = mb_strcut(str_repeat($alphabet, intdiv($bytes, \strlen($alphabet)) + 1), 0, $bytes, 'UTF-8');
+
+        return $data . str_repeat('.', $bytes - \strlen($data));
     }
 
     /** @return iterable<string, array{ErrorCorrectionLevel}> */

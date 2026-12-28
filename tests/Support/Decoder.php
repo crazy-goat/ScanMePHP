@@ -149,7 +149,13 @@ final class Decoder
             throw new \RuntimeException(self::unavailableReason());
         }
 
-        $file = tempnam(sys_get_temp_dir(), 'scanme-rt-') . '.png';
+        // No extension: the decoder reads the format from the content, and a
+        // second name would leave the file that tempnam() creates behind.
+        $file = tempnam(sys_get_temp_dir(), 'scanme-rt-');
+        if ($file === false) {
+            throw new \RuntimeException('cannot create a temporary file for the decoder');
+        }
+
         file_put_contents($file, $png);
 
         try {

@@ -856,6 +856,9 @@ number is worse than a compile error.
 
 ### Fixed
 
+- The test suite's decoder helper no longer leaves an empty file in the temp
+  directory for each decoded symbol. The decoder round trip now also covers
+  full QR symbols at versions 1, 10, 25 and 40, at every error correction level (#287).
 - The environment is detected once per process instead of on every use.
   `PlatformDetector::getLinuxVariant()` (which starts a shell for `ldd --version`) and
   `FfiEncoder::resolveLibraryPath()` look up their answer once per request (once per process in

@@ -19,8 +19,7 @@ use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
  * For v1-v11 (size ≤ 61), hi is always 0.
  *
  * Falls back to the standard Encoder for URLs exceeding v27 capacity.
- */
-/**
+ *
  * @internal Backend of the qrcode generator; use Scanme instead.
  */
 class FastEncoder implements EncoderInterface
