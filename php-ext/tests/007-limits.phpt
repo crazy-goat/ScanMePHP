@@ -1,5 +1,5 @@
 --TEST--
-encodeRaw()/encodeMatrix() take up to 2953 bytes and reject empty and longer data
+encodeRaw() takes 2953 bytes, and both methods reject empty and longer data
 --EXTENSIONS--
 scanmeqr
 --FILE--
