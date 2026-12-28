@@ -831,6 +831,10 @@ number is worse than a compile error.
 
 ### Fixed
 
+- The encoder, FFI and benchmark fixes of 0.6.0 and 0.7.0 apply to the v2 code too:
+  `Encoder::encodeAtMask()` and `encodeGs1AtMask()` refuse a version outside 1 to 40 (#76),
+  the benchmark scripts stop with a message when the FFI library is missing (#119, #152), and a
+  blocked FFI does not stop the QR generator (#295).
 - The renderers have the safety fixes of 0.6.0: a colour that is not `#RRGGBB` throws a
   `RenderException` in the SVG, HTML and PNG renderers instead of becoming black (#274); PNG uses
   the configured colours, with a two-colour palette (#88), and no longer builds the whole raw image
