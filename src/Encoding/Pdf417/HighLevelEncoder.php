@@ -115,6 +115,14 @@ final class HighLevelEncoder
     private const int UNREACHABLE = \PHP_INT_MAX;
 
     /**
+     * The last payload and its codewords. canEncode() and generate() ask for the
+     * same payload one after the other, and the search is the slow part.
+     *
+     * @var array{string, list<int>}|null
+     */
+    private static ?array $last = null;
+
+    /**
      * The data codewords for $data, excluding the length descriptor.
      *
      * @return list<int>
@@ -125,7 +133,11 @@ final class HighLevelEncoder
             return [];
         }
 
-        return $this->emit($data, $this->search($data));
+        if (self::$last === null || self::$last[0] !== $data) {
+            self::$last = [$data, $this->emit($data, $this->search($data))];
+        }
+
+        return self::$last[1];
     }
 
     /**
