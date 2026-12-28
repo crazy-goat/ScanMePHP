@@ -1,0 +1,26 @@
+{
+  "version": "0.7.0",
+  "run": 52343657844,
+  "sha256": {
+    "libscanme_qr-linux-glibc-arm64.so": "3271ec5b4d771275becea2ecd09367bd36afa324592d99de5041257bca58f559",
+    "libscanme_qr-linux-glibc-x86_64.so": "ccef581f771c2d4f19008b048b1ab0764f32c7ac73788aa016959fd52c5031ee",
+    "libscanme_qr-linux-musl-arm64.so": "ddfadfa18a85047be795e368015218a5b07662b022a64f7361c040e812ed472b",
+    "libscanme_qr-linux-musl-x86_64.so": "93150f46ee90968e2cfd6ee5b45764e0e91d2db8a0faf5da9460dd82cbbd894b",
+    "php-ext-linux-glibc-arm64-php8.4.so": "539df2ee71da87d3fb552d44ca1584bed631e55708637cb0fe0feec3c0d5ed2b",
+    "php-ext-linux-glibc-arm64-php8.5.so": "3acb8ea0621aca6d5e609f25a423c934427d8cd854b55b07d40463cba1b6e016",
+    "php-ext-linux-glibc-x86_64-php8.4.so": "59c7c878ae6d918a9dd07a77e1da1f963afb72da1b1309a210cd9532fef041a1",
+    "php-ext-linux-glibc-x86_64-php8.5.so": "881429a2c6ddcca164c2b2ee2d8f8878bce3a3fdbb41d59dce00cb4f0081aa2d",
+    "php-ext-linux-musl-arm64-php8.4.so": "0b0e0e7efc3a37b69f0e47b0bb9e765c4936fbc83cd4f4036f146abac42bce71",
+    "php-ext-linux-musl-arm64-php8.5.so": "5a0485c65389b055304fe89df017cb4f25251e33b8f2d92e0c63c4973a00f731",
+    "php-ext-linux-musl-x86_64-php8.4.so": "70320d94f1ca2b5ebdf691d93d9c50365f92c5973b88ec98c7e64f41f2de5da3",
+    "php-ext-linux-musl-x86_64-php8.5.so": "eb1839a29f3e869a2e01603f2008098e3e0db4b3a77919420aac363aea80443f",
+    "php_scanmeqr-v0.7.0_php8.4-arm64-linux-glibc-nts.zip": "69206d677ef569d15b72f95d84967382f7bfba0629de0fb849ece8407aa31360",
+    "php_scanmeqr-v0.7.0_php8.5-arm64-linux-glibc-nts.zip": "e8b47c1b39eeee78f55c63cf9f9dbd4aeaa78f668081f894cd3b796609280f5b",
+    "php_scanmeqr-v0.7.0_php8.4-x86_64-linux-glibc-nts.zip": "8a74f749fbbd996eb203b305cdf46bf214a6f17fdd3ebb82691be9bbe2d1f6bd",
+    "php_scanmeqr-v0.7.0_php8.5-x86_64-linux-glibc-nts.zip": "4ed8db9f17ac58dfe4ca3ea5bd8678d3b7837aee6c29b53b921d993934940b57",
+    "php_scanmeqr-v0.7.0_php8.4-arm64-linux-musl-nts.zip": "9e2e5405dbc18ad258c5a6ec108d712a085035c1b188edebc2dd82eb9c022f7d",
+    "php_scanmeqr-v0.7.0_php8.5-arm64-linux-musl-nts.zip": "1052515037bbc32173950c593f856e813a1443097485b7fdcae30ba62df8293b",
+    "php_scanmeqr-v0.7.0_php8.4-x86_64-linux-musl-nts.zip": "1acbc090301917fa71b8c4437d017c014b60ae52fb2f9a49afbfd4dfa07009d7",
+    "php_scanmeqr-v0.7.0_php8.5-x86_64-linux-musl-nts.zip": "975bb8ee53699b7f15f7593c9543b31eedff579477869473e1252fbe4c42a6f5"
+  }
+}
