@@ -140,6 +140,8 @@ The same file verifies a manual download; check just what you have with
 `sha256sum -c --ignore-missing checksums.txt` (Linux) or `shasum -a 256 -c checksums.txt` (macOS).
 
 Until you pin a digest, `composer install` installs no native code and the pure PHP encoder is used.
+The same applies when your `composer.json` cannot be read or is malformed; the installer prints one
+line that says why.
 
 ### PHP Extension Installation (Recommended)
 

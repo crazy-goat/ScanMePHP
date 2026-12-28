@@ -147,6 +147,23 @@ class PluginTest extends TestCase
         $this->assertSame(1, $extDownloader->downloadCalls, 'the verified download path must be attempted once');
     }
 
+    public function testPackageInstallSurvivesAnUnreadableComposerJson(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('permission bits do not stop root (or Windows) from reading');
+        }
+
+        file_put_contents($this->tempDir . '/composer.json', '{"name":"test/project"}');
+        chmod($this->tempDir . '/composer.json', 0000);
+
+        $plugin = new StubDownloaderPlugin($this->downloadFactory(new FailingStubBinaryDownloader($this->installPath)));
+        $output = $this->runPackageInstall(null, $plugin);
+
+        $lines = array_filter($output, fn (string $line): bool => str_contains($line, 'not a readable file'));
+        $this->assertCount(1, $lines);
+        $this->assertStringContainsString('No checksum is pinned', implode('', $lines));
+    }
+
     public function testPackageInstallSurvivesANonStringPin(): void
     {
         if (extension_loaded('scanmeqr')) {
@@ -485,13 +502,15 @@ class PluginTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $composerJson
+     * @param array<string, mixed>|null $composerJson null keeps the composer.json already on disk
      *
      * @return list<string>
      */
-    private function runPackageInstall(array $composerJson, ?Plugin $plugin = null): array
+    private function runPackageInstall(?array $composerJson, ?Plugin $plugin = null): array
     {
-        file_put_contents($this->tempDir . '/composer.json', json_encode($composerJson));
+        if ($composerJson !== null) {
+            file_put_contents($this->tempDir . '/composer.json', json_encode($composerJson));
+        }
 
         $output = [];
         $io = $this->createStub(IOInterface::class);

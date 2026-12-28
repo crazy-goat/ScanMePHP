@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\ChecksumManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ChecksumManagerTest extends TestCase
@@ -294,6 +295,81 @@ class ChecksumManagerTest extends TestCase
 
         try {
             $this->assertFalse((new ChecksumManager($tempDir))->hasChecksum('v0.4.4', $binaryName));
+        } finally {
+            $this->cleanupFixture($tempDir);
+        }
+    }
+
+    public function testUnreadableComposerJsonIsNotAPin(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('permission bits do not stop root (or Windows) from reading');
+        }
+
+        $tempDir = $this->createChecksumFixture(null);
+        chmod($tempDir . '/composer.json', 0000);
+
+        try {
+            $manager = new ChecksumManager($tempDir);
+
+            $this->assertNull($manager->getChecksum('v0.4.4', 'libscanme_qr-linux-glibc-x86_64.so'));
+            $this->assertStringContainsString('not a readable file', (string) $manager->getLoadProblem());
+        } finally {
+            $this->cleanupFixture($tempDir);
+        }
+    }
+
+    public function testComposerJsonThatIsADirectoryIsNotAPin(): void
+    {
+        $tempDir = sys_get_temp_dir() . '/scanme_checksum_test_' . uniqid();
+        mkdir($tempDir . '/composer.json', 0777, true);
+
+        try {
+            $manager = new ChecksumManager($tempDir);
+
+            $this->assertNull($manager->getChecksum('v0.4.4', 'libscanme_qr-linux-glibc-x86_64.so'));
+            $this->assertStringContainsString('not a readable file', (string) $manager->getLoadProblem());
+        } finally {
+            rmdir($tempDir . '/composer.json');
+            rmdir($tempDir);
+        }
+    }
+
+    #[DataProvider('malformedComposerJson')]
+    public function testMalformedComposerJsonIsNotAPin(string $json, string $problem): void
+    {
+        $tempDir = $this->createChecksumFixture(null);
+        file_put_contents($tempDir . '/composer.json', $json);
+
+        try {
+            $manager = new ChecksumManager($tempDir);
+
+            $this->assertNull($manager->getChecksum('v0.4.4', 'libscanme_qr-linux-glibc-x86_64.so'));
+            $this->assertStringContainsString($problem, (string) $manager->getLoadProblem());
+        } finally {
+            $this->cleanupFixture($tempDir);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function malformedComposerJson(): iterable
+    {
+        yield 'empty file' => ['', 'not a valid JSON object'];
+        yield 'syntax error' => ['{"name":', 'not a valid JSON object'];
+        yield 'scalar document' => ['"oops"', 'not a valid JSON object'];
+        yield 'scalar extra' => ['{"extra":"oops"}', '"extra" in'];
+        yield 'scalar scanmephp' => ['{"extra":{"scanmephp":1}}', '"extra.scanmephp" in'];
+        yield 'scalar checksums' => ['{"extra":{"scanmephp":{"checksums":true}}}', '"extra.scanmephp.checksums" in'];
+    }
+
+    public function testComposerJsonWithoutPinsIsNotAProblem(): void
+    {
+        $tempDir = $this->createChecksumFixture(null);
+
+        try {
+            $this->assertNull((new ChecksumManager($tempDir))->getLoadProblem());
         } finally {
             $this->cleanupFixture($tempDir);
         }

@@ -76,6 +76,10 @@ class InstallScript
 
         try {
             $checksumManager = new ChecksumManager($projectRoot);
+            $loadProblem = $checksumManager->getLoadProblem();
+            if ($loadProblem !== null) {
+                echo '⚠️  ' . $loadProblem . " No checksum is pinned.\n";
+            }
 
             $downloader = new BinaryDownloader(
                 'crazy-goat/scanmephp',

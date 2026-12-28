@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
 ### Fixed
 
+- An unreadable or malformed root `composer.json` no longer aborts `composer install` with a
+  `TypeError`. No checksum is pinned then, and the installer prints one line that says why (#261).
 - README gives the correct number of built-in renderers: 7, not 8 (#147).
 - `new QRCode()` no longer throws `FFI\Exception` when a native library file exists but FFI
   cannot use it: `ffi.enable` blocks FFI (also the default `preload` in a web SAPI) or the
