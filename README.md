@@ -65,9 +65,8 @@ Limits of the current protection:
   ([#260](https://github.com/crazy-goat/ScanMePHP/issues/260)).
 - No native binary is installed out of the box
   ([#63](https://github.com/crazy-goat/ScanMePHP/issues/63)).
-- The download is written directly to its final path. A failed download can leave a broken file
-  there, which ScanMePHP then tries to load
-  ([#65](https://github.com/crazy-goat/ScanMePHP/issues/65)). Delete that file.
+- In v0.5.2 and older, a failed download can leave a broken file at the final path, which
+  ScanMePHP then tries to load. Delete that file.
 - The plugin asks for a wrong extension file name, so the extension is never downloaded
   ([#281](https://github.com/crazy-goat/ScanMePHP/issues/281)).
 - The checksum is checked at install and update time, not when the file is loaded. v0.5.2 and
