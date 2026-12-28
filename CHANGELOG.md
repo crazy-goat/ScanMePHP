@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The README steps for a manual extension install now copy the downloaded file to
+  `scanmeqr.so`, so PHP can load it, and show the asset names that releases publish
+  (`-php8.4.so`). The outdated second table of prebuilt binaries is removed (#144).
 - The README now names the two places where the FFI library is searched for, with the
   platform-specific file names. It no longer says that a library in the project root or project
   directory is found. It also says that a Composer update removes files copied or built inside
