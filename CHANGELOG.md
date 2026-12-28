@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The headers of the extension sources say PHP 8.4+, not 8.1+ (#160).
 - `AGENTS.md` lists the real runtime and dev dependencies (#170).
 - `AGENTS.md` no longer says that the code has no constants (#169).
 - `AGENTS.md` names the real namespace, `CrazyGoat\ScanMePHP\` (#153).
