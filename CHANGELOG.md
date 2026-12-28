@@ -112,6 +112,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   change (#117).
 - The capacity and ECC tables of `Encoder` and `ReedSolomon` are class constants. The output does
   not change (#116).
+- Composer now requires 64-bit PHP (`php-64bit`). On 32-bit PHP the default `QRCode` and
+  `PngRenderer` failed; only `Encoder` with mode other than Byte or with version 28-40 worked (#342).
 - The message of `InvalidDataException` for data that does not fit the forced mode gives the length
   of the data and the mode, not the data, which can be secret (#347).
 - `new Matrix()` with module data of the wrong length and `Matrix::setData()` with a wrong grid throw
@@ -120,8 +122,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   selection and about 0.2 KB instead of 516 KB for a clone at version 40 (#347).
 - `bench/benchmark_all.php` stops with an error without the FFI library, as
   `benchmark_encoder.php` does (#348).
-- Composer now requires 64-bit PHP (`php-64bit`). On 32-bit PHP the default `QRCode` and
-  `PngRenderer` failed; only `Encoder` with mode other than Byte or with version 28-40 worked (#342).
 
 ### Deprecated
 
