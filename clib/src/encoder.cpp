@@ -27,25 +27,52 @@ static_assert(
     }(),
     "RS block bounds too small for EC_TABLE");
 
-static int find_version(size_t len, int ecl) {
-    for (int v = 1; v <= 40; ++v) {
-        if (static_cast<int>(len) <= BYTE_CAPACITY[v - 1][ecl])
-            return v;
-    }
-    return -1;
-}
+// Sizes of the stack buffers for the data codewords and for data plus ECC.
+static constexpr int DATA_CW_SIZE = 4096;
+static constexpr int ALL_CW_SIZE = 8192;
 
 // Total data codewords for a version/ecl
-static int total_data_codewords(int version, int ecl) {
+static constexpr int total_data_codewords(int version, int ecl) {
     const auto& ei = EC_TABLE[version - 1][ecl];
     int g1 = ei.g1_blocks * ei.g1_data;
     int g2 = ei.g2_blocks * ei.g2_data;
     return g1 + g2;
 }
 
+// Bytes that the mode and length header adds to the payload.
+static constexpr int header_bytes(int version) { return version <= 9 ? 2 : 3; }
+
+static_assert(
+    [] {
+        for (int v = 1; v <= 40; ++v)
+            for (int ecl = 0; ecl < 4; ++ecl) {
+                const auto& e = EC_TABLE[v - 1][ecl];
+                const int data = total_data_codewords(v, ecl);
+                const int ecc = (e.g1_blocks + e.g2_blocks) * e.ec_per_block;
+                if (BYTE_CAPACITY[v - 1][ecl] + header_bytes(v) > data || data > DATA_CW_SIZE ||
+                    data + ecc > ALL_CW_SIZE)
+                    return false;
+            }
+        return true;
+    }(),
+    "BYTE_CAPACITY or EC_TABLE do not fit the codeword buffers");
+
+static int find_version(size_t len, int ecl) {
+    for (int v = 1; v <= 40; ++v) {
+        if (len <= static_cast<size_t>(BYTE_CAPACITY[v - 1][ecl]))
+            return v;
+    }
+    return -1;
+}
+
 // Direct byte packing — eliminates intermediate bit array.
+// Returns capacity, or -1 if the payload and its header do not fit in it.
 static int build_data_codewords(const char* data, size_t len, int version, int /*ecl*/,
                                 uint8_t* codewords, int capacity) {
+    const int header = header_bytes(version);
+    if (capacity < header || len > static_cast<size_t>(capacity - header))
+        return -1;
+
     int cc_bits = (version <= 9) ? 8 : 16;
 
     if (cc_bits == 8) {
@@ -136,9 +163,10 @@ QRMatrix build_unmasked_matrix(const char* data, size_t len, ECL ecl) {
         throw std::invalid_argument("data too large");
 
     int capacity = total_data_codewords(version, ecl_idx);
-    uint8_t data_cw[4096];
-    uint8_t all_cw[8192];
-    build_data_codewords(data, len, version, ecl_idx, data_cw, capacity);
+    uint8_t data_cw[DATA_CW_SIZE];
+    uint8_t all_cw[ALL_CW_SIZE];
+    if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
+        throw std::invalid_argument("data too large");
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
 
     QRMatrix m(version);
@@ -162,10 +190,11 @@ int encode_into(QRMatrix& m, const char* data, size_t len, ECL ecl) {
         throw std::invalid_argument("data too large");
 
     int capacity = total_data_codewords(version, ecl_idx);
-    uint8_t data_cw[4096];
-    uint8_t all_cw[8192];
+    uint8_t data_cw[DATA_CW_SIZE];
+    uint8_t all_cw[ALL_CW_SIZE];
 
-    build_data_codewords(data, len, version, ecl_idx, data_cw, capacity);
+    if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
+        throw std::invalid_argument("data too large");
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
 
     m.reset(version);
@@ -230,11 +259,12 @@ EncodeResult encode_timed(const char* data, size_t len, ECL ecl, EncodeStages& s
         throw std::invalid_argument("data too large");
 
     int capacity = total_data_codewords(version, ecl_idx);
-    uint8_t data_cw[4096];
-    uint8_t all_cw[8192];
+    uint8_t data_cw[DATA_CW_SIZE];
+    uint8_t all_cw[ALL_CW_SIZE];
 
     auto t0 = clk::now();
-    build_data_codewords(data, len, version, ecl_idx, data_cw, capacity);
+    if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
+        throw std::invalid_argument("data too large");
     auto t1 = clk::now();
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
     auto t2 = clk::now();
@@ -270,10 +300,11 @@ EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalti
         throw std::runtime_error("data too large");
 
     int capacity = total_data_codewords(version, ecl_idx);
-    uint8_t data_cw[4096];
-    uint8_t all_cw[8192];
+    uint8_t data_cw[DATA_CW_SIZE];
+    uint8_t all_cw[ALL_CW_SIZE];
 
-    build_data_codewords(data, len, version, ecl_idx, data_cw, capacity);
+    if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
+        throw std::invalid_argument("data too large");
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
 
     QRMatrix m(version);

@@ -75,6 +75,19 @@ void test_encode_max_v40() {
     free(big);
 }
 
+// A length that looks small after a cast to int must not reach the encoder buffers.
+void test_encode_huge_length_fails() {
+    printf("[test_encode_huge_length_fails]\n");
+    if constexpr (sizeof(size_t) > 4) {
+        const char data[] = "short";
+        const size_t len = static_cast<size_t>(0x100000000ULL) + 5;
+        scanme_qr_result_t out{};
+        ASSERT(scanme_qr_encode(data, len, 0, &out) == -1, "4 GiB + 5 returns -1");
+        ASSERT(out.modules == nullptr, "modules null on error");
+        ASSERT(scanme_qr_encode_matrix(data, len, 0) == nullptr, "4 GiB + 5 returns null");
+    }
+}
+
 void test_encode_too_large_fails() {
     printf("[test_encode_too_large_fails]\n");
     char* big = static_cast<char*>(malloc(2954));
@@ -150,6 +163,7 @@ int main() {
     test_encode_empty_fails();
     test_encode_all_ecl();
     test_encode_max_v40();
+    test_encode_huge_length_fails();
     test_encode_too_large_fails();
     test_encode_invalid_ecl_fails();
     test_modules_values();
