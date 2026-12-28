@@ -7,6 +7,7 @@
 /.phpunit.cache/ export-ignore
 /docker/ export-ignore
 /phpstan.neon export-ignore
+/phpstan/ export-ignore
 /.php-cs-fixer.php export-ignore
 /rector.php export-ignore
 BENCHMARK.md export-ignore

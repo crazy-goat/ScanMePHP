@@ -1,0 +1,28 @@
+<?php
+
+// Members that FFI::cdef() creates from src/ffi/scanme_qr.h. PHPStan cannot read that
+// header, so it takes them from here. Keep both files in step.
+
+namespace {
+    /**
+     * @method int scanme_qr_encode(string $data, int $length, int $ecl, \FFI\CData $result)
+     * @method void scanme_qr_result_free(\FFI\CData $result)
+     * @method string scanme_qr_version()
+     */
+    final class FFI
+    {
+    }
+}
+
+namespace FFI {
+    /**
+     * Fields of scanme_qr_result_t.
+     *
+     * @property \FFI\CData $modules
+     * @property int $size
+     * @property int $version
+     */
+    final class CData
+    {
+    }
+}
