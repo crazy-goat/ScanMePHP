@@ -129,6 +129,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bin/lint.sh` runs PHPStan with `--memory-limit=1G` (#271).
 - PHPStan runs at level 8 (was 5) and has no baseline. PHPDoc types are more exact, and
   `Matrix::getData()` is documented as `list<list<bool>>`. The behaviour does not change (#242).
+- The example scripts declare `strict_types=1`. PHPStan and PHP-CS-Fixer now check `examples/`
+  and `bench/` too (#356).
 
 ### Deprecated
 

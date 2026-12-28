@@ -19,6 +19,8 @@ return RectorConfig::configure()
         SetList::TYPE_DECLARATION,
     ])
     ->withPhpSets(php84: true)
+    // examples/ and bench/ are not listed: their job is to be read, and Rector's rewrites make
+    // them harder to read. PHPStan and PHP-CS-Fixer check them.
     ->withPaths([
         __DIR__ . '/src',
         __DIR__ . '/tests',

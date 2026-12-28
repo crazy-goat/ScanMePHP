@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
+use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\QRCode;
 use CrazyGoat\ScanMePHP\QRCodeConfig;
-use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
-use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
-use CrazyGoat\ScanMePHP\Renderer\HtmlDivRenderer;
-use CrazyGoat\ScanMePHP\Renderer\HtmlTableRenderer;
 use CrazyGoat\ScanMePHP\Renderer\FullBlocksRenderer;
 use CrazyGoat\ScanMePHP\Renderer\HalfBlocksRenderer;
+use CrazyGoat\ScanMePHP\Renderer\HtmlDivRenderer;
+use CrazyGoat\ScanMePHP\Renderer\HtmlTableRenderer;
+use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
 use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
+use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
+use CrazyGoat\ScanMePHP\RendererInterface;
+use CrazyGoat\ScanMePHP\RenderOptions;
 
 function showUsage(): void
 {
@@ -52,8 +55,8 @@ $renderOptions = new \CrazyGoat\ScanMePHP\RenderOptions(
     moduleStyle: \CrazyGoat\ScanMePHP\ModuleStyle::Square,
 );
 
-echo "Test data length: " . strlen($testData) . " bytes\n";
-echo "QR Matrix size: " . $matrix->getSize() . "x" . $matrix->getSize() . "\n";
+echo 'Test data length: ' . strlen($testData) . " bytes\n";
+echo 'QR Matrix size: ' . $matrix->getSize() . 'x' . $matrix->getSize() . "\n";
 echo "Iterations: $iterations\n";
 echo "\n";
 
@@ -67,6 +70,7 @@ $renderers = [
     'simple' => ['class' => SimpleRenderer::class, 'args' => []],
 ];
 
+/** @return array{name: string, avg_time_ms: float, total_time_ms: float, memory_kb: float, iterations: int} */
 function benchmark(string $name, callable $fn, int $iterations): array
 {
     // Warmup
@@ -75,7 +79,7 @@ function benchmark(string $name, callable $fn, int $iterations): array
     }
 
     gc_collect_cycles();
-    
+
     $startMemory = memory_get_usage(true);
     $startTime = hrtime(true);
 
@@ -85,7 +89,7 @@ function benchmark(string $name, callable $fn, int $iterations): array
 
     $endTime = hrtime(true);
     $endMemory = memory_get_usage(true);
-    
+
     $totalTimeMs = ($endTime - $startTime) / 1e6;
     $avgTimeMs = $totalTimeMs / $iterations;
     $memoryDiffKb = ($endMemory - $startMemory) / 1024;
@@ -99,17 +103,22 @@ function benchmark(string $name, callable $fn, int $iterations): array
     ];
 }
 
-function runBenchmark(string $name, array $rendererConfig, $matrix, $renderOptions, int $iterations): array
+/**
+ * @param array{class: class-string<RendererInterface>, args: list<int>} $rendererConfig
+ * @return array{name: string, avg_time_ms: float, total_time_ms: float, memory_kb: float, iterations: int}
+ */
+function runBenchmark(string $name, array $rendererConfig, Matrix $matrix, RenderOptions $renderOptions, int $iterations): array
 {
     $class = $rendererConfig['class'];
     $args = $rendererConfig['args'];
     $renderer = new $class(...$args);
-    
+
     return benchmark($name, function () use ($renderer, $matrix, $renderOptions) {
         $renderer->render($matrix, $renderOptions);
     }, $iterations);
 }
 
+/** @param array{name: string, avg_time_ms: float, total_time_ms: float, memory_kb: float, iterations: int} $r */
 function printResult(array $r): void
 {
     echo sprintf(
@@ -122,8 +131,8 @@ function printResult(array $r): void
 }
 
 // Header
-echo sprintf("%-20s %12s %12s %12s\n", "Renderer", "Avg Time", "Total Time", "Memory");
-echo str_repeat("-", 60) . "\n";
+echo sprintf("%-20s %12s %12s %12s\n", 'Renderer', 'Avg Time', 'Total Time', 'Memory');
+echo str_repeat('-', 60) . "\n";
 
 $results = [];
 
@@ -141,7 +150,7 @@ if ($rendererName === 'all') {
     printResult($results[0]);
 }
 
-echo str_repeat("-", 60) . "\n";
+echo str_repeat('-', 60) . "\n";
 
 // Save results
 $resultsFile = __DIR__ . '/benchmark_render_' . $rendererName . '_' . time() . '.json';
