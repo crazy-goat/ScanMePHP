@@ -21,7 +21,14 @@ class ChecksumManager
             return;
         }
 
-        $composer = json_decode(file_get_contents($composerJsonPath), true);
+        // An unreadable file is no pin either. @: Composer turns a warning into an exception.
+        $json = @file_get_contents($composerJsonPath);
+
+        if (!is_string($json)) {
+            return;
+        }
+
+        $composer = json_decode($json, true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
             return;
