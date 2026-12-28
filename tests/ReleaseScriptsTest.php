@@ -258,6 +258,19 @@ SH);
         ];
     }
 
+    public function testAnErrorOfTheReleaseCheckDoesNotCreateAMirrorRelease(): void
+    {
+        $this->assertSame(0, $this->pin()[0]);
+        $this->prepareMirror();
+        $this->sh('echo "error connecting to api.github.com" > ../fake/view-error');
+
+        [$code, $output] = $this->sh('bash bin/build-ext-mirror.sh --push v1.2.3');
+
+        $this->assertNotSame(0, $code, $output);
+        $this->assertStringContainsString('cannot read the release v1.2.3', $output);
+        $this->assertFileDoesNotExist($this->dir . '/fake/released');
+    }
+
     #[DataProvider('mirrorReleases')]
     public function testTheMirrorIsTaggedOnlyWithEveryZip(string $breakIt, bool $published): void
     {
@@ -316,7 +329,10 @@ SH);
                 case "$1 $2" in
                     "repo clone") git clone -q "$FAKE/mirror.git" "$4" ;;
                     "release download") cp "$FAKE/assets/$7" "$9/" ;;
-                    "release view") [ -f "$FAKE/draft" ] && cat "$FAKE/draft" ;;
+                    "release view")
+                        [ -f "$FAKE/draft" ] && exec cat "$FAKE/draft"
+                        cat "$FAKE/view-error" 2>/dev/null || echo "release not found"
+                        exit 1 ;;
                     "release create" | "release upload" | "release edit")
                         [ ! -e "$FAKE/fail-release" ] && echo "$2" >> "$FAKE/released" ;;
                     *) exit 1 ;;

@@ -224,6 +224,7 @@ The recommended way to enable the extension is [PIE](#installing-with-pie):
 | macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` | none, use PIE |
 
 Releases up to v0.6.0 have these files only for PHP 8.4 and, on Linux, only for x86_64.
+The glibc files need glibc 2.34 or newer (Debian 12, Ubuntu 22.04).
 
 The musl binaries are built on Alpine (3.21 for PHP 8.4, 3.23 for PHP 8.5) and contain libstdc++, so
 they need no extra package in the `php:*-cli-alpine` images.
@@ -348,6 +349,8 @@ Prebuilt FFI library binaries are available for:
 | Linux (musl/Alpine), arm64 (releases after v0.6.0) | `libscanme_qr-linux-musl-arm64.so` |
 | macOS Intel | `libscanme_qr-macos-x86_64.dylib` |
 | macOS Apple Silicon | `libscanme_qr-macos-arm64.dylib` |
+
+The glibc files need glibc 2.34 or newer (Debian 12, Ubuntu 22.04).
 
 > **Windows:** only the pure-PHP path (no extension, no FFI) is expected to work, and CI does not
 > run the test suite on Windows, so it is not tested. No prebuilt binaries are published. You can

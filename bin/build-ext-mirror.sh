@@ -202,14 +202,17 @@ else
     echo "pushed $REPO $tag"
 fi
 
-if draft="$(gh release view "$tag" -R "$REPO" --json isDraft --jq .isDraft 2>/dev/null)"; then
-    if [ "$draft" != true ]; then
+if draft="$(gh release view "$tag" -R "$REPO" --json isDraft --jq .isDraft 2>&1)"; then
+    if [ "$draft" = false ]; then
         echo "$REPO already has a published release $tag; its assets stay as they are"
         exit 0
     fi
+    [ "$draft" = true ] || die "unexpected answer of gh release view $tag: $draft"
     gh release upload "$tag" -R "$REPO" "$work/zips/"* --clobber
     gh release edit "$tag" -R "$REPO" --draft=false
 else
+    # Only this answer means that there is no release; another error must not create one
+    [ "$draft" = "release not found" ] || die "cannot read the release $tag of $REPO: $draft"
     gh release create "$tag" -R "$REPO" "$work/zips/"* --verify-tag --title "$tag" \
         --notes "Prebuilt PIE binaries from https://github.com/crazy-goat/ScanMePHP/releases/tag/$tag"
 fi
