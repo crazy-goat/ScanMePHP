@@ -450,9 +450,10 @@ Draws through [`ext-imagick`](https://www.php.net/manual/en/book.imagick.php) an
 - Some ImageMagick packages (older Debian and Ubuntu releases, for example Ubuntu 22.04) disable PDF in `policy.xml`. Then `render()` throws a `RenderException`. The same policy file can set a size limit lower than the one below.
 - Colours must be `#RRGGBB`.
 - A label is one line of UTF-8 text and is drawn as it is. It needs a font: pass `font` (path of a font file), or the ImageMagick default font is used. The font must have the characters of the label.
-- `quality` applies to JPEG, WebP and AVIF. The other formats ignore it. 0 is the lowest quality, the same as 1. For WebP, ImageMagick 6 applies only 100.
+- `quality` applies to JPEG, WebP and AVIF. The other formats ignore it. 0 is the lowest quality, the same as 1. For WebP, some ImageMagick 6 versions (for example 6.9.12) apply only 100.
 - Modules are square; `moduleStyle` is ignored.
-- The image can be at most 10000 pixels wide and high. An image near this limit needs about 2.6 GB of memory, which PHP's `memory_limit` does not count or restrict.
+- The image can be at most 10000 pixels wide and high. An image near this limit needs up to about 3.3 GB of memory, depending on the format. PHP's `memory_limit` does not count or restrict it.
+- If ImageMagick cannot write the image, for example at a resource limit, `render()` throws a `RenderException`.
 
 ```php
 use CrazyGoat\ScanMePHP\Renderer\ImagickFormat;

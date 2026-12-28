@@ -18,7 +18,7 @@ class ImagickRenderer implements RendererInterface
 {
     /**
      * Widest (and tallest) image in pixels that is rendered. ImageMagick memory is not
-     * counted by memory_limit, and this size already needs about 2.6 GB.
+     * counted by memory_limit, and this size already needs up to about 3.3 GB.
      */
     private const MAX_IMAGE_SIZE = 10000;
 
@@ -31,7 +31,7 @@ class ImagickRenderer implements RendererInterface
      * @param int $moduleSize Pixels per module
      * @param int|null $quality 0-100 for JPEG, WebP and AVIF, null for the ImageMagick default.
      *        0 is the lowest quality, the same as 1. The other formats ignore it.
-     *        For WebP, ImageMagick 6 applies only 100.
+     *        For WebP, some ImageMagick 6 versions (for example 6.9.12) apply only 100.
      * @param string|null $font Path of a font file for the label, null for the ImageMagick default
      */
     public function __construct(
@@ -163,8 +163,16 @@ class ImagickRenderer implements RendererInterface
             $image->setImageCompressionQuality($quality);
             $image->setCompressionQuality($quality); // the AVIF writer needs this one
         }
-        $data = $image->getImageBlob();
+        $data = (string) $image->getImageBlob(); // ImageMagick 6 can give null here
         $image->clear();
+
+        // ImageMagick 6 can hit a resource limit while it writes and report no error.
+        // A PDF is not pinged: reading it needs Ghostscript.
+        if ($data === '' || ($this->format !== ImagickFormat::Pdf && !(new \Imagick())->pingImageBlob($data))) {
+            throw RenderException::renderingFailed(
+                sprintf('ImageMagick could not write the %s image', $this->format->name)
+            );
+        }
 
         return $data;
     }

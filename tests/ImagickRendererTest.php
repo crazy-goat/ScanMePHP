@@ -14,6 +14,7 @@ use CrazyGoat\ScanMePHP\Renderer\ImagickRenderer;
 use CrazyGoat\ScanMePHP\RenderOptions;
 use CrazyGoat\ScanMePHP\Tests\Support\Decoder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class ImagickRendererTest extends TestCase
@@ -71,6 +72,33 @@ class ImagickRendererTest extends TestCase
 
         self::assertCount(1, $symbols);
         self::assertSame(array_values(unpack('C*', self::DATA) ?: []), $symbols[0]['bytes']);
+    }
+
+    /** ImageMagick 6 can hit a limit while it writes and return no or broken data without an error. */
+    #[DataProvider('scanProvider')]
+    #[RunInSeparateProcess]
+    public function testResourceLimitGivesAnExceptionOrAReadableImage(ImagickFormat $format): void
+    {
+        $this->requireFormat($format);
+        if ($format === ImagickFormat::Pdf) {
+            self::markTestSkipped('Reading a PDF needs Ghostscript, so the renderer only checks it for data');
+        }
+        // Room for one 3300 px canvas, but not for the copy some writers make.
+        \Imagick::setResourceLimit(\Imagick::RESOURCETYPE_MEMORY, 100 << 20);
+        \Imagick::setResourceLimit(\Imagick::RESOURCETYPE_MAP, 0);
+        \Imagick::setResourceLimit(\Imagick::RESOURCETYPE_DISK, 0);
+
+        try {
+            $output = (new ImagickRenderer($format, moduleSize: 100))->render($this->matrix(), new RenderOptions());
+        } catch (RenderException $e) {
+            self::assertStringContainsString($format->name, $e->getMessage());
+
+            return;
+        }
+
+        $image = new \Imagick();
+        $image->pingImageBlob($output);
+        self::assertSame(($this->matrix()->getSize() + 8) * 100, $image->getImageWidth());
     }
 
     public function testInvertSwapsTheColorsAndOnePixelModulesAreDrawn(): void
@@ -295,12 +323,12 @@ class ImagickRendererTest extends TestCase
         }
     }
 
-    /** ImageMagick 6 passes only quality 100 to the WebP encoder. */
+    /** Some ImageMagick 6 versions (for example 6.9.12) pass only quality 100 to the WebP encoder. */
     private function requireQuality(ImagickFormat $format): void
     {
         $this->requireFormat($format);
         if ($format === ImagickFormat::Webp && \Imagick::getVersion()['versionNumber'] < 0x700) {
-            self::markTestSkipped('ImageMagick 6 does not apply the WebP quality');
+            self::markTestSkipped('This ImageMagick 6 does not apply the WebP quality');
         }
     }
 
