@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
   `cmake` commands to run by hand (#49).
+- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
+  the pins (#68).
 
 ### Deprecated
 
