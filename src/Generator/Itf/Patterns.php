@@ -77,10 +77,12 @@ final class Patterns
     public static function modules(string $digits, int $wideRatio): string
     {
         if (!self::isEncodable($digits)) {
-            throw new \InvalidArgumentException(sprintf(
-                'ITF interleaves digits in pairs, so it needs an even number of them and nothing else, got: %s',
-                $digits
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'ITF interleaves digits in pairs, so it needs an even number of them and nothing else, got %d characters',
+                    \strlen($digits)
+                )
+            );
         }
 
         $modules = self::START;

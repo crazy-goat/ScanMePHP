@@ -190,8 +190,8 @@ final readonly class GeneralField
                 $punctuation = strpos(self::ISO_PUNCTUATION, $byte);
                 if ($punctuation === false) {
                     throw new \InvalidArgumentException(sprintf(
-                        'DataBar Expanded cannot encode the character %s',
-                        var_export($byte, true)
+                        'DataBar Expanded cannot encode the character at position %d',
+                        $position
                     ));
                 }
 

@@ -73,10 +73,7 @@ final class Bars
     {
         $index = strpos(self::DIGITS, $digit);
         if ($index === false || $digit === '') {
-            throw new \InvalidArgumentException(sprintf(
-                'the Australia Post N table carries digits only, got "%s"',
-                $digit
-            ));
+            throw new \InvalidArgumentException('the Australia Post N table carries digits only');
         }
 
         return self::order(self::NUMERIC_BARS)[$index];
@@ -92,10 +89,7 @@ final class Bars
     {
         $index = strpos(self::CHARACTERS, $character);
         if ($index === false || $character === '') {
-            throw new \InvalidArgumentException(sprintf(
-                'the Australia Post C table does not carry "%s"',
-                $character
-            ));
+            throw new \InvalidArgumentException('the Australia Post C table does not carry this character');
         }
 
         return self::order(self::CHARACTER_BARS)[$index];

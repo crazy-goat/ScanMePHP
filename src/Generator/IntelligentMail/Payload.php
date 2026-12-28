@@ -60,8 +60,8 @@ final readonly class Payload
 
         if ($digits === '' || strspn($digits, '0123456789') !== \strlen($digits)) {
             throw new \InvalidArgumentException(sprintf(
-                'Intelligent Mail carries digits only, written 20 of tracking then 0, 5, 9 or 11 of routing, got "%s"',
-                $data
+                'Intelligent Mail carries digits only, written 20 of tracking then 0, 5, 9 or 11 of routing, got %d characters',
+                \strlen($data)
             ));
         }
 
@@ -76,9 +76,8 @@ final readonly class Payload
 
         if ((int) $digits[1] > self::MAX_ENDORSEMENT) {
             throw new \InvalidArgumentException(sprintf(
-                'the second digit of the barcode identifier runs 0 to %d, got %s',
-                self::MAX_ENDORSEMENT,
-                $digits[1]
+                'the second digit of the barcode identifier runs 0 to %d',
+                self::MAX_ENDORSEMENT
             ));
         }
 

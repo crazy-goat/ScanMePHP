@@ -110,10 +110,12 @@ final class StructuredCarrierMessage
         for ($i = self::ALPHANUMERIC_POSTCODE_LENGTH - 1; $i >= 0; $i--) {
             $value = CodeSets::value(CodeSets::A, $padded[$i]);
             if ($value === null) {
-                throw new \InvalidArgumentException(sprintf(
-                    'A mode 3 postcode holds only code set A characters; %s is not one',
-                    var_export($padded[$i], true),
-                ));
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'A mode 3 postcode holds only code set A characters; the one at position %d is not one',
+                        $i
+                    )
+                );
             }
             $bits .= self::field($value, Specs::CODEWORD_BITS);
         }
@@ -133,8 +135,8 @@ final class StructuredCarrierMessage
         if ($mode === Mode::NumericPostcode) {
             if ($postcode === '' || ctype_digit($postcode) === false) {
                 throw new \InvalidArgumentException(sprintf(
-                    'A mode 2 postcode is digits only, got %s',
-                    var_export($postcode, true),
+                    'A mode 2 postcode is digits only, got %d characters',
+                    \strlen($postcode)
                 ));
             }
             if (\strlen($postcode) > self::MAX_NUMERIC_POSTCODE_DIGITS) {

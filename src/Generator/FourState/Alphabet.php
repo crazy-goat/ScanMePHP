@@ -39,10 +39,7 @@ final class Alphabet
     {
         $index = strpos(self::CHARACTERS, $character);
         if ($index === false) {
-            throw new \InvalidArgumentException(sprintf(
-                'a four-state code carries digits and capital letters only, got "%s"',
-                $character
-            ));
+            throw new \InvalidArgumentException('a four-state code carries digits and capital letters only');
         }
 
         return $index;

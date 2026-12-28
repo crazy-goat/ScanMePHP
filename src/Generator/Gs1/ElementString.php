@@ -52,23 +52,32 @@ final readonly class ElementString
 
         while ($position < $length) {
             if ($data[$position] !== '(') {
-                throw new \InvalidArgumentException(sprintf(
-                    'Expected an application identifier in parentheses at position %d of "%s"',
-                    $position,
-                    $data
-                ));
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'Expected an application identifier in parentheses at position %d',
+                        $position
+                    )
+                );
             }
 
             $close = strpos($data, ')', $position);
             if ($close === false) {
                 throw new \InvalidArgumentException(
-                    sprintf('Unclosed application identifier at position %d of "%s"', $position, $data)
+                    sprintf(
+                        'Unclosed application identifier at position %d',
+                        $position
+                    )
                 );
             }
 
             $ai = substr($data, $position + 1, $close - $position - 1);
             if (!ctype_digit($ai) || !ApplicationIdentifier::exists($ai)) {
-                throw new \InvalidArgumentException(sprintf('Not a GS1 application identifier: (%s)', $ai));
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'Not a GS1 application identifier at position %d',
+                        $position
+                    )
+                );
             }
 
             $next = strpos($data, '(', $close);

@@ -44,11 +44,13 @@ final class PhpBackend implements BackendInterface
         $options = $options instanceof CodabarOptions ? $options : new CodabarOptions();
 
         if (!Patterns::isEncodable($data)) {
-            throw new \InvalidArgumentException(sprintf(
-                'Codabar accepts %s and nothing else, and cannot encode an empty payload, got: %s',
-                Patterns::CHARACTERS,
-                $data
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'Codabar accepts %s and nothing else, and cannot encode an empty payload, got %d bytes',
+                    Patterns::CHARACTERS,
+                    \strlen($data)
+                )
+            );
         }
 
         $characters = $options->start->value . $data . $options->stop->value;

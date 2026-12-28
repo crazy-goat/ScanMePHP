@@ -147,11 +147,12 @@ final class Charset
         for ($position = 0, $length = \strlen($data); $position < $length; $position++) {
             $byte = \ord($data[$position]);
             if ($byte > 127) {
-                throw new \InvalidArgumentException(sprintf(
-                    'Code 39 Extended covers ASCII only; byte %d at position %d has no representation',
-                    $byte,
-                    $position
-                ));
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'Code 39 Extended covers ASCII only; the byte at position %d has no representation',
+                        $position
+                    )
+                );
             }
 
             $encoded .= self::EXTENDED[$byte];
@@ -165,11 +166,7 @@ final class Charset
     {
         $value = strpos(self::CHARACTERS, $character);
         if ($value === false) {
-            throw new \InvalidArgumentException(sprintf(
-                'Not a Code 39 character: %s (accepts %s)',
-                $character,
-                self::CHARACTERS
-            ));
+            throw new \InvalidArgumentException(sprintf('Not a Code 39 character (accepts %s)', self::CHARACTERS));
         }
 
         return $value;

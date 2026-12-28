@@ -112,24 +112,27 @@ final class Symbol
 
         foreach ($this->textRegions as $index => $region) {
             if ($region->end() > $this->width) {
-                throw new \InvalidArgumentException(sprintf(
-                    'Text region "%s" spans columns %d to %d, past the symbol\'s width of %d',
-                    $region->text,
-                    $region->x,
-                    $region->end() - 1,
-                    $this->width
-                ));
+                throw new \InvalidArgumentException(
+                    sprintf(
+                        'A text region spans columns %d to %d, past the symbol\'s width of %d',
+                        $region->x,
+                        $region->end() - 1,
+                        $this->width
+                    )
+                );
             }
 
             foreach (\array_slice($this->textRegions, $index + 1) as $other) {
                 if ($region->overlaps($other)) {
-                    throw new \InvalidArgumentException(sprintf(
-                        'Text regions "%s" and "%s" are both %s the bars and overlap; '
-                        . 'a renderer draws one line per placement',
-                        $region->text,
-                        $other->text,
-                        $region->placement->value
-                    ));
+                    throw new \InvalidArgumentException(
+                        sprintf(
+                            'Two text regions are both %s the bars and overlap, at columns %d and %d; '
+                            . 'a renderer draws one line per placement',
+                            $region->placement->value,
+                            $region->x,
+                            $other->x
+                        )
+                    );
                 }
             }
         }

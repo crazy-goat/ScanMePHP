@@ -133,10 +133,7 @@ final class PhpBackend implements BackendInterface
         $digits = CheckDigit::normalise(self::strip($data), self::PAYLOAD, 'DataBar Limited');
 
         if ($digits[0] !== '0' && $digits[0] !== '1') {
-            throw new \InvalidArgumentException(sprintf(
-                'DataBar Limited carries indicator digits 0 and 1 only, got: %s',
-                $digits[0]
-            ));
+            throw new \InvalidArgumentException('DataBar Limited carries indicator digits 0 and 1 only');
         }
 
         return $digits;

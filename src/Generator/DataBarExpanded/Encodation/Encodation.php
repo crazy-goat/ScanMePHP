@@ -159,13 +159,10 @@ final class Encodation
         $expected = CheckDigit::checkDigit(substr($gtin, 0, 13));
 
         if ((int) $gtin[13] !== $expected) {
-            throw new \InvalidArgumentException(sprintf(
-                'The GTIN %s has check digit %s where %d is required; DataBar Expanded does not '
-                    . 'carry the digit, so an incorrect one would be silently replaced',
-                $gtin,
-                $gtin[13],
-                $expected
-            ));
+            throw new \InvalidArgumentException(
+                'The GTIN has a wrong check digit; DataBar Expanded does not carry the digit, so an incorrect one '
+                . 'would be silently replaced'
+            );
         }
     }
 

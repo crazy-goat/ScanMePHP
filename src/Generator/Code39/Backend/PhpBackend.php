@@ -93,11 +93,14 @@ final readonly class PhpBackend implements BackendInterface
         }
 
         if (!Charset::isEncodable($data)) {
-            throw new \InvalidArgumentException(sprintf(
-                'Code 39 accepts only %s; use Code 39 Extended for the rest of ASCII, got: %s',
-                Charset::CHARACTERS,
-                $data
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'Code 39 accepts only %s; use Code 39 Extended for the rest of ASCII, '
+                    . 'got another byte at position %d',
+                    Charset::CHARACTERS,
+                    strspn($data, Charset::CHARACTERS)
+                )
+            );
         }
 
         return $data;
