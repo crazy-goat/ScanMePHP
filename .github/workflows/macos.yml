@@ -4,7 +4,7 @@ name: macOS
 # pull request.
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:

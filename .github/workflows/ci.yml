@@ -99,8 +99,8 @@ jobs:
     # Ghostscript rasterizes the PDF in the ImagickRenderer tests.
     - name: Install Ghostscript
       run: |
-        sudo apt-get update
-        sudo apt-get install -y ghostscript
+        sudo apt-get -o Acquire::Retries=3 update
+        sudo apt-get -o Acquire::Retries=3 install -y ghostscript
 
     - name: Validate composer.json and composer.lock
       run: composer validate --strict
