@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
   below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
   An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
+- The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
+  matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
+  peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
 
 ### Deprecated
 
@@ -81,25 +84,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts. It will be removed in 2.0.0 (#175).
 - `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
   removed in 2.0.0 (#49).
-
-### Changed
-
-- The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
-  matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
-  peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
-### Added
-
-- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
-  directory that is not writable, a pinned checksum passed to `download()` and
-  `downloadForCurrentPlatform()` (#123).
-- With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
-  library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
-  the skip message says how to build it (#125).
-- A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
-  library (#178).
 
 ### Fixed
 
