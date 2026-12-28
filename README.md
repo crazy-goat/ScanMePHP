@@ -103,7 +103,7 @@ When you install or update the package via Composer, and you have
    Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
    FrankenPHP) or a debug build the plugin skips it
 3. Fall back to FFI library if extension is not available
-4. Use pure PHP encoder as final fallback — works everywhere
+4. Use pure PHP encoder as final fallback — works on every 64-bit PHP 8.4+
 
 If no binary matches your platform, the extension can be installed with
 [PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`.
@@ -843,7 +843,7 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 
 ## Requirements
 
-- PHP >= 8.4
+- PHP >= 8.4 (64-bit)
 - No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
