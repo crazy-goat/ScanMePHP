@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Namespaced stand-ins that shadow the globals inside the library, so that the
- * Linux detection runs on any host and every probe is counted. Load this only in
+ * platform detection runs on any host and every probe is counted. Load this only in
  * a separate process: the definitions cannot be undone. Not named *.php so that
  * PHPStan and Rector do not apply these definitions to src/.
  */
@@ -13,7 +13,12 @@ namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Tests\DetectionProbes;
 
-const PHP_OS_FAMILY = 'Linux';
+\define(__NAMESPACE__ . '\PHP_OS_FAMILY', DetectionProbes::$osFamily);
+
+function php_uname(string $mode = 'a'): string
+{
+    return DetectionProbes::$machine ?? \php_uname($mode);
+}
 
 function shell_exec(string $command): string|false|null
 {

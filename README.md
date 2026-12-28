@@ -809,6 +809,9 @@ It looks for the library in these two places, in this order:
 2. `clib/build/libscanme_qr.so` (Linux) or `clib/build/libscanme_qr.dylib` (macOS), inside the
    ScanMePHP package directory (`vendor/crazy-goat/scanmephp/` in a Composer project)
 
+On a system or processor without a platform name (for example riscv64 or FreeBSD), only the second
+place is searched.
+
 A library that any user on the machine can replace is skipped, and the next place or the next
 encoder is used. This is the case when other users can write to the file (`chmod o+w`), or to its
 directory and the directory has no sticky bit. For a symlink, the directory of the target counts
