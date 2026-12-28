@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The pure-PHP encoder picks the mask about four times faster for versions 28-40, so a
+  whole v40 encode takes less than half the time. The chosen mask and the output are the same
+  (#101).
 - PHPStan runs at level 5 (was 4).
 - The C and C++ sources in `clib/` and `php-ext/` are formatted with clang-format
   (whitespace only).
