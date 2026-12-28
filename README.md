@@ -294,10 +294,10 @@ Prebuilt FFI library binaries are available for:
 | macOS Intel | `libscanme_qr-macos-x86_64.dylib` |
 | macOS Apple Silicon | `libscanme_qr-macos-arm64.dylib` |
 
-> **Windows:** no prebuilt binaries are published. ScanMePHP still works —
-> it falls back to the pure-PHP encoder, which needs no extension and no FFI.
-> For native speed on Windows, build `clib/` from source with MSVC and point
-> `FfiEncoder` at the resulting `scanme_qr.dll`.
+> **Windows:** only the pure-PHP path (no extension, no FFI) is expected to work, and CI does not
+> run the test suite on Windows, so it is not tested. No prebuilt binaries are published. You can
+> build `clib/` with MSVC and point `FfiEncoder` at the resulting `scanme_qr.dll`, but that is
+> not tested either.
 
 ## Quick Start
 
@@ -782,7 +782,8 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 
 ## Requirements
 
-- PHP >= 8.4
+- PHP >= 8.4 (CI tests 8.4 and 8.5 on Linux)
+- On Windows only the pure-PHP path is expected to work, and it is not tested
 - No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
