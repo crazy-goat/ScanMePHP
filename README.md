@@ -247,7 +247,7 @@ If the PHP extension is not available, the plugin will download the FFI library 
 #### Manual Binary Installation
 
 If auto-download doesn't work, you can manually download a binary from the
-[GitHub releases page](https://github.com/crazy-goat/scanmephp/releases). Put it in the
+[GitHub releases page](https://github.com/crazy-goat/ScanMePHP/releases). Put it in the
 package directory and keep the file name from the table below:
 
 ```bash
