@@ -117,6 +117,7 @@ class MicroQrReferenceTest extends TestCase
         string $ecc,
         int $mask,
         string $segments,
+        string $expected,
     ): void {
         $number = (int) substr($version, 1);
 

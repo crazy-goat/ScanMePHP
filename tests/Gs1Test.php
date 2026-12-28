@@ -101,7 +101,7 @@ class Gs1Test extends TestCase
     }
 
     #[DataProvider('refusedProvider')]
-    public function testTheFacadeRefusesItTooAndSaysWhatIsAccepted(string $data): void
+    public function testTheFacadeRefusesItTooAndSaysWhatIsAccepted(string $data, string $message): void
     {
         $this->expectException(UnsupportedDataException::class);
         $this->scanme->generate($data, Symbology::Gs1128);
@@ -238,7 +238,7 @@ class Gs1Test extends TestCase
     }
 
     #[DataProvider('refusedProvider')]
-    public function testTheMatrixRefusesTheSamePayloads(string $data): void
+    public function testTheMatrixRefusesTheSamePayloads(string $data, string $message): void
     {
         $this->assertFalse((new Gs1DataMatrixGenerator())->canEncode($data), $data);
 

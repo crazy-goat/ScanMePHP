@@ -165,7 +165,7 @@ class AustraliaPostTest extends TestCase
      * with itself.
      */
     #[DataProvider('fieldProvider')]
-    public function testTheParityMakesTheWholeSymbolACodeword(string $data): void
+    public function testTheParityMakesTheWholeSymbolACodeword(string $data, int $width): void
     {
         $states = Patterns::states($this->generate($data));
         $letters = array_column(Bars::STATES, 'value');
@@ -272,7 +272,7 @@ class AustraliaPostTest extends TestCase
 
     /** The filler is a tracker bar, and there is at most one per field. */
     #[DataProvider('fieldProvider')]
-    public function testAFieldIsPaddedByAtMostOneBar(string $data): void
+    public function testAFieldIsPaddedByAtMostOneBar(string $data, int $width): void
     {
         $payload = Payload::of($data);
         $written = \strlen($payload->customerInformation)

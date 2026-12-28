@@ -19,6 +19,7 @@ use CrazyGoat\ScanMePHP\ModuleShape;
 use CrazyGoat\ScanMePHP\Scanme;
 use CrazyGoat\ScanMePHP\Symbol;
 use CrazyGoat\ScanMePHP\Symbology;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,9 +54,8 @@ class DataMatrixTest extends TestCase
      * The data regions must tile the symbol exactly, and their area must
      * account for every codeword bit. Four modules may be left over — the
      * sizes that finish with a fixed 2×2 corner — but nothing else.
-     *
-     * @dataProvider specProvider
      */
+    #[DataProvider('specProvider')]
     public function testEachSizeIsGeometricallyConsistent(SymbolSpec $spec): void
     {
         $this->assertSame(
@@ -104,9 +104,8 @@ class DataMatrixTest extends TestCase
      * one module, and every module holds either a bit or one of the fixed
      * corner modules. A layout that merely looks plausible but drops or
      * duplicates a bit would produce a symbol no scanner can read.
-     *
-     * @dataProvider specProvider
      */
+    #[DataProvider('specProvider')]
     public function testPlacementIsABijectionBetweenModulesAndCodewordBits(SymbolSpec $spec): void
     {
         $map = Placement::map($spec->mappingRows(), $spec->mappingCols());
@@ -175,7 +174,7 @@ class DataMatrixTest extends TestCase
         }
     }
 
-    /** @dataProvider specProvider */
+    #[DataProvider('specProvider')]
     public function testPlacementIsCachedPerSizeAndStable(SymbolSpec $spec): void
     {
         $first = Placement::map($spec->mappingRows(), $spec->mappingCols());
@@ -208,7 +207,7 @@ class DataMatrixTest extends TestCase
         yield 'the top byte' => ["\xff", [235, 128]];
     }
 
-    /** @dataProvider encodationProvider */
+    #[DataProvider('encodationProvider')]
     public function testAsciiEncodation(string $data, array $expected): void
     {
         $this->assertSame($expected, AsciiEncodation::encode($data));
@@ -337,9 +336,8 @@ class DataMatrixTest extends TestCase
     /**
      * Whatever the size or block count, the recovered codewords must be the
      * encoded data, its padding, and error correction that verifies.
-     *
-     * @dataProvider payloadProvider
      */
+    #[DataProvider('payloadProvider')]
     public function testEveryPayloadRoundTripsWithVerifiableErrorCorrection(string $data): void
     {
         $symbol = $this->generator->generate($data);
@@ -373,7 +371,7 @@ class DataMatrixTest extends TestCase
         }
     }
 
-    /** @dataProvider payloadProvider */
+    #[DataProvider('payloadProvider')]
     public function testTheFinderPatternFramesEveryDataRegion(string $data): void
     {
         $symbol = $this->generator->generate($data);

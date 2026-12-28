@@ -11,6 +11,7 @@ use CrazyGoat\ScanMePHP\Renderer\Options\PngOptions;
 use CrazyGoat\ScanMePHP\Scanme;
 use CrazyGoat\ScanMePHP\Symbol;
 use CrazyGoat\ScanMePHP\Symbology;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -79,7 +80,7 @@ class LinearSymbologyTest extends TestCase
         yield 'long tail digits' => ['X1234567890', 9];   // B, then C for the run
     }
 
-    /** @dataProvider code128WidthProvider */
+    #[DataProvider('code128WidthProvider')]
     public function testCode128WidthFollowsTheSymbolCharacterCount(string $data, int $characters): void
     {
         $symbol = $this->code128->generate($data);
@@ -232,7 +233,7 @@ class LinearSymbologyTest extends TestCase
         yield 'utf-8 beyond ascii' => ['zażółć'];
     }
 
-    /** @dataProvider code128RejectedProvider */
+    #[DataProvider('code128RejectedProvider')]
     public function testCode128RejectsWhatItCannotEncode(string $data): void
     {
         $this->assertFalse($this->code128->canEncode($data));
@@ -295,7 +296,7 @@ class LinearSymbologyTest extends TestCase
         yield 'check digit zero' => ['000000000000', '0000000000000'];
     }
 
-    /** @dataProvider ean13Provider */
+    #[DataProvider('ean13Provider')]
     public function testEan13NormalisesAndVerifiesTheCheckDigit(string $data, string $expected): void
     {
         $symbol = $this->ean13->generate($data);
@@ -325,7 +326,7 @@ class LinearSymbologyTest extends TestCase
         yield 'spaces' => ['5901234 12345'];
     }
 
-    /** @dataProvider ean13RejectedProvider */
+    #[DataProvider('ean13RejectedProvider')]
     public function testEan13RejectsMalformedInput(string $data): void
     {
         $this->assertFalse($this->ean13->canEncode($data));

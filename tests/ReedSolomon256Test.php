@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\Encoding\ReedSolomon256;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -101,7 +102,7 @@ class ReedSolomon256Test extends TestCase
         yield 'data matrix' => [ReedSolomon256::forDataMatrix()];
     }
 
-    /** @dataProvider fieldProvider */
+    #[DataProvider('fieldProvider')]
     public function testEccIsTheRequestedLengthAndWithinTheField(ReedSolomon256 $field): void
     {
         mt_srand(20260902);
@@ -121,7 +122,7 @@ class ReedSolomon256Test extends TestCase
         }
     }
 
-    /** @dataProvider fieldProvider */
+    #[DataProvider('fieldProvider')]
     public function testAllZeroDataHasAllZeroEcc(ReedSolomon256 $field): void
     {
         // The remainder of the zero polynomial is zero in any field, so this
@@ -129,7 +130,7 @@ class ReedSolomon256Test extends TestCase
         $this->assertSame(array_fill(0, 10, 0), $field->encode(array_fill(0, 20, 0), 10));
     }
 
-    /** @dataProvider fieldProvider */
+    #[DataProvider('fieldProvider')]
     public function testEncodingIsDeterministicAndTablesAreReusable(ReedSolomon256 $field): void
     {
         $data = [1, 2, 3, 250, 251, 0, 255];
@@ -141,7 +142,7 @@ class ReedSolomon256Test extends TestCase
         $this->assertNotSame($first, $field->encode($data, 13), 'a different ECC count is a different code');
     }
 
-    /** @dataProvider fieldProvider */
+    #[DataProvider('fieldProvider')]
     public function testASingleChangedDataByteChangesTheEcc(ReedSolomon256 $field): void
     {
         $data = array_fill(0, 16, 7);

@@ -104,6 +104,7 @@ class RmqrReferenceTest extends TestCase
         string $size,
         string $ecc,
         string $segments,
+        string $expected,
     ): void {
         $index = $this->index($size);
 

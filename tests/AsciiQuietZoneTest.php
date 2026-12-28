@@ -7,6 +7,7 @@ use CrazyGoat\ScanMePHP\Renderer\AsciiRenderer;
 use CrazyGoat\ScanMePHP\Renderer\AsciiStyle;
 use CrazyGoat\ScanMePHP\Renderer\Options\AsciiOptions;
 use CrazyGoat\ScanMePHP\Symbol;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -71,7 +72,7 @@ class AsciiQuietZoneTest extends TestCase
         yield 'half blocks inverted' => [AsciiStyle::HalfBlocks, true, 2];
     }
 
-    /** @dataProvider styleProvider */
+    #[DataProvider('styleProvider')]
     public function testQuietZoneIsSymmetricAndSpecSized(AsciiStyle $style, bool $invert, int $expected): void
     {
         $symbol = $this->symbol();

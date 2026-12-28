@@ -105,7 +105,8 @@ class AztecReferenceTest extends TestCase
         int $size,
         int $layers,
         string $kind,
-        int $dataWords
+        int $dataWords,
+        string $modules
     ): void {
         $symbol = Scanme::create()->generate($payload, Symbology::Aztec, new AztecOptions(size: $size));
 
@@ -164,7 +165,7 @@ class AztecReferenceTest extends TestCase
         }
 
         $this->assertSame(
-            array_values(array_merge($oracle['compact'], $oracle['full'])),
+            array_merge($oracle['compact'], $oracle['full']),
             Specs::sizes(),
             'Specs::sizes() must list every size and nothing else'
         );
