@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `DataEncoder` throws `InvalidDataException` for an invalid or incomplete Kanji byte pair. It
+  skipped the pair, so the data did not match the character count (#78).
 - `QRCodeConfig` throws `InvalidConfigurationException` for a version outside 0-40, and when
   `version` and `size` differ (#77).
 - A fixed version is no longer ignored by the FFI encoder, the `scanmeqr` extension or a custom
