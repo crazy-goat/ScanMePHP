@@ -72,6 +72,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
 
+### Security
+
+- `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
+  version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
+  downloads nothing when the version is unknown or is not a release version (#81, #50).
+
 ## [0.6.0] - 2026-12-28
 
 ### Added
