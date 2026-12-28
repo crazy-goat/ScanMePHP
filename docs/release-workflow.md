@@ -32,7 +32,7 @@ already holds the planned version. Change the milestone title if the plan change
 ## 3. Prepare the CHANGELOG (pull request)
 
 ```bash
-git switch -c chore/release-vX.Y.Z
+git switch main && git pull --ff-only && git switch -c chore/release-vX.Y.Z
 ```
 
 In `CHANGELOG.md`:
@@ -70,6 +70,8 @@ Then do these steps in order. `X.Y.Z` is the new version.
    gh run watch <run-id> --exit-status
    ```
 
+   If the run fails, fix the cause, commit, push, and do steps 3 and 4 again.
+
 5. Pin the checksums. This writes `checksums.json`:
 
    ```bash
@@ -89,8 +91,14 @@ Then do these steps in order. `X.Y.Z` is the new version.
    gh pr create --title "chore: release vX.Y.Z" --fill
    ```
 
-8. Wait for `ci-ok`, then squash merge. If you merge `main` into the branch first and this changes
-   `clib/`, `php-ext/`, `src/ffi` or `.github/workflows/release-build.yml`, do steps 3 to 6 again.
+8. Wait for `ci-ok`, then squash merge. If `main` moved, first merge it into the branch and push:
+
+   ```bash
+   git fetch origin && git merge origin/main && git push
+   ```
+
+   If this merge changes `clib/`, `php-ext/`, `src/ffi` or `.github/workflows/release-build.yml`,
+   do steps 3 to 6 again after the push. Then wait for `ci-ok` again.
 
    ```bash
    gh pr merge --squash --delete-branch
@@ -100,11 +108,17 @@ Then do these steps in order. `X.Y.Z` is the new version.
    run this check before the tag (a manual run of the workflow skips the release job):
 
    ```bash
-   git switch <default-branch> && git pull --ff-only
+   git switch main && git pull --ff-only
    mkdir -p ~/tmp && bin/verify-release.sh vX.Y.Z "$(mktemp -d ~/tmp/verify.XXXXXX)"
    ```
 
-   If it fails, do not tag. Make a new release branch, do steps 3 to 8 again, then repeat this step.
+   If it fails, do not tag. Make the release branch again from the default branch and push it:
+
+   ```bash
+   git switch -c chore/release-vX.Y.Z && git push -u origin chore/release-vX.Y.Z
+   ```
+
+   Then do steps 3 to 8 again, and repeat this step.
 
 10. Tag (section 4).
 
@@ -115,10 +129,10 @@ push the tag within 90 days of the build run. After that, build and pin again.
 
 ## 4. Tag
 
-After step 9 passes, tag that commit on the default branch with an **annotated** tag:
+After step 9 passes, tag the commit that it checked with an **annotated** tag. You are still on that
+commit. Do not pull between step 9 and the tag: a new commit on the default branch is not checked.
 
 ```bash
-git switch <default-branch> && git pull --ff-only
 git tag -a vX.Y.Z -m "Release vX.Y.Z"
 git push origin vX.Y.Z
 ```

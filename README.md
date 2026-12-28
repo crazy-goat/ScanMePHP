@@ -71,7 +71,7 @@ without a pin, ignore `COMPOSER_DISABLE_NETWORK`, and do not print the URL.
 
 Limits of the current protection:
 
-- No release is signed. Releases up to v0.5.3 have no `checksums.json`, so the setting does nothing
+- No release is signed. Releases up to v0.6.0 have no `checksums.json`, so the setting does nothing
   with them. Releases up to v0.5.2 have no `checksums.txt` either: a pin that you compute from a
   download detects later changes only, not a release that was already bad.
 - In v0.5.2 and older, a failed download can leave a broken file at the final path, which
