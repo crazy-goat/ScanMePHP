@@ -117,7 +117,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The ASCII renderers no longer need `ext-mbstring`, which `composer.json` did not require (#345).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).
@@ -195,6 +194,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AGENTS.md` names the real namespace, `CrazyGoat\ScanMePHP\` (#153).
 - README and `BENCHMARK.md` use the real class name `NativeEncoder`, state one speed range and
   no longer claim that 32-bit PHP works (#153).
+- The ASCII renderers no longer need `ext-mbstring`, which `composer.json` did not require (#345).
 
 ### Security
 
@@ -207,12 +207,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
 - The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
   (#59).
-- The ASCII renderers remove control characters from the label, so a label cannot send escape
-  sequences to the terminal. Line breaks and tabs become a space, and bytes that are not valid
-  UTF-8 become U+FFFD (#345).
-- The ASCII and HTML renderers throw `InvalidConfigurationException` before they allocate memory
-  when the output would be larger than 500 modules per side, quiet zone included. The SVG and HTML
-  renderers throw it when the image would be wider than 100000 pixels (#345).
 - `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
   would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
   now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
@@ -223,6 +217,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when that file cannot be read or names no libc (#61).
 - The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
   trailing newline. Only such a version becomes part of the download URL (#55).
+- The ASCII renderers remove control characters from the label, so a label cannot send escape
+  sequences to the terminal. Line breaks and tabs become a space, and bytes that are not valid
+  UTF-8 become U+FFFD (#345).
+- The ASCII and HTML renderers throw `InvalidConfigurationException` before they allocate memory
+  when the output would be larger than 500 modules per side, quiet zone included. The SVG and HTML
+  renderers throw it when the image would be wider than 100000 pixels (#345).
 
 ## [0.6.0] - 2026-12-28
 
