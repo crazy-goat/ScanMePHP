@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `new QRCode()` no longer throws `FFI\Exception` when a native library file exists but FFI
+  cannot use it: `ffi.enable` blocks FFI (also the default `preload` in a web SAPI) or the
+  library cannot be loaded. It uses the next encoder. An `FfiEncoder` that you create yourself
+  still throws. README now says which `ffi.enable` value the library needs (#295).
 - The Composer plugin asks for the extension file names that releases publish (`-php8.4.so`, not
   `-php84.so`), so it can download the prebuilt extension. A checksum pinned in
   `extra.scanmephp.checksums` must use the same name (#281).

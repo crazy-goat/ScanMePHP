@@ -43,10 +43,7 @@ class FfiEncoder implements EncoderInterface
             );
         }
 
-        $this->ffi = self::$instances[$libraryPath] ??= FFI::cdef(
-            (string) file_get_contents(__DIR__ . '/ffi/scanme_qr.h'),
-            $libraryPath
-        );
+        $this->ffi = self::load($libraryPath);
     }
 
     public function encode(
@@ -91,7 +88,8 @@ class FfiEncoder implements EncoderInterface
      * Single source of truth for the FFI library path resolution used by both
      * QRCode::createDefaultEncoder() and NativeEncoder's no-extension fallback.
      * Returns the first usable library path (vendor binary first, then local
-     * build), or null when none is available (including when ext-ffi is absent).
+     * build), or null when none is available: ext-ffi is absent, ffi.enable blocks
+     * FFI calls here, or no library file can be loaded.
      * The answer, null included, is looked up once per request
      * (once per process in CLI and long-running workers).
      */
@@ -107,16 +105,44 @@ class FfiEncoder implements EncoderInterface
     private static function findLibraryPath(): ?string
     {
         $vendorBinary = dirname(__DIR__) . '/../../crazy-goat/scanmephp/ffi-binaries/' . PlatformDetector::getCurrentPlatformBinaryName();
-        if (self::isAvailable($vendorBinary)) {
+        if (self::isLoadable($vendorBinary)) {
             return $vendorBinary;
         }
 
         $localBuild = self::localBuildPath();
-        if (self::isAvailable($localBuild)) {
+        if (self::isLoadable($localBuild)) {
             return $localBuild;
         }
 
         return null;
+    }
+
+    /**
+     * ext-ffi and the file are not enough: FFI::cdef() still throws when
+     * ffi.enable blocks FFI (the default "preload" does in a web SAPI) or when the
+     * file is not a usable library. The instance it builds is kept for the encoders.
+     */
+    private static function isLoadable(string $libraryPath): bool
+    {
+        if (!self::isAvailable($libraryPath)) {
+            return false;
+        }
+
+        try {
+            self::load($libraryPath);
+        } catch (\FFI\Exception) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static function load(string $libraryPath): FFI
+    {
+        return self::$instances[$libraryPath] ??= FFI::cdef(
+            (string) file_get_contents(__DIR__ . '/ffi/scanme_qr.h'),
+            $libraryPath
+        );
     }
 
     /**

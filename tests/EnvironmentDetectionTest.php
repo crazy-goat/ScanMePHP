@@ -42,7 +42,16 @@ class EnvironmentDetectionTest extends TestCase
 
     public function testResolvedLibraryPathIsReused(): void
     {
+        if (!\extension_loaded('ffi')) {
+            $this->markTestSkipped('requires ext-ffi');
+        }
+
         DetectionProbes::$libraryExists = true;
+        // There is no real file to load, so hand FfiEncoder a ready handle for the
+        // first candidate, the vendor binary.
+        $vendorBinary = dirname((string) (new \ReflectionClass(FfiEncoder::class))->getFileName(), 2)
+            . '/../../crazy-goat/scanmephp/ffi-binaries/' . PlatformDetector::getCurrentPlatformBinaryName();
+        (new \ReflectionProperty(FfiEncoder::class, 'instances'))->setValue(null, [$vendorBinary => \FFI::cdef()]);
         $path = FfiEncoder::resolveLibraryPath();
         $fileChecks = DetectionProbes::$fileExists;
 
