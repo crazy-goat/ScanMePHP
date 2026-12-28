@@ -122,6 +122,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   selection and about 0.2 KB instead of 516 KB for a clone at version 40 (#347).
 - `bench/benchmark_all.php` stops with an error without the FFI library, as
   `benchmark_encoder.php` does (#348).
+- `composer.json` pins exact versions of PHP-CS-Fixer, PHPStan and Rector. A new tool release can
+  no longer change the lint result. Dependabot updates the pins (#251).
 
 ### Deprecated
 
