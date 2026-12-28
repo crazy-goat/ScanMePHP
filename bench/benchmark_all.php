@@ -33,15 +33,20 @@ function bench(callable $fn, int $n): float
     return (hrtime(true) - $t) / 1e6 / $n;
 }
 
+if (!FfiEncoder::isAvailable($libraryPath)) {
+    fwrite(STDERR, "FFI library not available: {$libraryPath}\n");
+    fwrite(STDERR, "Build clib first (see AGENTS.md) and enable ext-ffi.\n");
+    exit(1);
+}
+
 $fastAvailable = PHP_INT_SIZE >= 8;
-$ffiAvailable  = FfiEncoder::isAvailable($libraryPath);
 $extAvailable  = $extLoaded && class_exists('CrazyGoat\ScanMePHP\NativeEncoder');
 
 echo "=== Encoder benchmark — {$iterations} iterations per case ===\n";
 echo "PHP Encoder:      available\n";
 echo "FastEncoder:      " . ($fastAvailable ? "available (64-bit PHP)" : "NOT available (requires 64-bit PHP)") . "\n";
-echo "FfiEncoder:       " . ($ffiAvailable  ? "available ({$libraryPath})" : "NOT available (build clib first)") . "\n";
-echo "NativeEncoder: " . ($extAvailable  ? "available (php-ext loaded)" : "NOT available (load php-ext first)") . "\n";
+echo "FfiEncoder:       available ({$libraryPath})\n";
+echo "NativeEncoder:    " . ($extAvailable  ? "available (php-ext loaded)" : "NOT available (load php-ext first)") . "\n";
 echo "\n";
 
 $fmt = "%-22s  %10s  %10s  %10s  %10s  %8s  %8s  %8s\n";
@@ -55,22 +60,22 @@ foreach ($testCases as $tc) {
     // Create fresh encoders for each test case to avoid cache effects
     $phpEncoder  = new Encoder();
     $fastEncoder = $fastAvailable ? new FastEncoder() : null;
-    $ffiEncoder  = $ffiAvailable  ? new FfiEncoder($libraryPath) : null;
+    $ffiEncoder  = new FfiEncoder($libraryPath);
     $extEncoder  = $extAvailable  ? new NativeEncoder() : null;
 
     $phpMs  = bench(fn() => $phpEncoder->encode($data, $ecl), $iterations);
     $fastMs = $fastEncoder !== null ? bench(fn() => $fastEncoder->encode($data, $ecl), $iterations) : null;
-    $ffiMs  = $ffiEncoder  !== null ? bench(fn() => $ffiEncoder->encode($data, $ecl), $iterations)  : null;
+    $ffiMs  = bench(fn() => $ffiEncoder->encode($data, $ecl), $iterations);
     $extMs  = $extEncoder  !== null ? bench(fn() => $extEncoder->encode($data, $ecl), $iterations)  : null;
 
     printf($fmt,
         $tc['label'],
         number_format($phpMs, 3),
         $fastMs !== null ? number_format($fastMs, 3) : 'N/A',
-        $ffiMs  !== null ? number_format($ffiMs,  3) : 'N/A',
+        number_format($ffiMs,  3),
         $extMs  !== null ? number_format($extMs,  3) : 'N/A',
         $fastMs !== null ? sprintf('%.2fx', $phpMs / $fastMs) : 'N/A',
-        $ffiMs  !== null ? sprintf('%.2fx', $phpMs / $ffiMs)  : 'N/A',
+        sprintf('%.2fx', $phpMs / $ffiMs),
         $extMs  !== null ? sprintf('%.2fx', $phpMs / $extMs) : 'N/A',
     );
 }
@@ -83,7 +88,5 @@ if ($extAvailable) {
     if ($fastAvailable) {
         echo "NativeEncoder is ~" . number_format($fastMs / $extMs, 1) . "x faster than FastEncoder\n";
     }
-    if ($ffiAvailable) {
-        echo "NativeEncoder is ~" . number_format($ffiMs / $extMs, 1) . "x faster than FfiEncoder\n";
-    }
+    echo "NativeEncoder is ~" . number_format($ffiMs / $extMs, 1) . "x faster than FfiEncoder\n";
 }

@@ -22,9 +22,8 @@ class Matrix
      * @var list<bool|int>|string
      */
     private array|string $data;
-    private readonly int $version;
-    private readonly int $size;
-
+    private int $version;
+    private int $size;
     /** @var bool[]|null Lazily computed reserved bitmap (flat) */
     private ?array $reserved = null;
 
@@ -40,8 +39,26 @@ class Matrix
      * @param bool $normalized Pass false when $data holds 0/1 ints instead of
      *        bools; the public raw getters then convert lazily on first use.
      * @throws InvalidConfigurationException for a version outside 1-40
+     * @throws \InvalidArgumentException when $data does not hold size*size entries
      */
     public function __construct(int $version, ?array $data = null, bool $normalized = true)
+    {
+        $this->setVersion($version);
+
+        if ($data !== null && \count($data) !== $this->size * $this->size) {
+            throw new \InvalidArgumentException(sprintf(
+                'Module data for version %d must hold %d entries, got %d',
+                $version,
+                $this->size * $this->size,
+                \count($data)
+            ));
+        }
+
+        $this->data = $data ?? array_fill(0, $this->size * $this->size, false);
+        $this->normalized = $data === null || $normalized;
+    }
+
+    private function setVersion(int $version): void
     {
         if ($version < 1 || $version > 40) {
             throw InvalidConfigurationException::invalidMatrixVersion($version);
@@ -49,8 +66,6 @@ class Matrix
 
         $this->version = $version;
         $this->size = 17 + ($version * 4);
-        $this->data = $data ?? array_fill(0, $this->size * $this->size, false);
-        $this->normalized = $data === null || $normalized;
     }
 
     /**
@@ -63,7 +78,9 @@ class Matrix
      */
     public static function fromModuleString(int $version, string $modules): self
     {
-        $matrix = new self($version, [], normalized: false);
+        // Skips the constructor, which allocates or checks a module array that is not needed here.
+        $matrix = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
+        $matrix->setVersion($version);
         if (\strlen($modules) !== $matrix->size * $matrix->size) {
             throw new \InvalidArgumentException(sprintf(
                 'Module string for version %d must hold %d bytes, got %d',
@@ -73,6 +90,7 @@ class Matrix
             ));
         }
         $matrix->data = $modules;
+        $matrix->normalized = false;
 
         return $matrix;
     }
@@ -222,8 +240,6 @@ class Matrix
         $this->assertPackable();
         $size = $this->size;
         $data = $this->data;
-        $size = $this->size;
-        $data = $this->data;
         $rows = [];
         for ($y = 0; $y < $size; $y++) {
             $val = 0;
@@ -326,19 +342,30 @@ class Matrix
 
     /**
      * Backward-compatible setData() — accepts nested bool[][].
+     *
+     * @throws \InvalidArgumentException when $data is not size rows of size modules
      */
     public function setData(array $data): void
     {
-        $this->normalized = true;
-        $this->moduleString = null;
         $size = $this->size;
+        $error = sprintf('Matrix data for version %d must hold %d rows of %d modules', $this->version, $size, $size);
+        if (\count($data) !== $size) {
+            throw new \InvalidArgumentException($error);
+        }
+
         $flat = [];
         for ($y = 0; $y < $size; $y++) {
+            $row = $data[$y] ?? null;
+            if (!\is_array($row) || \count($row) !== $size) {
+                throw new \InvalidArgumentException($error);
+            }
             for ($x = 0; $x < $size; $x++) {
-                $flat[] = $data[$y][$x];
+                $flat[] = $row[$x] ?? throw new \InvalidArgumentException($error);
             }
         }
         $this->data = $flat;
+        $this->normalized = true;
+        $this->moduleString = null;
     }
 
     private const ALIGNMENT_POSITIONS = [
@@ -493,11 +520,15 @@ class Matrix
 
     public function clone(): self
     {
-        $clone = new self($this->version);
+        // Always a plain Matrix, without a new module array and without __clone() of a subclass.
+        $clone = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
+        $clone->version = $this->version;
+        $clone->size = $this->size;
         $clone->data = $this->data;
         $clone->normalized = $this->normalized;
         $clone->moduleString = $this->moduleString;
         $clone->reserved = $this->reserved;
+
         return $clone;
     }
 }

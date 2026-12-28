@@ -114,6 +114,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not change (#116).
 - Composer now requires 64-bit PHP (`php-64bit`). On 32-bit PHP the default `QRCode` and
   `PngRenderer` failed; only `Encoder` with mode other than Byte or with version 28-40 worked (#342).
+- The message of `InvalidDataException` for data that does not fit the forced mode gives the length
+  of the data and the mode, not the data, which can be secret (#347).
+- `new Matrix()` with module data of the wrong length and `Matrix::setData()` with a wrong grid throw
+  `InvalidArgumentException`. A refused `setData()` does not change the matrix (#347).
+- Mask selection and `Matrix::clone()` use less memory: about 0.5 MB instead of 1.2 MB for mask
+  selection and about 0.2 KB instead of 516 KB for a clone at version 40 (#347).
+- `bench/benchmark_all.php` stops with an error without the FFI library, as
+  `benchmark_encoder.php` does (#348).
 
 ### Deprecated
 
@@ -127,6 +135,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `cpuid.hpp`, which nothing included, and the `shr()`/`shl()` helpers, which shifted by 64 for a
   zero shift. The SIMD mask kernels do not change. Wrong comments about the alignment table are
   fixed (#98).
+- The unused C++ function `scanme_qr_debug_penalties()`, which the shared library did not export, and
+  the unused `shl1()` and `andnot()` of `Row3` (#348).
 
 ### Fixed
 
@@ -213,6 +223,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `new QRCode()` no longer throws `RuntimeException` ("Unsupported architecture" or "Unsupported
   OS") without the `scanmeqr` extension on a system or processor that has no prebuilt binaries, for
   example riscv64 or FreeBSD. It uses a library in `clib/build`, or else the PHP encoder (#350).
+- `php-ext/php_scanme_qr.h` declares the module entry of `scanmeqr` and tests
+  `COMPILE_DL_SCANMEQR` (#348).
+- `docker/test.sh shell` opens an interactive shell. The default command of the test image does not
+  use a `clib/build/` from the host: CMake stops with an error (#348).
+- `bench/benchmark_e2e.php` loads the FFI library on Linux too (#348).
+- Tests that need `ext-gd` are skipped without it, `tests/make-jobs-darwin.test.sh` passes with GNU
+  `nproc` in `PATH`, and the tests run the PHP examples of the README (#348).
 
 ### Security
 

@@ -32,15 +32,7 @@ inline Row3 shr1(Row3 r) noexcept {
     return {{(r.w[0] >> 1) | (r.w[1] << 63), (r.w[1] >> 1) | (r.w[2] << 63), r.w[2] >> 1}};
 }
 
-inline Row3 shl1(Row3 r) noexcept {
-    return {{r.w[0] << 1, (r.w[1] << 1) | (r.w[0] >> 63), (r.w[2] << 1) | (r.w[1] >> 63)}};
-}
-
 inline bool is_zero(Row3 r) noexcept { return (r.w[0] | r.w[1] | r.w[2]) == 0; }
-
-inline Row3 andnot(Row3 mask, Row3 a) noexcept {
-    return {{~mask.w[0] & a.w[0], ~mask.w[1] & a.w[1], ~mask.w[2] & a.w[2]}};
-}
 
 inline int popcnt(Row3 r) noexcept {
     return std::popcount(r.w[0]) + std::popcount(r.w[1]) + std::popcount(r.w[2]);

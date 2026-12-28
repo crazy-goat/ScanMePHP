@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Tests;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 class BenchmarkScriptTest extends TestCase
 {
-    public function testEncoderBenchmarkFailsWithoutTheNativeLibrary(): void
+    #[TestWith(['benchmark_encoder.php'])]
+    #[TestWith(['benchmark_all.php'])]
+    public function testEncoderBenchmarkFailsWithoutTheNativeLibrary(string $benchmark): void
     {
         $repository = dirname(__DIR__);
         $directory = sys_get_temp_dir() . '/scanme-bench-' . bin2hex(random_bytes(6));
@@ -16,13 +19,13 @@ class BenchmarkScriptTest extends TestCase
         mkdir($directory . '/src');
         mkdir($directory . '/vendor');
 
-        $script = $directory . '/bench/benchmark_encoder.php';
+        $script = $directory . '/bench/' . $benchmark;
         $encoder = $directory . '/src/FfiEncoder.php';
         $autoload = $directory . '/vendor/autoload.php';
 
         try {
             // A copy of FfiEncoder looks for clib/build next to itself, where there is none.
-            copy($repository . '/bench/benchmark_encoder.php', $script);
+            copy($repository . '/bench/' . $benchmark, $script);
             copy($repository . '/src/FfiEncoder.php', $encoder);
             file_put_contents($autoload, sprintf(
                 "<?php\nrequire %s;\nrequire %s;\n",

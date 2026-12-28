@@ -164,4 +164,4 @@ php bench/benchmark_encoder.php          # 200 iterations, table output
 php bench/benchmark_encoder.php 500      # 500 iterations
 ```
 
-`benchmark_encoder.php` needs the FFI library in `clib/build/` and fails without it.
+`benchmark_all.php` and `benchmark_encoder.php` need the FFI library in `clib/build/` and fail without it.

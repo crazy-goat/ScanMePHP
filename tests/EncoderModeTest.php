@@ -73,7 +73,7 @@ final class EncoderModeTest extends TestCase
     public function testDataThatDoesNotFitTheModeThrows(string $data, Mode $mode): void
     {
         $this->expectException(InvalidDataException::class);
-        $this->expectExceptionMessage(sprintf('Data "%s" is incompatible with forced encoding mode: %s', $data, $mode->name));
+        $this->expectExceptionMessage(sprintf('Data of %d bytes is incompatible with forced encoding mode: %s', strlen($data), $mode->name));
 
         (new Encoder())->encode($data, ErrorCorrectionLevel::Low, 0, $mode);
     }

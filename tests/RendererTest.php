@@ -19,6 +19,7 @@ use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
 use CrazyGoat\ScanMePHP\RendererInterface;
 use CrazyGoat\ScanMePHP\RenderOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -386,6 +387,7 @@ class RendererTest extends TestCase
         $this->assertSame($dark, $drawn);
     }
 
+    #[RequiresPhpExtension('gd')]
     public function testPngPixelsMatchMatrixAtEveryCompressionLevel(): void
     {
         [$matrix] = $this->matrices();

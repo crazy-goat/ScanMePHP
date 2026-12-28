@@ -14,6 +14,7 @@ use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
 use CrazyGoat\ScanMePHP\RenderOptions;
 use CrazyGoat\ScanMePHP\Tests\Support\Decoder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -120,6 +121,7 @@ final class DecoderRoundTripTest extends TestCase
     }
 
     /** Light modules on a dark background, quiet zone included. */
+    #[RequiresPhpExtension('gd')]
     public function testInvertedSymbolScansBack(): void
     {
         $data = 'https://github.com/crazy-goat/ScanMePHP';
