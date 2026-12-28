@@ -8,6 +8,23 @@ use Exception;
 
 class InvalidConfigurationException extends Exception
 {
+    public static function invalidVersion(int $version): self
+    {
+        return new self(sprintf(
+            'QR version must be between 0 (auto) and 40, got %d',
+            $version
+        ));
+    }
+
+    public static function conflictingVersion(int $version, int $size): self
+    {
+        return new self(sprintf(
+            'version (%d) and its deprecated alias size (%d) differ; pass only version',
+            $version,
+            $size
+        ));
+    }
+
     public static function invalidModuleSize(int $size): self
     {
         return new self(sprintf(

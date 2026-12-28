@@ -47,8 +47,18 @@ composer require crazy-goat/scanmephp
 ## Security and Supply Chain
 
 **This package can download native code during installation.** It is a Composer plugin that runs
-when `composer require`, `install` or `update` installs or updates a tagged version of ScanMePHP. Composer asks once whether you trust it (`allow-plugins`). The plugin itself does
-not ask before a download.
+when `composer require`, `install` or `update` installs or updates a tagged version of ScanMePHP. Composer asks once whether you trust it (`allow-plugins`).
+
+**The download is opt-in.** A SHA-256 pinned for the installed version in your `composer.json` is
+the opt-in; the plugin does not ask again before a download. Without a pin it starts no shell,
+creates no directory and opens no connection, and prints one line with a link to
+[Checksum Verification](#checksum-verification). It only removes a binary that is already in place
+and cannot be verified.
+
+With `COMPOSER_DISABLE_NETWORK` set, the plugin downloads nothing and prints one line. It still
+removes a binary that cannot be verified. Before each download it prints the full URL and the target
+path. v0.5.3 and older detect the platform (with a shell on Linux) and create the directories also
+without a pin, ignore `COMPOSER_DISABLE_NETWORK`, and do not print the URL.
 
 - **What and where from:** the `scanmeqr` PHP extension, or else the FFI library (needs
   `ext-ffi`), from `https://github.com/crazy-goat/ScanMePHP/releases/download/v<version>/`.
@@ -87,7 +97,8 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Binary Auto-Download
 
-When you install or update the package via Composer, the library will automatically:
+When you install or update the package via Composer, and you have
+[pinned a checksum](#checksum-verification) for that version, the plugin will:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
 2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster)
@@ -105,7 +116,12 @@ the temporary file is deleted. A binary that is already in
 `vendor/crazy-goat/scanmephp/{ext,ffi}-binaries/` is checked the same way whenever the plugin runs,
 that is when ScanMePHP is installed or updated — not on a plain `composer install` that leaves the
 installed version alone. Verification is fail-closed: without a checksum for the requested version
-and binary, nothing is kept and the plugin prints which binary it wanted.
+and binary, nothing is kept.
+
+The pin is also the opt-in. Without any valid pin for the installed version, the plugin does not try
+to download and prints one line. With a pin for another binary of that version only, it prints which
+binary it wanted and does not request it. With `COMPOSER_DISABLE_NETWORK` set (any value that PHP
+reads as true, as in Composer), nothing is downloaded.
 
 Checksums are read from `extra.scanmephp.checksums` in **your** `composer.json` — the installer
 never trusts a digest it fetched next to the binary it is checking. Every release publishes the
@@ -143,11 +159,11 @@ Until you pin a digest, `composer install` installs no native code and the pure 
 
 ### PHP Extension Installation (Recommended)
 
-The PHP extension provides the best performance. The Composer plugin will attempt to download it automatically.
+The PHP extension provides the best performance. The Composer plugin downloads it if you [pinned its checksum](#checksum-verification).
 
 #### Auto-Download
 
-During `composer install` or `composer update`, the plugin will:
+With a pinned checksum, `composer install` or `composer update` makes the plugin:
 
 1. Check if the `scanmeqr` extension is already loaded
 2. Download the appropriate prebuilt binary for your platform
@@ -235,7 +251,8 @@ CMake is only needed for the FFI library and the C++ test suite; the extension d
 
 ### FFI Library Installation
 
-If the PHP extension is not available, the plugin will download the FFI library instead.
+If the PHP extension is not available, the plugin downloads the FFI library instead, if you
+pinned its checksum.
 
 #### Requirements for Auto-Download
 
@@ -322,13 +339,16 @@ ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be
 
 | Renderer | Output | Constructor Options |
 |---|---|---|
-| `FullBlocksRenderer` | ASCII `█` blocks | `sideMargin` (int, default: 0) |
-| `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int, default: 0) |
-| `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int, default: 0) |
+| `FullBlocksRenderer` | ASCII `█` blocks | `sideMargin` (int or null, default: null) |
+| `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int or null, default: null) |
+| `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int or null, default: null) |
 | `SvgRenderer` | SVG XML | `moduleSize` (int, default: 10) |
 | `PngRenderer` | PNG image (1-bit) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
+
+The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
+left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
 
 ### ASCII — FullBlocksRenderer (default)
 
@@ -340,7 +360,7 @@ use CrazyGoat\ScanMePHP\QRCodeConfig;
 use CrazyGoat\ScanMePHP\Renderer\FullBlocksRenderer;
 
 $config = new QRCodeConfig(
-    engine: new FullBlocksRenderer(sideMargin: 4),
+    engine: new FullBlocksRenderer(),
     label: 'ScanMePHP',
 );
 $qr = new QRCode('https://example.com', $config);
@@ -357,7 +377,7 @@ Compact output — two rows per character using `▀▄█` half-block character
 use CrazyGoat\ScanMePHP\Renderer\HalfBlocksRenderer;
 
 $config = new QRCodeConfig(
-    engine: new HalfBlocksRenderer(sideMargin: 4),
+    engine: new HalfBlocksRenderer(),
 );
 ```
 
@@ -371,7 +391,7 @@ Uses `●` dots. Works in terminals without full Unicode block support.
 use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
 
 $config = new QRCodeConfig(
-    engine: new SimpleRenderer(sideMargin: 4),
+    engine: new SimpleRenderer(),
 );
 ```
 
@@ -465,7 +485,7 @@ $config = new QRCodeConfig(
     engine: new SvgRenderer(),                          // renderer instance
     errorCorrectionLevel: ErrorCorrectionLevel::Medium,  // Low, Medium, Quartile, High
     label: 'My QR Code',                                // optional label below QR
-    size: 0,                                             // QR version 1-40, 0 = auto
+    version: 0,                                          // QR version 1-40, 0 = auto
     margin: 4,                                           // quiet zone in modules
     foregroundColor: '#000000',
     backgroundColor: '#FFFFFF',
@@ -474,6 +494,9 @@ $config = new QRCodeConfig(
 );
 ```
 
+`size` is a deprecated alias of `version`. With a fixed version, `QRCode` uses the PHP `Encoder`,
+because the other encoders cannot honour it. Data that does not fit throws `DataTooLargeException`.
+
 ## Dark Mode (Inverted)
 
 `invert: true` inverts every renderer: the background and the module colours are swapped, and the
@@ -481,7 +504,7 @@ ASCII renderers swap their glyphs, so the symbol is drawn light on dark.
 
 ```php
 $config = new QRCodeConfig(
-    engine: new FullBlocksRenderer(sideMargin: 4),
+    engine: new FullBlocksRenderer(),
     invert: true,
     label: 'Dark Mode',
 );
@@ -649,6 +672,19 @@ It looks for the library in these two places, in this order:
    [Manual Binary Installation](#manual-binary-installation)
 2. `clib/build/libscanme_qr.so` (Linux) or `clib/build/libscanme_qr.dylib` (macOS), inside the
    ScanMePHP package directory (`vendor/crazy-goat/scanmephp/` in a Composer project)
+
+A library that any user on the machine can replace is skipped, and the next place or the next
+encoder is used. This is the case when other users can write to the file (`chmod o+w`), or to its
+directory and the directory has no sticky bit. For a symlink, the directory of the target counts
+too. Parent directories and the file owner are not checked, and the check is not done on Windows.
+
+To see why a library was skipped, look in the PHP error log (`stderr` on the command line, if
+`error_log` is not set). The message starts with `ScanMePHP: FFI library` and names the path to
+fix, for example with `chmod o-w <path>`. No message is written when PHP does not allow FFI. A build made with `umask 000`, for example in a Docker
+image, or a mounted directory that shows mode `0777`, is skipped in this way.
+
+This check applies only to the two places above. An `FfiEncoder` that you create yourself loads
+the path that you give it.
 
 Your project root and the current working directory are not searched. To use a library in any
 other place, pass its path to `FfiEncoder`:

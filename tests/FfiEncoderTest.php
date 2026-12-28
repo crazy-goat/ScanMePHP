@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\FfiEncoder;
 use CrazyGoat\ScanMePHP\Matrix;
+use CrazyGoat\ScanMePHP\NativeEncoder;
 use CrazyGoat\ScanMePHP\Tests\Support\RequiresFfiLibrary;
 use PHPUnit\Framework\TestCase;
 
@@ -167,5 +169,35 @@ class FfiEncoderTest extends TestCase
         $actual = (new FfiEncoder($this->libraryPath))->encode('HELLO', ErrorCorrectionLevel::Medium);
 
         $this->assertSame($expected, $actual->getData());
+    }
+
+    public function testTooMuchDataThrowsDataTooLarge(): void
+    {
+        foreach (ErrorCorrectionLevel::cases() as $level) {
+            $data = str_repeat('a', 2954);
+            $expected = DataTooLargeException::dataExceedsMaximumCapacity(2954, $level);
+
+            try {
+                (new FfiEncoder($this->libraryPath))->encode($data, $level);
+                $this->fail('No exception for level ' . $level->name);
+            } catch (DataTooLargeException $e) {
+                $this->assertSame($expected->getMessage(), $e->getMessage());
+            }
+        }
+    }
+
+    public function testNativeEncoderThrowsDataTooLarge(): void
+    {
+        foreach (ErrorCorrectionLevel::cases() as $level) {
+            $data = str_repeat('a', 2954);
+            $expected = DataTooLargeException::dataExceedsMaximumCapacity(2954, $level);
+
+            try {
+                (new NativeEncoder())->encode($data, $level);
+                $this->fail('No exception for level ' . $level->name);
+            } catch (DataTooLargeException $e) {
+                $this->assertSame($expected->getMessage(), $e->getMessage());
+            }
+        }
     }
 }
