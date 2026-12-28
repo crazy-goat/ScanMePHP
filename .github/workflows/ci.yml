@@ -83,7 +83,13 @@ jobs:
       with:
         php-version: ${{ matrix.php-version }}
         coverage: none
-        extensions: ffi, gd
+        extensions: ffi, gd, imagick
+
+    # Ghostscript rasterizes the PDF in the ImagickRenderer tests.
+    - name: Install Ghostscript
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y ghostscript
 
     - name: Validate composer.json and composer.lock
       run: composer validate --strict
