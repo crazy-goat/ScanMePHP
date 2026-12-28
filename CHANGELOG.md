@@ -27,12 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not match `clib/include/scanme_qr.h` (#250).
 - `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
   job installs clang-tidy 23.1.8 (#247).
-- Tests for `FastEncoder` with empty input and with data that fills version 40 (#129).
-- Tests for `Matrix`: size of every version, coordinates of `set()` and `get()`, writes out of range,
-  `getPackedRows()` against `getData()` and a repeated XOR mask (#130).
-- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
-  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
-  of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
 - Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
   the download of native binaries on. You copy no checksum: the package ships them in
   `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
@@ -42,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `crazy-goat/qrcode-ext` and compiles on every other system. PIE 1.3.8 to 1.3.13 always compiles;
   PIE 1.3.7 and older cannot install a release with this setting. The glibc binaries need glibc 2.34
   or newer (#30).
+- Tests for `FastEncoder` with empty input and with data that fills version 40 (#129).
+- Tests for `Matrix`: size of every version, coordinates of `set()` and `get()`, writes out of range,
+  `getPackedRows()` against `getData()` and a repeated XOR mask (#130).
+- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
+  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
+  of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
 
 ### Changed
 
@@ -71,16 +71,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
 - `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
   printed `N/A` for FFI and measured nothing (#119).
-- `QRCode::validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`.
-  Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
-  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
-  encoder must throw one of these two exceptions for data that it cannot encode (#85).
 - A release publishes the binaries of the build run that `checksums.json` names and does not build
   again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 - A refused download without a checksum throws `ChecksumMissingException`, a subclass of
   `DownloadException` (#184).
 - `PlatformDetector::getExtensionBinaryName()` returns the name of a prebuilt extension. The
   Composer plugin and the tests use it (#194).
+- `QRCode::validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`.
+  Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
+  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
+  encoder must throw one of these two exceptions for data that it cannot encode (#85).
 
 ### Deprecated
 
@@ -127,10 +127,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
   `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
   entry point rejects empty data like the other entry points (#97).
-- `DataEncoder::addTerminatorAndPadding()` throws `DataTooLargeException` for more bits than the
-  capacity. It returned too many codewords, and the excess was lost in the matrix (#83).
-- `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
-  17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
 - Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
   disabled (#94).
 - `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
@@ -143,6 +139,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (#324).
 - The deprecated `Builder` throws `BuildException` with the path when it cannot create the build
   directory, not a CMake failure (#189).
+- `DataEncoder::addTerminatorAndPadding()` throws `DataTooLargeException` for more bits than the
+  capacity. It returned too many codewords, and the excess was lost in the matrix (#83).
+- `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
+  17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
 
 ### Security
 
