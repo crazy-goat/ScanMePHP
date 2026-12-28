@@ -105,11 +105,8 @@ class PluginTest extends TestCase
     {
         foreach ([true, false] as $enabled) {
             $setting = $enabled ? 'on' : 'off';
-            $skipped = 'native binaries are off';
-            yield 'processor, native binaries ' . $setting => ['Linux', 'riscv64', $enabled,
-                $enabled ? 'Unsupported architecture: riscv64' : $skipped];
-            yield 'system, native binaries ' . $setting => ['BSD', 'amd64', $enabled,
-                $enabled ? 'Unsupported OS: BSD' : $skipped];
+            yield 'processor, native binaries ' . $setting => ['Linux', 'riscv64', $enabled, 'Unsupported architecture: riscv64'];
+            yield 'system, native binaries ' . $setting => ['BSD', 'amd64', $enabled, 'Unsupported OS: BSD'];
         }
     }
 
@@ -211,6 +208,88 @@ class PluginTest extends TestCase
         $this->assertStringNotContainsString('#checksum-verification', $output);
         foreach ($files as $file) {
             $this->assertFileDoesNotExist($file);
+        }
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function versionsWithoutPhp86(): iterable
+    {
+        yield 'last release without it' => ['0.7.0', false];
+        yield 'older release' => ['0.6.0', false];
+        yield 'next release' => ['0.7.1', true];
+    }
+
+    #[DataProvider('versionsWithoutPhp86')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testPhp86ExtensionIsRequestedOnlyFromAReleaseThatHasIt(string $version, bool $requested): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        DetectionProbes::$osFamily = 'Linux';
+        DetectionProbes::$machine = 'x86_64';
+        DetectionProbes::$maps = '/usr/lib/x86_64-linux-gnu/libc.so.6';
+        require dirname(__DIR__) . '/fixtures/detection-stubs.inc';
+
+        $name = 'php-ext-linux-glibc-x86_64-php8.6.so';
+        $plugin = new class () extends Plugin {
+            /** @var list<string> */
+            public array $urls = [];
+
+            protected function getPhpVersion(): string
+            {
+                return '8.6';
+            }
+
+            protected function createDownloader(string $binaryPath, string $version, ChecksumManager $checksumManager): \CrazyGoat\ScanMePHP\Tests\Composer\FailingStubBinaryDownloader
+            {
+                $this->urls[] = basename($binaryPath);
+
+                return new FailingStubBinaryDownloader($binaryPath);
+            }
+        };
+
+        // A pin must not make the plugin ask for a file that the release does not have
+        $output = implode("\n", $this->runPackageInstall([
+            'extra' => ['scanmephp' => ['checksums' => [$version => [$name => hash('sha256', 'pinned')]]]],
+        ], $plugin, 'vendor', 'v' . $version));
+
+        $this->assertSame($requested, in_array('ext-binaries', $plugin->urls, true));
+        if (!$requested) {
+            $this->assertStringContainsString('The release has no binary ' . $name, $output);
+            $this->assertStringContainsString('Releases up to v0.7.0 have no extension for PHP 8.6', $output);
+        }
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function platformsWithNoReleaseFile(): iterable
+    {
+        yield 'macOS' => ['Darwin', 'arm64', 'No release after v0.6.0 has a file for macOS'];
+        yield 'Windows' => ['Windows', 'AMD64', 'Releases have no file for Windows'];
+        yield 'processor' => ['Linux', 'riscv64', 'Unsupported architecture: riscv64'];
+        yield 'system' => ['BSD', 'amd64', 'Unsupported OS: BSD'];
+    }
+
+    #[DataProvider('platformsWithNoReleaseFile')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testNoAdviceThatDownloadsNothing(string $osFamily, string $machine, string $reason): void
+    {
+        DetectionProbes::$osFamily = $osFamily;
+        DetectionProbes::$machine = $machine;
+        require dirname(__DIR__) . '/fixtures/detection-stubs.inc';
+
+        foreach (['v0.4.6', 'dev-main'] as $version) {
+            $output = implode("\n", $this->runPackageInstall([], new Plugin(), 'vendor', $version));
+
+            $this->assertStringContainsString($reason, $output);
+            $this->assertStringContainsString('pure PHP encoder', $output);
+            $this->assertStringNotContainsString('native-binaries', $output);
+            $this->assertDoesNotMatchRegularExpression('/\bpin\b/i', $output);
+            $this->assertStringNotContainsString('tagged release', $output);
+            $this->assertStringNotContainsString('composer require', $output);
         }
     }
 
@@ -1215,6 +1294,12 @@ class EveryPlatformPlugin extends Plugin
             ['-linux-glibc-$1.so', '-linux-glibc-', '-php8.4.so'],
             $binaryName
         ));
+    }
+
+    protected function releaseHasExtension(string $version, string $phpVersion): bool
+    {
+        // The tests install 0.4.6, on any PHP
+        return true;
     }
 
     protected function isMacos(): bool

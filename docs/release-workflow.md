@@ -154,8 +154,8 @@ names:
 | Asset | Platforms |
 |---|---|
 | `libscanme_qr-linux-{glibc,musl}-{x86_64,arm64}.so` | FFI library, Linux (4 files) |
-| `php-ext-linux-{glibc,musl}-{x86_64,arm64}-php{8.4,8.5}.so` | PHP extension, Linux, NTS (8 files) |
-| `php_scanmeqr-vX.Y.Z_php{8.4,8.5}-{x86_64,arm64}-linux-{glibc,musl}-nts.zip` | Prebuilt PIE binaries, NTS (8 files) |
+| `php-ext-linux-{glibc,musl}-{x86_64,arm64}-php{8.4,8.5,8.6}.so` | PHP extension, Linux, NTS (12 files) |
+| `php_scanmeqr-vX.Y.Z_php{8.4,8.5,8.6}-{x86_64,arm64}-linux-{glibc,musl}-nts.zip` | Prebuilt PIE binaries, NTS (12 files) |
 | `checksums.txt` | SHA-256 of every asset above, in `sha256sum` format |
 
 There is no file for macOS (the last release with such files is v0.6.0), and no workflow uses a

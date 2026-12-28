@@ -30,12 +30,16 @@ class PlatformDetector
         'libscanme_qr-linux-musl-x86_64.so',
         'php-ext-linux-glibc-arm64-php8.4.so',
         'php-ext-linux-glibc-arm64-php8.5.so',
+        'php-ext-linux-glibc-arm64-php8.6.so',
         'php-ext-linux-glibc-x86_64-php8.4.so',
         'php-ext-linux-glibc-x86_64-php8.5.so',
+        'php-ext-linux-glibc-x86_64-php8.6.so',
         'php-ext-linux-musl-arm64-php8.4.so',
         'php-ext-linux-musl-arm64-php8.5.so',
+        'php-ext-linux-musl-arm64-php8.6.so',
         'php-ext-linux-musl-x86_64-php8.4.so',
         'php-ext-linux-musl-x86_64-php8.5.so',
+        'php-ext-linux-musl-x86_64-php8.6.so',
     ];
 
     private static ?string $linuxVariant = null;

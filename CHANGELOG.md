@@ -7,12 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Releases have a prebuilt `scanmeqr` extension and PIE zip for PHP 8.6, Linux glibc and musl,
+  x86_64 and arm64, NTS only (#370). The default official `php:8.6` Docker images are ZTS, which has
+  no prebuilt file: use an `nts` tag.
+
 ### Changed
 
-- CI also runs the tests, the extension build and the phpt tests on PHP 8.6 (#366). Releases have
-  no prebuilt extension for PHP 8.6 yet: use PIE, which builds it from source.
+- CI also runs the tests, the extension build and the phpt tests on PHP 8.6 (#366).
 
 ### Fixed
+
+- On PHP 8.6, the Composer plugin does not request an extension from v0.7.0 or older, also with a
+  pin. It says that the release has none (#370).
+- On Windows and unsupported systems or processors, and for a development version on macOS too, the
+  Composer plugin no longer advises the `native-binaries` setting, a pin or a tagged release (#370).
 
 - The deprecated `Composer\InstallScript` no longer requests a binary that no release has (macOS,
   Windows). It says why and what you can do instead (#366).
