@@ -339,6 +339,7 @@ class MatrixBuilder
         $size = $matrix->getSize();
         $bitIndex = 0;
         $totalBits = count($codewords) * 8;
+        $reserved = $matrix->getReservedBitmap();
 
         for ($col = $size - 1; $col > 0; $col -= 2) {
             if ($col === 6) {
@@ -352,7 +353,7 @@ class MatrixBuilder
                     $x = $col - $c;
                     $y = $row;
 
-                    if (!$matrix->isReserved($x, $y)) {
+                    if (!$reserved[$y * $size + $x]) {
                         if ($bitIndex < $totalBits) {
                             $byteIndex = $bitIndex >> 3;
                             $bitOffset = 7 - ($bitIndex & 7);
