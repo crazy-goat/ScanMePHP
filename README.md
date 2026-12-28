@@ -686,6 +686,11 @@ composer decoders:install   # creates the .decoders/ virtualenv
 
 Without the decoder these tests are skipped. With `SCANME_REQUIRE_DECODER=1` (CI) they fail.
 
+The FFI tests look for the native library [in the same places as `QRCode`](#ffi-library-search-paths).
+Without `ext-ffi` or the [built library](#building-the-c-library-optional) they are skipped.
+With `SCANME_REQUIRE_FFI=1` (CI) they fail.
+If `clib/build/` exists but `QRCode` cannot use the library in it, the suite fails (not on Windows).
+
 ## Examples
 
 See the `examples/` directory. Run any example:
