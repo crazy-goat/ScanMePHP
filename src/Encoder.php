@@ -149,6 +149,9 @@ class Encoder implements EncoderInterface
         if ($data === '') {
             throw InvalidDataException::emptyData();
         }
+        if ($version < 1 || $version > 40) {
+            throw InvalidConfigurationException::invalidVersion($version);
+        }
 
         $matrix = $this->buildUnmasked($data, $errorCorrectionLevel, $version);
         $this->matrixBuilder->applyMaskAndFormatInfo($matrix, $errorCorrectionLevel, $maskPattern);
@@ -232,6 +235,10 @@ class Encoder implements EncoderInterface
         int $version,
         int $maskPattern
     ): Matrix {
+        if ($version < 1 || $version > 40) {
+            throw InvalidConfigurationException::invalidVersion($version);
+        }
+
         $matrix = $this->buildUnmaskedGs1($payload, $errorCorrectionLevel, $version);
         $this->matrixBuilder->applyMaskAndFormatInfo($matrix, $errorCorrectionLevel, $maskPattern);
 

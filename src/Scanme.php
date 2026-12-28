@@ -49,6 +49,9 @@ final class Scanme
      * @throws UnsupportedDataException
      * @throws UnsupportedOptionsException
      * @throws IncompatibleRendererException
+     * @throws Exception\DataTooLargeException
+     * @throws Exception\InvalidConfigurationException when the output would be too large
+     * @throws Exception\RenderException
      */
     public function render(
         string $data,
@@ -69,6 +72,7 @@ final class Scanme
      *
      * @throws UnsupportedDataException
      * @throws UnsupportedOptionsException
+     * @throws Exception\DataTooLargeException when the data does not fit a pinned version or size
      */
     public function generate(string $data, string|Symbology $generator, OptionsInterface ...$options): Symbol
     {

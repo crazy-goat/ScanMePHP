@@ -163,9 +163,12 @@ that is missing half of what the standard requires be printed.
 
 ### The encoders did not move
 
-`Encoder`, `FastEncoder`, `FfiEncoder` and `NativeEncoder` are unchanged and
-still take an `ErrorCorrectionLevel` and return a `Matrix`. If you were using
-them directly — benchmarking, or driving your own pipeline — nothing breaks.
+`Encoder`, `FastEncoder`, `FfiEncoder` and `NativeEncoder` still take an
+`ErrorCorrectionLevel` and return a `Matrix`. If you were using them directly —
+benchmarking, or driving your own pipeline — nothing breaks. They are internal
+classes now. `NativeEncoder` and `FfiEncoder` do not fall back to pure PHP:
+without a usable native library they throw a `\RuntimeException`. The `Scanme`
+facade and `QrGenerator` select a backend that can run.
 Inside the library they are now wrapped as QR *backends*, selected at runtime
 by priority and availability:
 
