@@ -155,12 +155,12 @@ if test "$PHP_SCANMEQR" != "no"; then
 
   dnl -- build --------------------------------------------------------------
 
-  dnl scanme_qr.c #includes native_encoder.c, so the glue is one translation
-  dnl unit; the C++ core is added below, per file, because the two SIMD kernels
+  dnl The two C files of the glue share one flag set; the C++ core is added
+  dnl below, per file, because the two SIMD kernels
   dnl need -m flags that must not reach anything else. Compiling the whole
   dnl extension with -mavx512f would let the compiler emit AVX-512 anywhere and
   dnl the binary would SIGILL on every CPU without it.
-  PHP_NEW_EXTENSION([scanmeqr], [scanme_qr.c], [$ext_shared],, [$SCANMEQR_VISIBILITY], [cxx])
+  PHP_NEW_EXTENSION([scanmeqr], [scanme_qr.c native_encoder.c], [$ext_shared],, [$SCANMEQR_VISIBILITY], [cxx])
 
   dnl -D rather than AC_DEFINE: mask.cpp is a clib source and never sees PHP's
   dnl config.h, so a define that only lands there would leave the dispatcher
