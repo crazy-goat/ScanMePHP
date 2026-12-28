@@ -40,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
+  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
+  of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).

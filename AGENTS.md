@@ -21,7 +21,7 @@ composer decoders:install
 
 # The FFI tests are skipped without the native library (see below), unless SCANME_REQUIRE_FFI=1 (CI)
 
-# Regenerate tests/fixtures/qr_reference.csv with Nayuki's qrcodegen
+# Regenerate the QR reference fixtures (tests/fixtures/qr_*.csv) with Nayuki's qrcodegen
 composer reference:qr
 
 # Validate composer files
