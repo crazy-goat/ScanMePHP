@@ -127,6 +127,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rector now applies the PHP 8.4 rule sets, and the private constants are typed. The behaviour and
   the public API do not change (#271).
 - `bin/lint.sh` runs PHPStan with `--memory-limit=1G` (#271).
+- PHPStan runs at level 8 (was 5) and has no baseline. PHPDoc types are more exact, and
+  `Matrix::getData()` is documented as `list<list<bool>>`. The behaviour does not change (#242).
 
 ### Deprecated
 

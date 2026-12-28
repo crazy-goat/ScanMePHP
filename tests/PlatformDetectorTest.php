@@ -13,14 +13,12 @@ class PlatformDetectorTest extends TestCase
     public function testDetectsOperatingSystem(): void
     {
         $os = PlatformDetector::getOperatingSystem();
-        $this->assertIsString($os);
         $this->assertContains($os, ['linux', 'macos', 'windows']);
     }
 
     public function testDetectsArchitecture(): void
     {
         $arch = PlatformDetector::getArchitecture();
-        $this->assertIsString($arch);
         $this->assertContains($arch, ['x86_64', 'arm64']);
     }
 
@@ -31,7 +29,6 @@ class PlatformDetectorTest extends TestCase
         }
 
         $variant = PlatformDetector::getLinuxVariant();
-        $this->assertIsString($variant);
         $this->assertContains($variant, ['glibc', 'musl']);
     }
 

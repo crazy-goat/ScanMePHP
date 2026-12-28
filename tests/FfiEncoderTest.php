@@ -55,7 +55,7 @@ class FfiEncoderTest extends TestCase
 
         foreach ($data as $row) {
             foreach ($row as $module) {
-                $this->assertIsBool($module);
+                $this->assertContains($module, [true, false]);
             }
         }
     }
@@ -184,7 +184,6 @@ class FfiEncoderTest extends TestCase
         $encoder = new FfiEncoder($this->libraryPath);
         $version = $encoder->getLibraryVersion();
 
-        $this->assertIsString($version);
         $this->assertNotEmpty($version);
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
     }
