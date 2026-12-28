@@ -9,10 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
-  the download of native binaries on. You copy no checksum: the package ships them in
-  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
-  `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
 - Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
   against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
   With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
@@ -28,35 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not match `clib/include/scanme_qr.h` (#250).
 - `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
   job installs clang-tidy 23.1.8 (#247).
-
-### Changed
-
-- A release publishes the binaries of the build run that `checksums.json` names and does not build
-  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
-- CI retries the download of the build tools and stops that step after 5 minutes (#179).
-
-### Fixed
-
-- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
-  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
-- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
-  cannot load. It says so and installs the FFI library instead (#294).
-- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
-  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
-  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
-  names an old release (#280).
-
-### Security
-
-- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
-  the pins (#68).
-- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
-  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
-- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
-  (#59).
-- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
-- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
-  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
 
 ### Changed
 
@@ -86,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
 - `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
   printed `N/A` for FFI and measured nothing (#119).
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 
 ### Deprecated
 
