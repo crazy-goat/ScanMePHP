@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Composer;
 
 use CrazyGoat\ScanMePHP\BinaryDownloader;
-use CrazyGoat\ScanMePHP\Builder;
 use CrazyGoat\ScanMePHP\ChecksumManager;
 use CrazyGoat\ScanMePHP\PlatformDetector;
 
@@ -91,62 +90,20 @@ class InstallScript
             echo "   Use FfiEncoder with: '$downloadedPath'\n";
         } catch (\Exception $e) {
             echo '⚠️  Download failed: ' . $e->getMessage() . "\n";
-
-            // Try to build from source
-            echo "\n🔧 Attempting to build from source...\n";
-
-            try {
-                $builder = new Builder($projectRoot);
-
-                if (!$builder->isBuildAvailable()) {
-                    echo "⚠️  Build tools not available (cmake and C++ compiler required)\n";
-                    echo "   The pure PHP encoder will be used instead.\n";
-                    echo "   You can manually download the binary from GitHub releases.\n";
-                    return;
-                }
-
-                echo "✓ Build tools detected\n";
-
-                $builtPath = $builder->build();
-
-                // Copy to ffi-binaries directory
-                $targetPath = self::installBuiltLibrary($builtPath, $binaryPath);
-
-                echo "✓ Binary built and installed at: $targetPath\n";
-                echo "\n🎉 FFI binary is ready to use!\n";
-            } catch (\Exception $buildError) {
-                echo '⚠️  Build failed: ' . $buildError->getMessage() . "\n";
-                echo "   The pure PHP encoder will be used instead.\n";
-                echo "   You can manually download the binary from GitHub releases.\n";
-            }
+            echo "   The pure PHP encoder will be used instead.\n";
+            self::printBuildInstructions();
         }
     }
 
-    private static function installBuiltLibrary(string $builtPath, string $binaryPath): string
+    private static function printBuildInstructions(): void
     {
-        $targetPath = $binaryPath . '/' . PlatformDetector::getCurrentPlatformBinaryName();
-        $tempPath = $targetPath . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        // The package directory, where FfiEncoder looks for a local build
+        $clibPath = dirname(__DIR__, 2) . '/clib';
+        $buildPath = escapeshellarg($clibPath . '/build');
 
-        // Copy next to the target and rename, so a failure never leaves a partial library behind
-        // The copy stays private until the final chmod(), so nobody else can get a write handle
-        $umask = umask(0077);
-
-        try {
-            if (
-                !@copy($builtPath, $tempPath)
-                || (PHP_OS_FAMILY !== 'Windows' && !chmod($tempPath, 0644))
-                || !@rename($tempPath, $targetPath)
-            ) {
-                throw new \RuntimeException('Could not install the built library at ' . $targetPath);
-            }
-        } finally {
-            umask($umask);
-            if (is_file($tempPath)) {
-                unlink($tempPath);
-            }
-        }
-
-        return $targetPath;
+        echo "\nTo build the FFI library by hand (needs cmake and a C++ compiler), run:\n";
+        echo '   cmake -S ' . escapeshellarg($clibPath) . ' -B ' . $buildPath . " -DCMAKE_BUILD_TYPE=Release\n";
+        echo '   cmake --build ' . $buildPath . " -j\n";
     }
 
     public static function getBinaryPath(string $projectRoot): string

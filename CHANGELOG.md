@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
+  `cmake` commands to run by hand (#49).
+
+### Deprecated
+
+- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
+  removed in 2.0.0 (#49).
+
 ### Added
 
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
