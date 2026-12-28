@@ -127,9 +127,9 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 
 ### Zero Dependencies Principle
 - **NO external runtime dependencies** (except PHPUnit for dev)
-- **NO PHP extensions required** (except ext-gd for dev/testing)
+- **NO PHP extensions required** (except ext-gd: for dev/testing, and optional at runtime for `GdRenderer`)
 - Implement everything in pure PHP
-- All renderers (PNG, SVG, HTML, ASCII) are pure PHP implementations
+- The PNG, SVG, HTML and ASCII renderers are pure PHP implementations; only `GdRenderer` uses ext-gd
 
 ### Architecture Patterns
 - Renderers implement `RendererInterface`
