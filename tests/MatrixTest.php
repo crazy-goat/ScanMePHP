@@ -168,6 +168,47 @@ final class MatrixTest extends TestCase
         new Matrix($version);
     }
 
+    #[TestWith([0])]
+    #[TestWith([440])]
+    #[TestWith([442])]
+    public function testConstructorRejectsDataOfTheWrongLength(int $length): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('Module data for version 1 must hold 441 entries, got %d', $length));
+
+        new Matrix(1, array_fill(0, $length, false));
+    }
+
+    /** @return iterable<string, array{array<mixed>}> */
+    public static function wrongGrids(): iterable
+    {
+        $row = array_fill(0, 21, true);
+
+        yield 'too few rows' => [array_fill(0, 20, $row)];
+        yield 'too many rows' => [array_fill(0, 22, $row)];
+        yield 'short row' => [[...array_fill(0, 20, $row), array_fill(0, 20, true)]];
+        yield 'long row' => [[...array_fill(0, 20, $row), array_fill(0, 22, true)]];
+        yield 'row that is not an array' => [[...array_fill(0, 20, $row), true]];
+        yield 'rows with other keys' => [array_fill(1, 21, $row)];
+        yield 'columns with other keys' => [array_fill(0, 21, array_fill(1, 21, true))];
+    }
+
+    /** @param array<mixed> $data */
+    #[DataProvider('wrongGrids')]
+    public function testSetDataRejectsAWrongGridAndKeepsTheMatrix(array $data): void
+    {
+        $matrix = Matrix::fromModuleString(1, str_repeat('0', 441));
+
+        try {
+            $matrix->setData($data);
+            self::fail('setData() accepted a wrong grid');
+        } catch (\InvalidArgumentException $e) {
+            self::assertSame('Matrix data for version 1 must hold 21 rows of 21 modules', $e->getMessage());
+        }
+
+        self::assertSame(str_repeat('0', 441), $matrix->toModuleString());
+    }
+
     public static function everyVersion(): iterable
     {
         foreach (range(1, 40) as $version) {
