@@ -21,7 +21,7 @@ Auto-selects the fastest encoder available — no configuration needed.
 - No GD, Imagick, or extensions required
 - Single `composer require`, instant QR codes
 
-**🎨 8 Output Formats**
+**🎨 7 Output Formats**
 SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in terminals, browsers, emails, and print.
 
 **🔧 Full QR Spec Support**
@@ -32,7 +32,7 @@ SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in termina
 ## Features
 
 - **Zero dependencies** — no external packages, no PHP extensions required
-- **8 built-in renderers** — SVG, PNG, HTML (div/table), ASCII (full/half/simple blocks)
+- **7 built-in renderers** — SVG, PNG, HTML (div/table), ASCII (full/half/simple blocks)
 - **All QR versions** — v1–v40, all error correction levels (L/M/Q/H)
 - **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 6–8×
 - **Customizable** — module styles, colors, labels, dark mode, margins
@@ -67,8 +67,8 @@ Limits of the current protection:
   ([#63](https://github.com/crazy-goat/ScanMePHP/issues/63)).
 - In v0.5.2 and older, a failed download can leave a broken file at the final path, which
   ScanMePHP then tries to load. Delete that file.
-- The plugin asks for a wrong extension file name, so the extension is never downloaded
-  ([#281](https://github.com/crazy-goat/ScanMePHP/issues/281)).
+- In v0.5.3 and older, the plugin asks for a wrong extension file name (`php84`, not `php8.4`),
+  so the extension is never downloaded ([#281](https://github.com/crazy-goat/ScanMePHP/issues/281)).
 - The checksum is checked at install and update time, not when the file is loaded. v0.5.2 and
   older also keep an existing file that has no pinned checksum.
 
@@ -239,7 +239,8 @@ If the PHP extension is not available, the plugin will download the FFI library 
 
 #### Requirements for Auto-Download
 
-- FFI extension (`extension=ffi` in php.ini)
+- FFI extension (`extension=ffi` in php.ini); to use the library in a web server, also
+  [`ffi.enable=true`](#ffienable)
 - cURL extension for downloading
 - Write permissions to the package directory, `vendor/crazy-goat/scanmephp/`
 
@@ -317,7 +318,7 @@ echo $config->engine->render($matrix, $config->toRenderOptions());
 
 ## Renderers
 
-ScanMePHP ships with 8 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
+ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
 
 | Renderer | Output | Constructor Options |
 |---|---|---|
@@ -620,6 +621,19 @@ cmake --build vendor/crazy-goat/scanmephp/clib/build -j
 The build creates `libscanme_qr.so` on Linux and `libscanme_qr.dylib` on macOS. Leave the file
 in `clib/build/`; you do not need to copy it. In a Composer project,
 [a ScanMePHP update removes this build](#composer-updates-remove-manual-files).
+
+#### ffi.enable
+
+The default, `ffi.enable=preload`, allows FFI on the command line, but not in a web SAPI such as
+PHP-FPM or the built-in server (`php -S`). To use the FFI library there, set this in `php.ini`:
+
+```ini
+ffi.enable=true
+```
+
+This setting allows every PHP script on that server to use FFI. If FFI is not allowed, or the
+library cannot be loaded, `QRCode` uses the pure-PHP encoder without an error. An `FfiEncoder`
+that you create yourself throws `FFI\Exception`.
 
 #### FFI library search paths
 
