@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Golden file tests for the SVG, HTML and ASCII renderers, and a CRC and zlib test for
   `PngEncoder` (#135).
 - Tests for `RenderOptions` and `QRCodeConfig::toRenderOptions()` (#138).
+- A test fails when a struct or a function in `src/ffi/scanme_qr.h`, which `FFI::cdef()` reads,
+  does not match `clib/include/scanme_qr.h` (#250).
+- `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
+  job installs clang-tidy 23.1.8 (#247).
 
 ### Changed
 
@@ -49,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The tests no longer call `imagedestroy()`, which PHP 8.5 deprecates (#249).
 - PHPUnit runs in strict mode: a deprecation, warning, notice, risky test or test output fails the
   run. A skipped test does not (#131).
+- The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
+- `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
+  printed `N/A` for FFI and measured nothing (#119).
 
 ### Deprecated
 
@@ -106,6 +113,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the skip message says how to build it (#125).
 - A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
   library (#178).
+### Removed
+
+- Dead code in `clib/`: the SIMD headers `row3_sse2.hpp`, `row3_avx2.hpp`, `row3_neon.hpp` and
+  `cpuid.hpp`, which nothing included, and the `shr()`/`shl()` helpers, which shifted by 64 for a
+  zero shift. The SIMD mask kernels do not change. Wrong comments about the alignment table are
+  fixed (#98).
 
 ### Fixed
 
@@ -147,6 +160,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   margin without an error (#90).
 - `PngRenderer` and `PngEncoder` throw `RenderException` when zlib cannot compress the image
   data. Version 0.6.0 threw `\RuntimeException` (#89).
+- The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
+  `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
+  entry point rejects empty data like the other entry points (#97).
 
 ### Security
 
