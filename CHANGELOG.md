@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `cmake` commands to run by hand (#49).
 - The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
   the pins (#68).
+- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
+  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
 
 ### Deprecated
 
