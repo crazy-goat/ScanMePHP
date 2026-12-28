@@ -142,6 +142,73 @@ class PluginTest extends TestCase
         $this->assertSame([], $plugin->urls);
     }
 
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function macosInstalls(): array
+    {
+        $names = ['php-ext-macos-arm64-php' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.so', 'libscanme_qr-macos-arm64.dylib'];
+
+        return [
+            'no setting' => [[]],
+            'the setting' => [['native-binaries' => true]],
+            // v0.6.0 had these files, so a project can still pin them
+            'pins for the macOS files' => [['checksums' => ['0.4.6' => array_fill_keys($names, hash('sha256', 'pinned'))]]],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $setting
+     */
+    #[DataProvider('macosInstalls')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testNothingIsDownloadedOnMacos(array $setting): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        DetectionProbes::$osFamily = 'Darwin';
+        DetectionProbes::$machine = 'arm64';
+        require dirname(__DIR__) . '/fixtures/detection-stubs.inc';
+
+        $this->writePackageChecksums('0.4.6', hash('sha256', 'released'));
+        $files = [
+            $this->installPath . '/ext-binaries/php-ext-macos-arm64-php' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.so',
+        ];
+        if (extension_loaded('ffi')) {
+            $files[] = $this->installPath . '/ffi-binaries/libscanme_qr-macos-arm64.dylib';
+        }
+        foreach ($files as $file) {
+            mkdir(dirname($file), 0777, true);
+            file_put_contents($file, 'unverified');
+        }
+        // Not EveryPlatformPlugin: this test is about the files that the releases really have
+        $plugin = new class () extends Plugin {
+            public int $downloaders = 0;
+
+            protected function createDownloader(string $binaryPath, string $version, ChecksumManager $checksumManager): \CrazyGoat\ScanMePHP\Tests\Composer\FailingStubBinaryDownloader
+            {
+                $this->downloaders++;
+
+                return new FailingStubBinaryDownloader($binaryPath);
+            }
+        };
+
+        $output = implode("\n", $this->runPackageInstall(['extra' => ['scanmephp' => $setting]], $plugin));
+
+        $this->assertSame(0, $plugin->downloaders);
+        $this->assertStringContainsString('No release after v0.6.0 has a file for macOS', $output);
+        $this->assertStringContainsString('pure PHP encoder', $output);
+        $this->assertStringContainsString('pie install crazy-goat/qrcode-ext', $output);
+        $this->assertStringContainsString('clib/', $output);
+        $this->assertStringNotContainsString('Re-downloading', $output);
+        foreach ($files as $file) {
+            $this->assertFileDoesNotExist($file);
+        }
+    }
+
     public function testPackageInstallRefusesBinaryDownloadWithoutChecksums(): void
     {
         $output = $this->runPackageInstall(['name' => 'test/project']);
@@ -368,43 +435,52 @@ class PluginTest extends TestCase
     }
 
     /**
-     * release-build.yml names the published binaries; the plugin must ask for exactly those (#281).
+     * release-build.yml builds exactly the published binaries, under the names the plugin asks for (#281).
      */
-    public function testExtensionBinaryNamesMatchTheReleaseWorkflow(): void
+    public function testTheReleaseWorkflowBuildsThePublishedBinaries(): void
     {
         $workflow = (string) file_get_contents(__DIR__ . '/../../.github/workflows/release-build.yml');
-        $plugin = new Plugin();
-        $phpVersion = (new \ReflectionMethod($plugin, 'getPhpVersion'))->invoke($plugin);
-        // The workflow's matrix writes the PHP version as major.minor, for example '8.4'.
-        $matrixPhpVersion = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+        $job = function (string $name) use ($workflow): string {
+            $this->assertSame(1, preg_match('/^  ' . $name . ':\n(.*?)(?=^  [\w-]+:\n)/ms', $workflow, $block), "No $name job");
 
-        foreach (['linux', 'macos'] as $os) {
-            $job = '/^  build-ext-' . $os . ':\n(.*?)(?=^  [\w-]+:\n)/ms';
-            $this->assertSame(1, preg_match($job, $workflow, $block), "No build-ext-$os job");
-            $this->assertTrue(isset($block[1]));
-            $this->assertSame(1, preg_match('/cp scanmeqr\.so "([^"]+)"/', $block[1], $template));
-            $this->assertTrue(isset($template[1]));
+            return $block[1] ?? '';
+        };
+        $built = [];
 
-            if ($os === 'linux') {
-                preg_match_all('/\{ variant: (\w+), arch: x86_64,/', $block[1], $matches);
-                $platforms = array_map(fn (string $variant): array => [$variant, 'x86_64'], $matches[1]);
-            } else {
-                $this->assertSame(1, preg_match('/arch: \[([^\]]+)\]/', $block[1], $matches));
-                $this->assertTrue(isset($matches[1]));
-                $platforms = array_map(fn (string $arch): array => [null, trim($arch)], explode(',', $matches[1]));
-            }
-            $this->assertNotEmpty($platforms);
-
-            foreach ($platforms as [$variant, $arch]) {
-                $published = strtr($template[1], [
-                    '${{ matrix.variant }}' => (string) $variant,
-                    '${{ matrix.arch }}' => $arch,
-                    '${{ matrix.php-version }}' => $matrixPhpVersion,
-                ]);
-
-                $this->assertSame($published, PlatformDetector::getExtensionBinaryName($os, $variant, $arch, $phpVersion));
-            }
+        preg_match_all('/\{ variant: (\w+), arch: (\w+),/', $job('build-ffi-linux'), $matches, PREG_SET_ORDER);
+        foreach ($matches as [, $variant, $arch]) {
+            $built[] = PlatformDetector::getBinaryName('linux', $variant, $arch);
         }
+
+        preg_match_all('/\{ variant: (\w+), arch: (\w+), php-version: \'([\d.]+)\',/', $job('build-ext-linux'), $matches, PREG_SET_ORDER);
+        foreach ($matches as [, $variant, $arch, $phpVersion]) {
+            $built[] = PlatformDetector::getExtensionBinaryName('linux', $variant, $arch, $phpVersion);
+        }
+
+        $published = PlatformDetector::PUBLISHED_BINARIES;
+        sort($built);
+        sort($published);
+        $this->assertSame($published, $built);
+    }
+
+    public function testNoDownloadIsTriedForABinaryThatNoReleaseHas(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $os = PlatformDetector::getOperatingSystem();
+        $variant = $os === 'linux' ? PlatformDetector::getLinuxVariant() : null;
+        $binaryName = PlatformDetector::getExtensionBinaryName($os, $variant, PlatformDetector::getArchitecture(), '8.3');
+        $downloader = new FailingStubBinaryDownloader($this->installPath . '/ext-binaries');
+
+        $output = implode("\n", $this->runPackageInstall([
+            'name' => 'test/project',
+            'extra' => ['scanmephp' => ['checksums' => ['0.4.6' => [$binaryName => hash('sha256', 'pinned')]]]],
+        ], new OldPhpPlugin($downloader)));
+
+        $this->assertStringContainsString($this->noReleaseFile($binaryName), $output);
+        $this->assertSame(0, $downloader->downloadCalls);
     }
 
     public function testPackageInstallKeepsExistingBinaryWhenChecksumMatches(): void
@@ -571,9 +647,16 @@ class PluginTest extends TestCase
 
         $output = implode("\n", $this->runPackageInstall($this->settingComposerJson(), $plugin));
 
-        $this->assertStringContainsString('The release has no binary ' . $this->extensionBinaryName(), $output);
+        $this->assertStringContainsString($this->noReleaseFile($this->extensionBinaryName()), $output);
         $this->assertStringNotContainsString('extra.scanmephp.checksums', $output);
         $this->assertSame([], $plugin->urls);
+    }
+
+    private function noReleaseFile(string $binaryName): string
+    {
+        return PlatformDetector::getOperatingSystem() === 'macos'
+            ? 'so there is no ' . $binaryName . ' to download'
+            : 'The release has no binary ' . $binaryName;
     }
 
     private function writePackageChecksums(string $version, string $digest): void
@@ -996,7 +1079,7 @@ class PluginTest extends TestCase
         $operation = new InstallOperation($package);
         $event = $this->createPackageEvent($composer, $io, $operation);
 
-        $plugin ??= new Plugin();
+        $plugin ??= new EveryPlatformPlugin();
         $plugin->activate($composer, $io);
         $plugin->onPackageInstall($event);
 
@@ -1116,11 +1199,27 @@ final class SucceedingStubBinaryDownloader extends BinaryDownloader
 }
 
 /**
+ * The download logic is the same on every platform. No release has a file for macOS, so on a Mac
+ * these plugins treat such a name as its Linux counterpart, and the tests of that logic run there too.
+ */
+class EveryPlatformPlugin extends Plugin
+{
+    protected function isPublished(string $binaryName): bool
+    {
+        return parent::isPublished((string) preg_replace(
+            ['/-macos-(\w+)\.dylib$/', '/-macos-/'],
+            ['-linux-glibc-$1.so', '-linux-glibc-'],
+            $binaryName
+        ));
+    }
+}
+
+/**
  * Plugin that swaps the real downloader for stubs via a factory, so both the
  * extension and the FFI install paths receive a stub rooted at their own
  * directory (createDownloader() is called per path).
  */
-final class StubDownloaderPlugin extends Plugin
+final class StubDownloaderPlugin extends EveryPlatformPlugin
 {
     /**
      * @param \Closure(string, string, ChecksumManager): BinaryDownloader $factory
@@ -1136,10 +1235,30 @@ final class StubDownloaderPlugin extends Plugin
 }
 
 /**
+ * Plugin that reports a PHP version for which no release has an extension.
+ */
+final class OldPhpPlugin extends EveryPlatformPlugin
+{
+    public function __construct(private readonly BinaryDownloader $downloader)
+    {
+    }
+
+    protected function getPhpVersion(): string
+    {
+        return '8.3';
+    }
+
+    protected function createDownloader(string $binaryPath, string $version, ChecksumManager $checksumManager): BinaryDownloader
+    {
+        return $this->downloader;
+    }
+}
+
+/**
  * Plugin that keeps the production createDownloader() and records the URL its
  * downloader would use, then hands back an offline stub.
  */
-final class UrlRecordingPlugin extends Plugin
+final class UrlRecordingPlugin extends EveryPlatformPlugin
 {
     /** @var list<string> */
     public array $urls = [];
@@ -1155,7 +1274,7 @@ final class UrlRecordingPlugin extends Plugin
 /**
  * Plugin that reports a chosen PHP build type and downloads nothing.
  */
-final class BuildTypePlugin extends Plugin
+final class BuildTypePlugin extends EveryPlatformPlugin
 {
     public function __construct(private readonly bool $zts, private readonly bool $debug)
     {

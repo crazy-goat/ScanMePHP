@@ -17,90 +17,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Container images are pinned by digest. Dependabot does not read them: it updates only the
+  # `uses:` lines of workflows. To update one, take the digest of the multi-platform index with
+  # `docker buildx imagetools inspect <image>:<tag>` and write <image>:<tag>@sha256:<digest>.
   # FFI Library Builds
   build-ffi-linux:
-    name: Build FFI Linux ${{ matrix.variant }}
+    name: Build FFI Linux ${{ matrix.variant }} ${{ matrix.arch }}
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
         include:
-          - variant: glibc
-            container: ubuntu:22.04
-            cxx_flags: ""
-          - variant: musl
-            container: alpine:latest
-            cxx_flags: "-static-libgcc -static-libstdc++"
-    container:
-      image: ${{ matrix.container }}
+          - { variant: glibc, arch: x86_64, container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-latest, cxx_flags: '' }
+          - { variant: glibc, arch: arm64, container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-24.04-arm, cxx_flags: '' }
+          - { variant: musl, arch: x86_64, container: 'alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e', runner: ubuntu-latest, cxx_flags: '-static-libgcc -static-libstdc++' }
+          - { variant: musl, arch: arm64, container: 'alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e', runner: ubuntu-24.04-arm, cxx_flags: '-static-libgcc -static-libstdc++' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install dependencies (Ubuntu)
-        if: matrix.variant == 'glibc'
-        run: |
-          apt-get update
-          apt-get install -y cmake g++ make
-
-      - name: Install dependencies (Alpine)
-        if: matrix.variant == 'musl'
-        run: |
-          apk add --no-cache cmake g++ make linux-headers
-
+      # docker run, not `container:`: on arm64 runners GitHub cannot run actions in an Alpine container
       - name: Build library
-        working-directory: clib
+        # A runner that cannot reach its mirror must fail soon, not hang the job.
+        timeout-minutes: 15
+        env:
+          CONTAINER: ${{ matrix.container }}
+          CXX_FLAGS: ${{ matrix.cxx_flags }}
+          LIBRARY: libscanme_qr-linux-${{ matrix.variant }}-${{ matrix.arch }}.so
         run: |
-          mkdir -p build && cd build
-          cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
-            -DCMAKE_CXX_FLAGS="${{ matrix.cxx_flags }}"
-          make -j"$(nproc)"
-
-      - name: Rename artifact
-        working-directory: clib/build
-        run: |
-          cp libscanme_qr.so "libscanme_qr-linux-${{ matrix.variant }}-x86_64.so"
+          docker run --rm -e CXX_FLAGS -e LIBRARY -v "$GITHUB_WORKSPACE:/src" -w /src/clib "$CONTAINER" sh -euc '
+            if [ -f /etc/alpine-release ]; then
+              apk add --no-cache cmake g++ make linux-headers
+            else
+              apt-get -o Acquire::Retries=3 update
+              apt-get -o Acquire::Retries=3 install -y cmake g++ make
+            fi
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DCMAKE_CXX_FLAGS="$CXX_FLAGS"
+            cmake --build build -j "$(nproc)"
+            cp build/libscanme_qr.so "build/$LIBRARY"
+          '
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ffi-linux-${{ matrix.variant }}-x86_64
-          path: clib/build/libscanme_qr-linux-${{ matrix.variant }}-x86_64.so
+          name: ffi-linux-${{ matrix.variant }}-${{ matrix.arch }}
+          path: clib/build/libscanme_qr-linux-${{ matrix.variant }}-${{ matrix.arch }}.so
+          if-no-files-found: error
 
-  build-ffi-macos:
-    name: Build FFI macOS ${{ matrix.arch }}
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        arch: [x86_64, arm64]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install dependencies
-        run: |
-          brew install cmake
-
-      - name: Build library
-        working-directory: clib
-        run: |
-          mkdir -p build && cd build
-          cmake .. -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
-            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}"
-          make -j"$(sysctl -n hw.ncpu)"
-
-      - name: Rename artifact
-        working-directory: clib/build
-        run: |
-          cp libscanme_qr.dylib "libscanme_qr-macos-${{ matrix.arch }}.dylib"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ffi-macos-${{ matrix.arch }}
-          path: clib/build/libscanme_qr-macos-${{ matrix.arch }}.dylib
-
-  # One job per PIE zip. PHP runs NTS and non-debug only. The x86_64 PHP 8.4 jobs also
-  # publish the bare .so that the Composer plugin downloads.
+  # One job per PIE zip. PHP runs NTS and non-debug only. Each job also publishes the same
+  # build as the bare .so that the Composer plugin downloads.
   build-ext-linux:
     name: Build PHP-Ext Linux ${{ matrix.variant }} ${{ matrix.arch }} PHP ${{ matrix.php-version }}
     if: github.event_name == 'workflow_dispatch'
@@ -110,19 +74,20 @@ jobs:
         # The containers: the oldest Ubuntu LTS with standard support, and for each PHP
         # version an Alpine whose own community repository has its -dev package.
         include:
-          - { variant: glibc, arch: x86_64, php-version: '8.4', container: 'ubuntu:22.04', runner: ubuntu-latest }
-          - { variant: glibc, arch: arm64, php-version: '8.4', container: 'ubuntu:22.04', runner: ubuntu-24.04-arm }
-          - { variant: glibc, arch: x86_64, php-version: '8.5', container: 'ubuntu:22.04', runner: ubuntu-latest }
-          - { variant: glibc, arch: arm64, php-version: '8.5', container: 'ubuntu:22.04', runner: ubuntu-24.04-arm }
-          - { variant: musl, arch: x86_64, php-version: '8.4', container: 'alpine:3.21', runner: ubuntu-latest }
-          - { variant: musl, arch: arm64, php-version: '8.4', container: 'alpine:3.21', runner: ubuntu-24.04-arm }
-          - { variant: musl, arch: x86_64, php-version: '8.5', container: 'alpine:3.23', runner: ubuntu-latest }
-          - { variant: musl, arch: arm64, php-version: '8.5', container: 'alpine:3.23', runner: ubuntu-24.04-arm }
+          - { variant: glibc, arch: x86_64, php-version: '8.4', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-latest }
+          - { variant: glibc, arch: arm64, php-version: '8.4', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-24.04-arm }
+          - { variant: glibc, arch: x86_64, php-version: '8.5', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-latest }
+          - { variant: glibc, arch: arm64, php-version: '8.5', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-24.04-arm }
+          - { variant: musl, arch: x86_64, php-version: '8.4', container: 'alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab', runner: ubuntu-latest }
+          - { variant: musl, arch: arm64, php-version: '8.4', container: 'alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab', runner: ubuntu-24.04-arm }
+          - { variant: musl, arch: x86_64, php-version: '8.5', container: 'alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2', runner: ubuntu-latest }
+          - { variant: musl, arch: arm64, php-version: '8.5', container: 'alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2', runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # docker run, not `container:`, so that one step serves glibc and Alpine on both architectures
       - name: Build, test and package the PHP extension
+        timeout-minutes: 20
         env:
           CONTAINER: ${{ matrix.container }}
           PHP_VERSION: ${{ matrix.php-version }}
@@ -130,10 +95,9 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/src" "$CONTAINER" /src/bin/build-ext-binary.sh "$PHP_VERSION" /src/dist
 
       - name: Add the bare binary for the Composer plugin
-        if: matrix.arch == 'x86_64' && matrix.php-version == '8.4'
         working-directory: php-ext/modules
         run: |
-          sudo cp scanmeqr.so "php-ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}.so"
+          sudo cp scanmeqr.so "php-ext-linux-${{ matrix.variant }}-${{ matrix.arch }}-php${{ matrix.php-version }}.so"
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -144,39 +108,26 @@ jobs:
             php-ext/modules/php-ext-*.so
           if-no-files-found: error
 
-  build-ext-macos:
-    name: Build PHP-Ext macOS ${{ matrix.arch }} PHP ${{ matrix.php-version }}
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        arch: [x86_64, arm64]
-        php-version: ['8.4']
+  # Keyless build provenance for every built file (`gh attestation verify`). A tag run only
+  # publishes, so the run that builds must attest. A separate job does it: the OIDC token that
+  # signs is then never available to the build jobs, which run third-party packages as root.
+  attest:
+    name: Attest build provenance
+    needs: [build-ffi-linux, build-ext-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # to sign with a short-lived Sigstore certificate
+      attestations: write # to store the attestation
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          php-version: ${{ matrix.php-version }}
+          path: artifacts
 
-      - name: Build PHP extension
-        working-directory: php-ext
-        run: |
-          phpize
-          ./configure --with-scanmeqr-clib="$GITHUB_WORKSPACE/clib"
-          make -j"$(sysctl -n hw.ncpu)"
-
-      - name: Rename artifact
-        working-directory: php-ext/modules
-        run: |
-          cp scanmeqr.so "php-ext-macos-${{ matrix.arch }}-php${{ matrix.php-version }}.so"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          name: ext-macos-${{ matrix.arch }}-php${{ matrix.php-version }}
-          path: php-ext/modules/php-ext-macos-${{ matrix.arch }}-php${{ matrix.php-version }}.so
+          subject-path: |
+            artifacts/**/*.so
+            artifacts/**/*.zip
 
   release:
     name: Create Release
@@ -185,6 +136,7 @@ jobs:
     permissions:
       contents: write
       actions: read # to download the artifacts of the build run
+      attestations: read # to verify their build provenance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -201,7 +153,7 @@ jobs:
       - name: Compute SHA-256 checksums
         run: |
           set -euo pipefail
-          (cd artifacts && sha256sum * > checksums.txt)
+          (cd artifacts && sha256sum -- * > checksums.txt)
           cat artifacts/checksums.txt
 
       - name: Extract release notes from CHANGELOG.md
@@ -234,22 +186,8 @@ jobs:
               print(f"::warning::Release notes truncated to {len(text)} characters")
           PY
 
-      # If the release already exists (created by hand, or a draft left by a failed run),
-      # the binaries are added to it and it is published.
+      # A published release is not changed; a draft of a failed run is completed.
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" artifacts/* --clobber
-            gh release edit "$GITHUB_REF_NAME" --draft=false
-            exit 0
-          fi
-          flags=()
-          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
-          gh release create "$GITHUB_REF_NAME" artifacts/* \
-            --title "$GITHUB_REF_NAME" \
-            --notes-file release-notes.md \
-            --verify-tag \
-            "${flags[@]}"
+        run: bin/publish-release.sh "$GITHUB_REF_NAME" artifacts release-notes.md

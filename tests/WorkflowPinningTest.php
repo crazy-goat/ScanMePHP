@@ -26,4 +26,23 @@ class WorkflowPinningTest extends TestCase
 
         $this->assertSame([], $unpinned);
     }
+
+    public function testContainerImagesArePinnedToADigest(): void
+    {
+        $workflow = (string) file_get_contents(__DIR__ . '/../.github/workflows/release-build.yml');
+        preg_match_all('/\bcontainer: \'?((?:ubuntu|alpine):[^\',\s}]+)/', $workflow, $matches);
+
+        $this->assertNotSame([], $matches[1]);
+        $this->assertSame([], preg_grep('/^[a-z]+:[\d.]+@sha256:[0-9a-f]{64}$/', $matches[1], PREG_GREP_INVERT));
+    }
+
+    public function testEveryDownloadedToolIsCheckedAgainstASha256(): void
+    {
+        $workflow = (string) file_get_contents(__DIR__ . '/../.github/workflows/ci.yml');
+
+        $this->assertSame(
+            preg_match_all('/\bcurl -/', $workflow),
+            preg_match_all('/\becho "[0-9a-f]{64}  [^"]+" \| sha256sum -c -/', $workflow)
+        );
+    }
 }

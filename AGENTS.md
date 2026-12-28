@@ -174,11 +174,11 @@ a test runs its PHP examples), `docs`, `lint`
 (`bin/lint.sh`), `test` on PHP 8.4 and 8.5 (C++ tests, extension build, PHPUnit) and
 `windows-path` (only the build-tool detection on Windows). The PHP 8.4 `test` job also fails when the
 line coverage of `src/` is below the minimum in `ci.yml` (`bin/check-coverage.php`).
-The required check is `ci-ok`. `macos.yml` builds the library and runs PHPUnit on macOS on
-pushes to `main`, weekly and on demand; it fails when an FFI test is skipped and is not a part of
-`ci-ok`.
+The required check is `ci-ok`. GitHub Actions uses no macOS runner: macOS is not tested in CI, and
+releases after v0.6.0 publish no file for macOS.
 
 `release-build.yml` builds the binaries when it is run by hand. The
+same run attests their build provenance. The
 release branch commits their SHA-256 values to `checksums.json` (`bin/pin-checksums.sh`). A pushed
 `v*` tag builds nothing: it verifies those files (`bin/verify-release.sh`) and creates the GitHub
 Release.

@@ -30,5 +30,10 @@ download_assets "$run" "$dir"
 for name in "${ASSETS[@]}"; do
     [ "$(sha256_of "$dir/$name")" = "$(jq -r --arg n "$name" '.sha256[$n]' checksums.json)" ] \
         || die "the SHA-256 of $name differ from checksums.json"
+    # Keyless build provenance: release-build.yml attested this file in a run of commit $sha
+    gh attestation verify "$dir/$name" --repo crazy-goat/ScanMePHP \
+        --signer-workflow crazy-goat/ScanMePHP/.github/workflows/release-build.yml \
+        --source-digest "$sha" --deny-self-hosted-runners \
+        || die "no build attestation of run $run for $name (or gh cannot read it)"
 done
-echo "The binaries of run $run match checksums.json."
+echo "The binaries of run $run match checksums.json and have a build attestation."
