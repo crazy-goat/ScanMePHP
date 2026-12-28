@@ -42,6 +42,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
   alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
   of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
+- CI runs the tests on PHP 8.5 as well as 8.4, and fails when the line coverage of `src/` is below
+  90%. The README says that only the pure-PHP path is expected to work on Windows, and that it is
+  not tested (#133).
+- A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
+  skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
 
 ### Changed
 
