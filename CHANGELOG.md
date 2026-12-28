@@ -258,6 +258,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   operating system or processor. It threw a plain `RuntimeException` (#356).
 - The release job creates a release only when `gh release view` answers `release not found`. It took
   every error, for example a network error, as "no release" (#357).
+- The `scanmeqr` extension builds with PHP 8.6, which no longer declares `XtOffsetOf`; it uses
+  `offsetof` (#359).
 
 ### Security
 
