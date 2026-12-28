@@ -347,6 +347,14 @@ ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 
+The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `moduleSize` is less than 1.
+`PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
+(`(modules + 2 × margin) × moduleSize`).
+
+The SVG and HTML renderers accept `foregroundColor` and `backgroundColor` only as `#RRGGBB` (six hex
+digits, upper or lower case). For any other value, for example `red` or `#FFF`, `render()` throws
+`RenderException`. The PNG and ASCII renderers do not use these two options and do not check them.
+
 ### ASCII — FullBlocksRenderer (default)
 
 **Example:** [qrcode_fullblocks.txt](examples/generated-assets/qrcode_fullblocks.txt)
@@ -408,6 +416,10 @@ $config = new QRCodeConfig(
 $qr = new QRCode('https://example.com', $config);
 $qr->saveToFile('qrcode.svg');
 ```
+
+**Labels:** the SVG and HTML renderers accept a label of at most 4096 bytes and throw `RenderException` for a longer one. Characters that XML 1.0 does not allow are removed, and bytes that are not valid UTF-8 become U+FFFD.
+
+In SVG output the label is one line, centred below the quiet zone. The image is two modules taller than without a label. The SVG renderer does not wrap or shrink the text, so a label that is wider than the code is cut off at both sides. Use a shorter label or a larger `margin` (a larger margin also makes the image wider).
 
 ### PNG — PngRenderer
 
