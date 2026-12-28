@@ -128,6 +128,9 @@ class InstallScript
         $tempPath = $targetPath . '.' . bin2hex(random_bytes(8)) . '.tmp';
 
         // Copy next to the target and rename, so a failure never leaves a partial library behind
+        // The copy stays private until the final chmod(), so nobody else can get a write handle
+        $umask = umask(0077);
+
         try {
             if (
                 !@copy($builtPath, $tempPath)
@@ -137,6 +140,7 @@ class InstallScript
                 throw new \RuntimeException('Could not install the built library at ' . $targetPath);
             }
         } finally {
+            umask($umask);
             if (is_file($tempPath)) {
                 unlink($tempPath);
             }

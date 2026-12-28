@@ -110,7 +110,13 @@ class BinaryDownloader
 
         // Same directory, so that rename() is atomic. 'x' never opens an existing file or symlink.
         $tempPath = $targetPath . '.' . bin2hex(random_bytes(8)) . '.tmp';
-        $fp = @fopen($tempPath, 'xb');
+        // Private until verified: nobody else may get a write handle that outlives the checksum check
+        $umask = umask(0077);
+        try {
+            $fp = @fopen($tempPath, 'xb');
+        } finally {
+            umask($umask);
+        }
         if ($fp === false) {
             throw DownloadException::downloadFailed($url, 'Failed to open target file');
         }

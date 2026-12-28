@@ -99,6 +99,36 @@ class BinaryDownloaderAtomicTest extends TestCase
         }
     }
 
+    public function testTemporaryFileIsPrivateDuringTheTransfer(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Windows has no Unix file modes');
+        }
+
+        $modes = [];
+        $previous = umask(0);
+
+        try {
+            $this->fetch(self::$baseUrl . '/ok', options: [
+                CURLOPT_HEADERFUNCTION => function (\CurlHandle $ch, string $header) use (&$modes): int {
+                    foreach ((array) glob($this->dir . '/*.tmp') as $file) {
+                        $modes[] = fileperms((string) $file) & 0777;
+                    }
+
+                    return strlen($header);
+                },
+            ]);
+            $umaskAfter = umask();
+        } finally {
+            umask($previous);
+        }
+
+        $this->assertNotSame([], $modes);
+        $this->assertSame([0600], array_values(array_unique($modes)));
+        $this->assertSame(0, $umaskAfter);
+        $this->assertSame(0644, fileperms($this->dir . '/' . self::NAME) & 0777);
+    }
+
     /**
      * @return iterable<string, array{string, string, array<int, mixed>, string}>
      */
