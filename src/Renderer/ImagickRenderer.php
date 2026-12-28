@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\IncompatibleRendererException;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\RenderException;
 use CrazyGoat\ScanMePHP\ModuleShape;
@@ -62,11 +63,13 @@ final readonly class ImagickRenderer implements RendererInterface
     /**
      * @throws RenderException when ext-imagick or the format is missing, a text is not one line
      *     of valid UTF-8, the font file is missing, a colour is not #RRGGBB or ImageMagick fails
+     * @throws IncompatibleRendererException when the modules of the symbol are not square
      * @throws InvalidConfigurationException when a side would be over 10000 pixels
      */
     public function render(Symbol $symbol, ?RenderOptionsInterface $options = null): string
     {
         $options = $options instanceof ImagickOptions ? $options : new ImagickOptions();
+        $this->assertSquareModules($symbol);
         $this->assertFormatSupported();
 
         $hasText = false;

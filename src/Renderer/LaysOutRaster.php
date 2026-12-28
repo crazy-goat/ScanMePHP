@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\IncompatibleRendererException;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+use CrazyGoat\ScanMePHP\ModuleShape;
 use CrazyGoat\ScanMePHP\Renderer\Options\AbstractRenderOptions;
 use CrazyGoat\ScanMePHP\Symbol;
 
@@ -15,6 +17,24 @@ use CrazyGoat\ScanMePHP\Symbol;
  */
 trait LaysOutRaster
 {
+    /**
+     * For a direct render() call, which has no Compatibility::check() before it.
+     *
+     * @throws IncompatibleRendererException when the modules of the symbol are not square
+     */
+    private function assertSquareModules(Symbol $symbol): void
+    {
+        if ($symbol->getModuleShape() !== ModuleShape::Square) {
+            $symbology = $symbol->getMetadataValue('symbology');
+
+            throw IncompatibleRendererException::because(
+                \is_string($symbology) ? $symbology : null,
+                $this->getFormat(),
+                ['it draws square modules only']
+            );
+        }
+    }
+
     /** Blank pixels around a line of text. */
     private const int TEXT_PADDING = 2;
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\IncompatibleRendererException;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\RenderException;
 use CrazyGoat\ScanMePHP\ModuleShape;
@@ -64,11 +65,13 @@ final readonly class GdRenderer implements RendererInterface
     /**
      * @throws RenderException when ext-gd or the format is missing, the text is not printable
      *     ASCII, a colour is not #RRGGBB or GD fails
+     * @throws IncompatibleRendererException when the modules of the symbol are not square
      * @throws InvalidConfigurationException when a side would be over 20000 pixels (WebP: 16383)
      */
     public function render(Symbol $symbol, ?RenderOptionsInterface $options = null): string
     {
         $options = $options instanceof GdOptions ? $options : new GdOptions();
+        $this->assertSquareModules($symbol);
         $this->assertFormatSupported();
 
         foreach ($options->resolveTextLines($symbol) as $lines) {
