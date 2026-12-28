@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `extra.scanmephp.checksums` must use the same name (#281).
 - This changelog lists the `invert` fix for SVG and the ASCII bottom margin fix under 0.5.0,
   the first release that contains them (#149).
+- The 0.4.8 and 0.4.9 sections of this changelog are in descending version order (#150).
 
 ## [0.5.3] - 2026-12-28
 
@@ -439,6 +440,43 @@ callers observe:
 
 - Updated release workflow to build 32 php-ext binaries (4 PHP versions × 4 platforms)
 
+## [0.4.9] - 2026-03-17
+
+### Added
+
+- CI workflow to build and release PHP extension binaries alongside FFI library on version tag push (#26)
+- `Composer\Plugin` updated to support automatic download and installation of both PHP extension and FFI library binaries
+- PHP extension binaries for Linux (glibc/musl) and macOS (x86_64/arm64) in GitHub releases
+
+### Changed
+
+- Composer plugin now tries to install PHP extension first (13-21× faster), falls back to FFI library (10-12× faster)
+- Updated README with comprehensive PHP extension installation instructions
+
+### Fixed
+
+- Test assertion in `InstallScriptTest::testGetPackageVersionFromComposer` to match normalized version format
+
+## [0.4.8] - 2026-03-17
+
+### Added
+
+- PHP extension (`php-ext/`) with `NativeEncoderExt` class for maximum performance
+- `bench/benchmark_all.php` - benchmark script comparing all 4 encoders
+- `encodeMatrix()` method to NativeEncoderExt for direct Matrix return type
+
+### Changed
+
+- Renamed PHP extension from `scanme_qr` to `scanmeqr` for consistency
+- Improved NativeEncoder.php fallback and namespace handling
+- Cleaned up C++ encoder code (removed unused functions and comments)
+
+### Performance
+
+- NativeEncoderExt: 0.053-0.880ms (13-21× faster than pure PHP)
+- FfiEncoder: 0.102-1.319ms (7-11× faster than pure PHP)
+- FastEncoder: 0.629-5.724ms (1.6-2× faster than pure PHP)
+
 ## [0.4.7] - 2026-03-17
 
 ### Added
@@ -481,43 +519,6 @@ callers observe:
 - `PlatformDetector` — automatic OS and architecture detection (Linux/macOS, x86_64/ARM64, glibc/musl)
 - `InstallScript` — Composer script handler with fallback support for manual download instructions
 - `Builder` — CLI tool to manually trigger binary download
-
-## [0.4.8] - 2026-03-17
-
-### Added
-
-- PHP extension (`php-ext/`) with `NativeEncoderExt` class for maximum performance
-- `bench/benchmark_all.php` - benchmark script comparing all 4 encoders
-- `encodeMatrix()` method to NativeEncoderExt for direct Matrix return type
-
-### Changed
-
-- Renamed PHP extension from `scanme_qr` to `scanmeqr` for consistency
-- Improved NativeEncoder.php fallback and namespace handling
-- Cleaned up C++ encoder code (removed unused functions and comments)
-
-### Performance
-
-- NativeEncoderExt: 0.053-0.880ms (13-21× faster than pure PHP)
-- FfiEncoder: 0.102-1.319ms (7-11× faster than pure PHP)
-- FastEncoder: 0.629-5.724ms (1.6-2× faster than pure PHP)
-
-## [0.4.9] - 2026-03-17
-
-### Added
-
-- CI workflow to build and release PHP extension binaries alongside FFI library on version tag push (#26)
-- `Composer\Plugin` updated to support automatic download and installation of both PHP extension and FFI library binaries
-- PHP extension binaries for Linux (glibc/musl) and macOS (x86_64/arm64) in GitHub releases
-
-### Changed
-
-- Composer plugin now tries to install PHP extension first (13-21× faster), falls back to FFI library (10-12× faster)
-- Updated README with comprehensive PHP extension installation instructions
-
-### Fixed
-
-- Test assertion in `InstallScriptTest::testGetPackageVersionFromComposer` to match normalized version format
 
 ## [0.3.0] - 2026-03-16
 
