@@ -7,9 +7,15 @@ shared by our encoders becomes the expected result.
 The payloads are in qr_reference_payloads.txt, each at all four error
 correction levels. The mask is qrcodegen's automatic choice.
 
+The script also writes two generated sets: qr_reference_versions.csv (version 1
+and versions 12-40, every level, each filled to exact capacity) and
+qr_capacities.csv (the byte mode capacity of every version and level).
+
 Run with:  composer reference:qr
 """
+import base64
 import pathlib
+import random
 import sys
 
 try:
@@ -21,6 +27,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "qr_reference.csv"
 PAYLOADS = ROOT / "tools" / "qr_reference_payloads.txt"
 
+VERSIONS_FIXTURE = ROOT / "tests" / "fixtures" / "qr_reference_versions.csv"
+CAPACITIES = ROOT / "tests" / "fixtures" / "qr_capacities.csv"
+
 LEVELS = {
     "L": QrCode.Ecc.LOW,
     "M": QrCode.Ecc.MEDIUM,
@@ -29,27 +38,91 @@ LEVELS = {
 }
 
 
+def modules(qr: QrCode) -> str:
+    size = qr.get_size()
+    return "".join(
+        "1" if qr.get_module(x, y) else "0"
+        for y in range(size)
+        for x in range(size)
+    )
+
+
+def encode(payload: bytes, ecc) -> QrCode:
+    # One byte segment, as this library does. qrcodegen would otherwise
+    # split the text into modes that we do not use. boostecl would raise the
+    # level when the data still fits.
+    return QrCode.encode_segments(
+        [QrSegment.make_bytes(payload)], ecc, boostecl=False
+    )
+
+
+def byte_capacity(version: int, ecc) -> int:
+    """Largest byte segment that qrcodegen fits into the symbol (ISO 18004 Table 7)."""
+    bits = QrCode._get_num_data_codewords(version, ecc) * 8
+    # 4 bit mode indicator and an 8 or 16 bit character count.
+    return (bits - 4 - (8 if version <= 9 else 16)) // 8
+
+
+def generated_payload(kind: str, length: int, rng: random.Random) -> bytes:
+    """A payload of exactly this many bytes."""
+    if kind == "digits":
+        return "".join(rng.choices("0123456789", k=length)).encode()
+    if kind == "alphanumeric":
+        alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
+        return "".join(rng.choices(alphabet, k=length)).encode()
+    if kind == "utf-8":
+        text = b""
+        while True:
+            char = rng.choice("a\u017c\u00f3\u0142\u0107\u20ac\u65e5\u672c\U0001F600 ").encode("utf-8")
+            if len(text) + len(char) > length:
+                return text + b"." * (length - len(text))
+            text += char
+    # Binary: random bytes, always with at least one NUL.
+    data = bytearray(rng.randbytes(length))
+    data[length // 2] = 0
+    return bytes(data)
+
+
+def write_versions() -> int:
+    rng = random.Random(126)
+    kinds = ["digits", "alphanumeric", "utf-8", "binary"]
+    lines = ["payload_base64,ecl,version,size,bits"]
+    for version in [1, *range(12, 41)]:
+        for index, (name, ecc) in enumerate(LEVELS.items()):
+            # Rotate, so that every kind meets every level.
+            kind = kinds[(version + index) % len(kinds)]
+            payload = generated_payload(kind, byte_capacity(version, ecc), rng)
+            qr = encode(payload, ecc)
+            if qr.get_version() != version:
+                sys.exit(f"capacity of {version}-{name} is wrong")
+            encoded = base64.b64encode(payload).decode("ascii")
+            lines.append(f"{encoded},{name},{version},{qr.get_size()},{modules(qr)}")
+
+    VERSIONS_FIXTURE.write_text("\n".join(lines) + "\n", newline="\n")
+    return len(lines) - 1
+
+
+def write_capacities() -> None:
+    lines = ["version,ecl,bytes"]
+    for version in range(1, 41):
+        for name, ecc in LEVELS.items():
+            lines.append(f"{version},{name},{byte_capacity(version, ecc)}")
+    CAPACITIES.write_text("\n".join(lines) + "\n", newline="\n")
+
+
 def main() -> int:
     payloads = [line for line in PAYLOADS.read_text().splitlines() if line]
     lines = ["url,ecl,version,size,bits"]
     for payload in payloads:
-        # One byte segment, as this library does. qrcodegen would otherwise
-        # split the text into modes that we do not use.
-        segments = [QrSegment.make_bytes(payload.encode("utf-8"))]
         quoted = '"' + payload.replace('"', '""') + '"'
         for name, ecc in LEVELS.items():
-            # boostecl would raise the level when the data still fits.
-            qr = QrCode.encode_segments(segments, ecc, boostecl=False)
-            size = qr.get_size()
-            bits = "".join(
-                "1" if qr.get_module(x, y) else "0"
-                for y in range(size)
-                for x in range(size)
-            )
-            lines.append(f"{quoted},{name},{qr.get_version()},{size},{bits}")
+            qr = encode(payload.encode("utf-8"), ecc)
+            lines.append(f"{quoted},{name},{qr.get_version()},{qr.get_size()},{modules(qr)}")
 
     FIXTURE.write_text("\n".join(lines) + "\n", newline="\n")
     print(f"{len(lines) - 1} rows from {len(payloads)} payloads")
+    print(f"{write_versions()} rows with generated payloads")
+    write_capacities()
     return 0
 
 
