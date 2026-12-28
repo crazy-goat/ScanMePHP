@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
+  other users can write to the file, or to its directory without the sticky bit. The next place or
+  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
+  `new FfiEncoder($path)` is unchanged (#67).
+
 - The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
   encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
   data (#51).
