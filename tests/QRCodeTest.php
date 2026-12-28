@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\EncoderInterface;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
@@ -406,14 +407,27 @@ class QRCodeTest extends TestCase
         new QRCode('');
     }
 
-    public function testZeroPayloadIsReportedAsInvalidUrlNotEmptyData(): void
+    /** @return iterable<string, array{string}> */
+    public static function anyDataProvider(): iterable
     {
-        // "0" is not an empty string, but empty("0") is true in PHP, so it used to be
-        // reported as empty data (#75). It must fail URL validation instead.
-        $this->expectException(InvalidDataException::class);
-        $this->expectExceptionMessage('Invalid URL provided: "0"');
+        yield '"0"' => ['0'];
+        yield 'plain text' => ['hello world'];
+        yield 'URL without a scheme' => ['example.com'];
+        yield 'WiFi settings' => ['WIFI:T:WPA;S:MyNet;P:secret;;'];
+        yield 'vCard' => ["BEGIN:VCARD\nVERSION:3.0\nFN:Jan Kowalski\nEND:VCARD"];
+        yield 'binary' => ["\x00\x01\xff\x00"];
+    }
 
-        new QRCode('0');
+    #[DataProvider('anyDataProvider')]
+    public function testAcceptsAnyNonEmptyData(string $data): void
+    {
+        $qr = new QRCode($data, encoder: new Encoder());
+
+        $this->assertTrue($qr->validate());
+        $this->assertSame(
+            (new Encoder())->encode($data, ErrorCorrectionLevel::Medium)->toModuleString(),
+            $qr->getMatrix()->toModuleString()
+        );
     }
 
     public function testVersionAndDeprecatedSizeAreAliases(): void

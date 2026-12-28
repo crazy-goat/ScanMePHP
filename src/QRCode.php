@@ -16,9 +16,19 @@ class QRCode
     private ?Matrix $matrix = null;
     private readonly EncoderInterface $encoder;
 
+    /**
+     * @param string $url any non-empty data: a URL, text, WiFi settings, a vCard or binary bytes
+     *
+     * @throws InvalidDataException when $url is empty
+     */
     public function __construct(string $url, ?QRCodeConfig $config = null, ?EncoderInterface $encoder = null)
     {
-        $this->validateUrl($url);
+        // `empty()` is wrong here: in PHP empty("0") is true, so the non-empty
+        // payload "0" would be rejected (#75). Compare explicitly.
+        if ($url === '') {
+            throw InvalidDataException::emptyData();
+        }
+
         $this->url = $url;
         $this->config = $config ?? new QRCodeConfig();
         $this->encoder = $encoder ?? $this->createDefaultEncoder();
@@ -45,21 +55,6 @@ class QRCode
 
         // Final fallback to portable Encoder
         return new Encoder();
-    }
-
-    private function validateUrl(string $url): void
-    {
-        // `empty()` is wrong here: in PHP empty("0") is true, so the non-empty
-        // payload "0" would be reported as empty data instead of failing URL
-        // validation below (#75). Compare explicitly.
-        if ($url === '') {
-            throw InvalidDataException::emptyData();
-        }
-
-        // Basic URL validation
-        if (!filter_var($url, FILTER_VALIDATE_URL)) {
-            throw InvalidDataException::invalidUrl($url);
-        }
     }
 
     private function ensureMatrix(): Matrix
