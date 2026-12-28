@@ -96,6 +96,11 @@ class BinaryDownloader
             $expectedChecksum = $this->checksumManager->getChecksum($this->version, $binaryName);
         }
 
+        // Missing or disabled: without this the next lines throw an Error that no caller catches
+        if (!function_exists('curl_init')) {
+            throw DownloadException::curlNotAvailable();
+        }
+
         $url = $this->getDownloadUrl($binaryName);
         $targetPath = $this->downloadPath . '/' . $binaryName;
 

@@ -166,7 +166,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         if (!$this->hasPrebuiltExtension()) {
             $this->io->write('⚠️  No prebuilt extension for ZTS or debug PHP (releases are built for NTS only), skipping it.');
             $file = rtrim($installPath, '/') . '/' . self::EXT_BINARY_DIR . '/'
-                . $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
+                . PlatformDetector::getExtensionBinaryName($os, $variant, $arch, $phpVersion);
             // The same rule as everywhere: an unverified file does not stay on disk
             if (is_file($file) && !$checksumManager->existingBinaryIsValid($version, basename($file), $file)) {
                 $this->io->write('⚠️  Existing extension binary '
@@ -178,7 +178,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         }
 
         $binaryPath = rtrim($installPath, '/') . '/' . self::EXT_BINARY_DIR;
-        $binaryName = $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
+        $binaryName = PlatformDetector::getExtensionBinaryName($os, $variant, $arch, $phpVersion);
         $targetFile = $binaryPath . '/' . $binaryName;
 
         $this->io->write('✓ Target extension: ' . $binaryName);
@@ -348,7 +348,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $extVerified = false;
 
         foreach ($variants as $variant) {
-            $binaryName = $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
+            $binaryName = PlatformDetector::getExtensionBinaryName($os, $variant, $arch, $phpVersion);
             $file = rtrim($installPath, '/') . '/' . self::EXT_BINARY_DIR . '/' . $binaryName;
             if (!is_file($file)) {
                 continue;
@@ -445,17 +445,5 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             return $matches[1]; // Keeps the dot ("8.4"), as in the release asset names
         }
         throw new \RuntimeException('Could not determine PHP version');
-    }
-
-    private function getExtensionBinaryName(string $os, ?string $variant, string $arch, string $phpVersion): string
-    {
-        return match ($os) {
-            'linux' => sprintf('php-ext-linux-%s-%s-php%s.so', $variant ?? 'glibc', $arch, $phpVersion),
-            'macos' => sprintf('php-ext-macos-%s-php%s.so', $arch, $phpVersion),
-            // No Windows extension binaries are published; the download simply
-            // fails and the installer falls back, same as any missing asset.
-            'windows' => sprintf('php-ext-windows-%s-php%s.dll', $arch, $phpVersion),
-            default => throw new \RuntimeException('Unsupported OS: ' . $os),
-        };
     }
 }
