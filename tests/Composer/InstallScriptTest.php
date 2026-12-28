@@ -69,6 +69,33 @@ class InstallScriptTest extends TestCase
         $this->assertStringNotContainsString('cmake', $output);
     }
 
+    public function testExistingBinaryWithoutChecksumIsNotAccepted(): void
+    {
+        $binaryPath = InstallScript::getBinaryPath($this->tempDir);
+        $targetPath = $binaryPath . '/' . PlatformDetector::getCurrentPlatformBinaryName();
+        file_put_contents($targetPath, 'unknown');
+
+        $output = $this->runInstaller('0.4.4');
+
+        $this->assertStringNotContainsString('Binary already exists', $output);
+        $this->assertFileDoesNotExist($targetPath);
+    }
+
+    public function testUnreadableInstalledJsonIsReportedAsUnknownVersion(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('Cannot make a file unreadable');
+        }
+
+        $this->writeInstalledJson('0.4.4');
+        chmod($this->tempDir . '/vendor/composer/installed.json', 0000);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Cannot determine package version');
+
+        InstallScript::getPackageVersion($this->tempDir);
+    }
+
     private function runInstaller(string $version): string
     {
         if (!extension_loaded('ffi')) {

@@ -9,6 +9,11 @@ use CrazyGoat\ScanMePHP\ChecksumManager;
 use CrazyGoat\ScanMePHP\Exception\DownloadException;
 use CrazyGoat\ScanMePHP\PlatformDetector;
 
+/**
+ * @deprecated Superseded by the Composer plugin (CrazyGoat\ScanMePHP\Composer\Plugin), which
+ *             Composer runs by itself. Remove this class from your composer.json scripts.
+ *             Will be removed in 2.0.0.
+ */
 class InstallScript
 {
     private const PACKAGE_NAME = 'crazy-goat/scanmephp';
@@ -53,14 +58,6 @@ class InstallScript
         $projectRoot = self::findProjectRoot();
         $binaryPath = self::getBinaryPath($projectRoot);
 
-        // Check if binary already exists
-        $targetFile = $binaryPath . '/' . $binaryName;
-        if (file_exists($targetFile)) {
-            echo "✓ Binary already exists at: $targetFile\n";
-            echo "  To re-download, delete the file and run composer install again.\n";
-            return;
-        }
-
         // Get package version
         try {
             $version = self::getPackageVersion($projectRoot);
@@ -71,12 +68,29 @@ class InstallScript
             return;
         }
 
+        $checksumManager = new ChecksumManager($projectRoot);
+
+        // Check if binary already exists
+        $targetFile = $binaryPath . '/' . $binaryName;
+        if (file_exists($targetFile)) {
+            if ($checksumManager->existingBinaryIsValid($version, $binaryName, $targetFile)) {
+                echo "✓ Binary already exists at: $targetFile\n";
+                echo "  To re-download, delete the file and run composer install again.\n";
+                return;
+            }
+
+            // The loaders probe this path themselves, so an unverified file must not stay
+            echo "⚠️  Existing binary cannot be verified against a pinned SHA-256 checksum.\n";
+            if (!@unlink($targetFile)) {
+                echo "⛔ Could not remove it, delete it by hand: $targetFile\n";
+                return;
+            }
+        }
+
         // Download binary
         echo "\n📥 Downloading binary...\n";
 
         try {
-            $checksumManager = new ChecksumManager($projectRoot);
-
             $downloader = new BinaryDownloader(
                 'crazy-goat/scanmephp',
                 $version,
@@ -141,8 +155,8 @@ class InstallScript
         // Fallback: try to read from composer/installed.json
         $installedJsonPath = $projectRoot . '/vendor/composer/installed.json';
 
-        if (file_exists($installedJsonPath)) {
-            $installed = json_decode(file_get_contents($installedJsonPath), true);
+        if (is_readable($installedJsonPath)) {
+            $installed = json_decode((string) file_get_contents($installedJsonPath), true);
 
             if (json_last_error() === JSON_ERROR_NONE) {
                 // Handle both old and new composer formats
