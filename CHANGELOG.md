@@ -9,11 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Prebuilt PIE binaries of the `scanmeqr` extension for Linux with glibc (built on Ubuntu 22.04) and
-  musl (Alpine), x86_64 and arm64, PHP 8.4 and 8.5, NTS only. PIE 1.4.0 or newer downloads them for
-  `crazy-goat/qrcode-ext` and compiles on every other system. PIE 1.3.8 to 1.3.13 always compiles;
-  PIE 1.3.7 and older cannot install a release with this setting. The glibc binaries need glibc 2.34
-  or newer (#30).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
   and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
@@ -32,6 +27,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not match `clib/include/scanme_qr.h` (#250).
 - `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
   job installs clang-tidy 23.1.8 (#247).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- Prebuilt PIE binaries of the `scanmeqr` extension for Linux with glibc (built on Ubuntu 22.04) and
+  musl (Alpine), x86_64 and arm64, PHP 8.4 and 8.5, NTS only. PIE 1.4.0 or newer downloads them for
+  `crazy-goat/qrcode-ext` and compiles on every other system. PIE 1.3.8 to 1.3.13 always compiles;
+  PIE 1.3.7 and older cannot install a release with this setting. The glibc binaries need glibc 2.34
+  or newer (#30).
 
 ### Changed
 
@@ -94,23 +98,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
-- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
-  the download of native binaries on. You copy no checksum: the package ships them in
-  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
-  `checksums.json` is the first one where the setting downloads anything (#260, #63).
-- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
-  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
-  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
-  extension is not loaded (#127, #128).
-
-### Changed
-
-- A release publishes the binaries of the build run that `checksums.json` names and does not build
-  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
-- CI retries the download of the build tools and stops that step after 5 minutes (#179).
-
-### Fixed
-
 - The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
   `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
 - On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
@@ -145,6 +132,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
+  version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
+  downloads nothing when the version is unknown or is not a release version (#81, #50).
 - The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
   the pins (#68).
 - The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
@@ -161,12 +151,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when that file cannot be read or names no libc (#61).
 - The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
   trailing newline. Only such a version becomes part of the download URL (#55).
-
-### Security
-
-- `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
-  version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
-  downloads nothing when the version is unknown or is not a release version (#81, #50).
 
 ## [0.6.0] - 2026-12-28
 
