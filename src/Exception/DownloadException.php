@@ -39,6 +39,11 @@ class DownloadException extends \RuntimeException
         return new self('Cannot download: the PHP curl extension is not available. Install or enable ext-curl.');
     }
 
+    public static function unsupportedPlatform(\RuntimeException $previous): self
+    {
+        return new self($previous->getMessage(), 0, $previous);
+    }
+
     public static function ffiNotAvailable(): self
     {
         return new self('FFI extension is not available');

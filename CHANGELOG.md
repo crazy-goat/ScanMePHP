@@ -243,6 +243,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (#242).
 - `Matrix::setData()` and `setRawData()` convert each value to `bool`. `getData()` and
   `getRawData()` could return ints or strings (#356).
+- `BinaryDownloader::downloadForCurrentPlatform()` throws `DownloadException` on an unknown
+  operating system or processor. It threw a plain `RuntimeException` (#356).
 
 ### Security
 
