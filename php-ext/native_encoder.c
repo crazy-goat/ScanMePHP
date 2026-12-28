@@ -110,13 +110,20 @@ static PHP_METHOD(NativeEncoderExt, encodeRaw) {
     add_assoc_long(return_value, "version", result.version);
     add_assoc_long(return_value, "size", result.size);
 
+    /* Allocate the packed array once: up to 177*177 elements at v40. */
+    uint32_t total_modules = (uint32_t)(result.size * result.size);
     zval data_array;
-    array_init(&data_array);
+    array_init_size(&data_array, total_modules);
+    zend_hash_real_init_packed(Z_ARRVAL(data_array));
 
-    int total_modules = result.size * result.size;
-    for (int i = 0; i < total_modules; i++) {
-        add_next_index_bool(&data_array, result.modules[i] != 0);
+    ZEND_HASH_FILL_PACKED(Z_ARRVAL(data_array)) {
+        zval module;
+        for (uint32_t i = 0; i < total_modules; i++) {
+            ZVAL_BOOL(&module, result.modules[i] != 0);
+            ZEND_HASH_FILL_ADD(&module);
+        }
     }
+    ZEND_HASH_FILL_END();
 
     add_assoc_zval(return_value, "data", &data_array);
     scanme_qr_result_free(&result);
