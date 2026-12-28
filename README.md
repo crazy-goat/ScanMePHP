@@ -207,9 +207,9 @@ cp libscanme_qr-linux-glibc-x86_64.so vendor/crazy-goat/scanmephp/ffi-binaries/
 ```
 
 A file with another name, or in your project root, is not found automatically (see
-[FFI library search paths](#ffi-library-search-paths)). The Composer plugin also checks a
-binary in this directory when it installs or updates ScanMePHP, and deletes one that has no
-matching pinned checksum (see [Checksum Verification](#checksum-verification)).
+[FFI library search paths](#ffi-library-search-paths)). A ScanMePHP update removes a manual
+copy, so [a permanent setup](#composer-updates-remove-manual-files) keeps the library outside
+`vendor/`.
 
 Prebuilt FFI library binaries are available for:
 
@@ -537,7 +537,8 @@ cmake --build vendor/crazy-goat/scanmephp/clib/build -j
 ```
 
 The build creates `libscanme_qr.so` on Linux and `libscanme_qr.dylib` on macOS. Leave the file
-in `clib/build/`; you do not need to copy it.
+in `clib/build/`; you do not need to copy it. In a Composer project,
+[a ScanMePHP update removes this build](#composer-updates-remove-manual-files).
 
 #### FFI library search paths
 
@@ -559,6 +560,13 @@ use CrazyGoat\ScanMePHP\QRCode;
 $encoder = new FfiEncoder('/path/to/libscanme_qr.so'); // .dylib on macOS
 $qr = new QRCode('https://example.com', encoder: $encoder);
 ```
+
+##### Composer updates remove manual files
+
+When Composer updates or reinstalls ScanMePHP from a release archive (the default), it replaces
+the whole `vendor/crazy-goat/scanmephp/` directory. A library that you copied or built there is
+removed, so you must copy or build it again. For a permanent setup, keep the library outside
+`vendor/` and pass its path to `FfiEncoder`, as shown above.
 
 ### Prebuilt Binaries
 
@@ -588,7 +596,8 @@ Prebuilt binaries are available from [GitHub Releases](https://github.com/crazy-
 > `FfiEncoder` at the resulting `scanme_qr.dll`.
 
 Put an FFI library binary in `vendor/crazy-goat/scanmephp/ffi-binaries/`, or pass its path to
-`FfiEncoder` (see [FFI library search paths](#ffi-library-search-paths)).
+`FfiEncoder` (see [FFI library search paths](#ffi-library-search-paths)). A file in `vendor/`
+does not [survive a ScanMePHP update](#composer-updates-remove-manual-files).
 
 ## Requirements
 
