@@ -6,8 +6,12 @@ namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
+use CrazyGoat\ScanMePHP\FastEncoder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -49,13 +53,41 @@ class EncoderTest extends TestCase
 
         (new Encoder())->encode('', ErrorCorrectionLevel::Low);
     }
-    #[\PHPUnit\Framework\Attributes\TestWith([-1])]
-    #[\PHPUnit\Framework\Attributes\TestWith([41])]
+
+    #[TestWith([0, 1])]
+    #[TestWith([1, 1])]
+    #[TestWith([40, 40])]
+    public function testEncodeAcceptsVersionAtRangeLimit(int $requested, int $expected): void
+    {
+        $matrix = (new Encoder())->encode('https://a.io', ErrorCorrectionLevel::Low, $requested);
+
+        $this->assertSame($expected, $matrix->getVersion());
+    }
+
+    #[TestWith([-1])]
+    #[TestWith([41])]
     public function testEncodeRejectsVersionOutOfRange(int $version): void
     {
-        $this->expectException(\CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException::class);
+        $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage(sprintf('QR version must be between 0 (auto) and 40, got %d', $version));
 
         (new Encoder())->encode('https://example.com', ErrorCorrectionLevel::Low, $version);
+    }
+
+    public function testPhpEncodersThrowTheSameExceptionForTooMuchData(): void
+    {
+        foreach (ErrorCorrectionLevel::cases() as $level) {
+            $data = str_repeat('a', 2954);
+            $expected = DataTooLargeException::dataExceedsMaximumCapacity(2954, $level);
+
+            foreach ([new Encoder(), new FastEncoder()] as $encoder) {
+                try {
+                    $encoder->encode($data, $level);
+                    $this->fail(sprintf('No exception from %s for level %s', $encoder::class, $level->name));
+                } catch (DataTooLargeException $e) {
+                    $this->assertSame($expected->getMessage(), $e->getMessage());
+                }
+            }
+        }
     }
 }

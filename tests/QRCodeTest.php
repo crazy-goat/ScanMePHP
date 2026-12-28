@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use CrazyGoat\ScanMePHP\EncoderInterface;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
+use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\ModuleStyle;
 use CrazyGoat\ScanMePHP\QRCode;
 use CrazyGoat\ScanMePHP\QRCodeConfig;
@@ -14,6 +16,7 @@ use CrazyGoat\ScanMePHP\Renderer\HtmlDivRenderer;
 use CrazyGoat\ScanMePHP\Renderer\HtmlTableRenderer;
 use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
 use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 class QRCodeTest extends TestCase
@@ -365,6 +368,7 @@ class QRCodeTest extends TestCase
 
         new QRCode('0');
     }
+
     public function testVersionAndDeprecatedSizeAreAliases(): void
     {
         $this->assertSame(7, (new QRCodeConfig(version: 7))->size);
@@ -374,22 +378,30 @@ class QRCodeTest extends TestCase
         $this->assertSame(2, $positional->margin);
     }
 
-    #[\PHPUnit\Framework\Attributes\TestWith([-1, 0])]
-    #[\PHPUnit\Framework\Attributes\TestWith([41, 0])]
-    #[\PHPUnit\Framework\Attributes\TestWith([0, -1])]
-    #[\PHPUnit\Framework\Attributes\TestWith([0, 41])]
-    #[\PHPUnit\Framework\Attributes\TestWith([3, 4])]
+    #[TestWith([1])]
+    #[TestWith([40])]
+    public function testConfigAcceptsVersionAtRangeLimit(int $version): void
+    {
+        $this->assertSame($version, (new QRCodeConfig(version: $version))->version);
+        $this->assertSame($version, (new QRCodeConfig(size: $version))->version);
+    }
+
+    #[TestWith([-1, 0])]
+    #[TestWith([41, 0])]
+    #[TestWith([0, -1])]
+    #[TestWith([0, 41])]
+    #[TestWith([3, 4])]
     public function testConfigRejectsBadVersion(int $version, int $size): void
     {
-        $this->expectException(\CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException::class);
+        $this->expectException(InvalidConfigurationException::class);
 
         new QRCodeConfig(size: $size, version: $version);
     }
 
     public function testFixedVersionIsNotIgnoredByOtherEncoders(): void
     {
-        $encoder = new class () implements \CrazyGoat\ScanMePHP\EncoderInterface {
-            public function encode(string $url, ErrorCorrectionLevel $errorCorrectionLevel): \CrazyGoat\ScanMePHP\Matrix
+        $encoder = new class () implements EncoderInterface {
+            public function encode(string $url, ErrorCorrectionLevel $errorCorrectionLevel): Matrix
             {
                 throw new \LogicException('This encoder cannot honour a version');
             }
