@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
+  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
+  data (#51).
 - `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
   `cmake` commands to run by hand (#49).
 
