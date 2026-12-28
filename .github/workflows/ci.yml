@@ -20,10 +20,13 @@ env:
   COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
 
 jobs:
-  # No tests read Markdown, so the shared default of the docs-only paths applies.
+  # tests/ExamplesTest.php reads examples/README.md, examples/index.md and examples/codes/*.md, so
+  # the shared default (every *.md) does not apply: only root Markdown and docs/ are documentation.
   changes:
     name: Changes
     uses: crazy-goat/.github/.github/workflows/changes.yml@main
+    with:
+      docs-regex: '^([^/]+\.md|docs/.*|LICENSE.*|\.github/ISSUE_TEMPLATE/.*|\.github/pull_request_template\.md|\.gitignore)$'
 
   docs:
     name: Docs
