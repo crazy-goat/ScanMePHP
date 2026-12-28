@@ -32,4 +32,12 @@ class InvalidConfigurationException extends Exception
             $size
         ));
     }
+
+    public static function imageTooLarge(int $maxWidth): self
+    {
+        return new self(sprintf(
+            'Image would be wider than %d pixels, reduce the module size or the margin',
+            $maxWidth
+        ));
+    }
 }
