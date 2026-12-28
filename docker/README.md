@@ -56,4 +56,5 @@ The repository is mounted at `/app`. Thus the files that the container writes st
 - The PHP extension in `php-ext/`.
 - The C++ tests (the default command builds the library with `BUILD_TESTS=OFF`).
 - The decoder round-trip tests: the image has no Python, so these tests are skipped.
+- The `ImagickRenderer` tests: the image has no `ext-imagick`, so these tests are skipped.
 - Lint (`bin/lint.sh`).

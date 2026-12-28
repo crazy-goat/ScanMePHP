@@ -174,10 +174,7 @@ inline constexpr std::array<int, 40> REMAINDER_BITS = {{0, 7, 7, 7, 7, 7, 0, 0, 
                                                         3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0}};
 
 // Alignment pattern positions per version (empty = none)
-// NOTE: indexed by version directly (0-based), matching PHP's ALIGNMENT_POSITIONS[$version].
-// Index 0 = v1 (empty), index 1 = v2 (empty), index 2 = v3 [6,18], ..., index 40 = v41 [6,30,58,86,114,142,170]
-// This means place_alignment_patterns uses ALIGN_POS[version] not ALIGN_POS[version-1],
-// replicating PHP's off-by-one where v2 gets v3's positions, etc.
+// Indexed by the version number (1-40). Index 0 is not used.
 inline constexpr std::array<std::array<int, 7>, 41> ALIGN_POS = {{
     {{}},
     {{}},
@@ -222,8 +219,7 @@ inline constexpr std::array<std::array<int, 7>, 41> ALIGN_POS = {{
     {{6, 30, 58, 86, 114, 142, 170}},
 }};
 
-// Number of alignment positions per version (indexed by version directly, matching PHP off-by-one)
-// Index 0=v1(0), 1=v2(0), 2=v2-gets-[6,18](2), 3=v3-gets-[6,22](2), ..., 40=v40-gets-[6,30,58,86,114,142,170](7)
+// Number of alignment positions per version, indexed like ALIGN_POS.
 inline constexpr std::array<int, 41> ALIGN_COUNT = {{0, 0, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3,
                                                      4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5,
                                                      6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7}};

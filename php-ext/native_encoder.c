@@ -123,7 +123,7 @@ static PHP_METHOD(NativeEncoderExt, encodeRaw) {
     zend_hash_real_init_packed(Z_ARRVAL(data_array));
 
     ZEND_HASH_FILL_PACKED(Z_ARRVAL(data_array)) {
-        zval module;
+        zval module = {0};
         for (uint32_t i = 0; i < total_modules; i++) {
             ZVAL_BOOL(&module, result.modules[i] != 0);
             ZEND_HASH_FILL_ADD(&module);

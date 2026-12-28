@@ -19,9 +19,8 @@ static int failures = 0;
 void test_version_string() {
     printf("[test_version_string]\n");
     const char* v = scanme_qr_version();
-    ASSERT(v != nullptr, "version not null");
-    ASSERT(strlen(v) > 0, "version not empty");
-    printf("  version = %s\n", v);
+    ASSERT(v != nullptr && strlen(v) > 0, "version not null or empty");
+    printf("  version = %s\n", v != nullptr ? v : "(null)");
 }
 
 void test_encode_basic() {
@@ -73,6 +72,23 @@ void test_encode_max_v40() {
     printf("  v40 size=%d modules=%d\n", out.size, out.size * out.size);
     scanme_qr_result_free(&out);
     free(big);
+}
+
+// A length that looks small after a cast to int must not reach the encoder buffers.
+void test_encode_huge_length_fails() {
+    printf("[test_encode_huge_length_fails]\n");
+    if constexpr (sizeof(size_t) > 4) {
+        const char data[] = "short";
+        // As an int, the first is negative and the second is 5.
+        const unsigned long long lengths[] = {0x80000000ULL, 0x100000005ULL};
+        for (const unsigned long long huge : lengths) {
+            const size_t len = static_cast<size_t>(huge);
+            scanme_qr_result_t out{};
+            ASSERT(scanme_qr_encode(data, len, 0, &out) == -1, "huge length returns -1");
+            ASSERT(out.modules == nullptr, "modules null on error");
+            ASSERT(scanme_qr_encode_matrix(data, len, 0) == nullptr, "huge length returns null");
+        }
+    }
 }
 
 void test_encode_too_large_fails() {
@@ -137,7 +153,8 @@ void test_deterministic() {
     scanme_qr_encode(data, len, 1, &b);
     ASSERT(a.size == b.size, "same size");
     ASSERT(a.version == b.version, "same version");
-    bool same = (memcmp(a.modules, b.modules, static_cast<size_t>(a.size * a.size)) == 0);
+    bool same = (memcmp(a.modules, b.modules,
+                        static_cast<size_t>(a.size) * static_cast<size_t>(a.size)) == 0);
     ASSERT(same, "deterministic output");
     scanme_qr_result_free(&a);
     scanme_qr_result_free(&b);
@@ -150,6 +167,7 @@ int main() {
     test_encode_empty_fails();
     test_encode_all_ecl();
     test_encode_max_v40();
+    test_encode_huge_length_fails();
     test_encode_too_large_fails();
     test_encode_invalid_ecl_fails();
     test_modules_values();

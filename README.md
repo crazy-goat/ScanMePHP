@@ -2,7 +2,7 @@
 
 **The fastest pure PHP QR code generator with optional native C++ acceleration.**
 
-Generate QR codes in PHP without dependencies — then go **6–8× faster** with a single C++ library. Zero bloat, maximum speed, production-ready.
+Generate QR codes in PHP without dependencies — then go **5–8× faster** with a single C++ library. Zero bloat, maximum speed, production-ready.
 
 QR encoding algorithms are based on [Nayuki's QR Code generator](https://www.nayuki.io/page/qr-code-generator-library).
 
@@ -10,9 +10,8 @@ QR encoding algorithms are based on [Nayuki's QR Code generator](https://www.nay
 
 **🚀 Blazing Fast — 3-Tier Performance**
 - **Fast pure PHP**: bitwise mask selection and packed Reed–Solomon — a v10 code in ~60 µs with the JIT, no extensions needed
-- **Native C++ via FFI / extension**: another 6–8× (a v10 code in ~8–9 µs); SIMD mask selection with runtime AVX2/AVX-512 dispatch on x86-64, NEON on arm64
-- **64-bit Optimized**: int-pair bit packing (no extensions needed)
-- **Portable Fallback**: Works on any PHP 8.4+, 32-bit or 64-bit
+- **Native C++ via FFI / extension**: another 5–8× (a v10 code in ~8–9 µs); SIMD mask selection with runtime AVX2/AVX-512 dispatch on x86-64, NEON on arm64
+- **64-bit Optimized**: int-pair bit packing (no extensions needed), on PHP 8.4+
 
 Auto-selects the fastest encoder available — no configuration needed.
 
@@ -21,20 +20,20 @@ Auto-selects the fastest encoder available — no configuration needed.
 - No GD, Imagick, or extensions required
 - Single `composer require`, instant QR codes
 
-**🎨 7 Output Formats**
-SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in terminals, browsers, emails, and print.
+**🎨 9 Renderers**
+SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles), and raster or PDF output through the optional `ext-gd` and `ext-imagick`. Works in terminals, browsers, emails, and print.
 
 **🔧 Full QR Spec Support**
-- All versions v1–v40 (17 to 2953 bytes)
+- All versions v1–v40 (17 to 2953 bytes at level L)
 - All error correction levels (L/M/Q/H)
 - Custom styling, colors, labels, dark mode
 
 ## Features
 
 - **Zero dependencies** — no external packages, no PHP extensions required
-- **7 built-in renderers** — SVG, PNG, HTML (div/table), ASCII (full/half/simple blocks)
+- **9 built-in renderers** — SVG, PNG, GD (PNG/JPEG/WebP/GIF/AVIF, needs `ext-gd`), Imagick (also PDF and TIFF, needs `ext-imagick`), HTML (div/table), ASCII (full/half/simple blocks)
 - **All QR versions** — v1–v40, all error correction levels (L/M/Q/H)
-- **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 6–8×
+- **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 5–8×
 - **Customizable** — module styles, colors, labels, dark mode, margins
 - **Type-safe** — strict types, enums, readonly properties, PHP 8.4+ idioms
 
@@ -47,24 +46,33 @@ composer require crazy-goat/scanmephp
 ## Security and Supply Chain
 
 **This package can download native code during installation.** It is a Composer plugin that runs
-when `composer require`, `install` or `update` installs or updates a tagged version of ScanMePHP. Composer asks once whether you trust it (`allow-plugins`). The plugin itself does
-not ask before a download.
+when `composer require`, `install` or `update` installs or updates a tagged version of ScanMePHP. Composer asks once whether you trust it (`allow-plugins`).
+
+**The download is opt-in.** You turn it on in your `composer.json`, with
+`extra.scanmephp.native-binaries` or with a pinned SHA-256; the plugin does not ask again before a
+download. Without that it starts no shell,
+creates no directory and opens no connection, and prints one line with a link to
+[Checksum Verification](#checksum-verification). It only removes a binary that is already in place
+and cannot be verified.
+
+With `COMPOSER_DISABLE_NETWORK` set, the plugin downloads nothing and prints one line. It still
+removes a binary that cannot be verified. Before each download it prints the full URL and the target
+path. v0.5.3 and older detect the platform (with a shell on Linux) and create the directories also
+without a pin, ignore `COMPOSER_DISABLE_NETWORK`, and do not print the URL.
 
 - **What and where from:** the `scanmeqr` PHP extension, or else the FFI library (needs
   `ext-ffi`), from `https://github.com/crazy-goat/ScanMePHP/releases/download/v<version>/`.
 - **Where to:** `ext-binaries/` or `ffi-binaries/` in `vendor/crazy-goat/scanmephp/`.
 - **Execution:** the plugin does not run the downloaded file. ScanMePHP loads the FFI library from
   `ffi-binaries/` when your code creates a QR code. PHP loads the extension only if you enable it.
-- **Integrity:** nothing is downloaded unless you pin its SHA-256 in your `composer.json` (see
-  [Checksum Verification](#checksum-verification)).
+- **Integrity:** every download must match a SHA-256 from `checksums.json` in the installed package,
+  or from your own pin (see [Checksum Verification](#checksum-verification)).
 
 Limits of the current protection:
 
-- Releases up to v0.5.2 have no `checksums.txt`, and no release is signed. A pin that you compute
-  from a download detects later changes only, not a release that was already bad
-  ([#260](https://github.com/crazy-goat/ScanMePHP/issues/260)).
-- No native binary is installed out of the box
-  ([#63](https://github.com/crazy-goat/ScanMePHP/issues/63)).
+- No release is signed. Releases up to v0.6.0 have no `checksums.json`, so the setting does nothing
+  with them. Releases up to v0.5.2 have no `checksums.txt` either: a pin that you compute from a
+  download detects later changes only, not a release that was already bad.
 - In v0.5.2 and older, a failed download can leave a broken file at the final path, which
   ScanMePHP then tries to load. Delete that file.
 - In v0.5.3 and older, the plugin asks for a wrong extension file name (`php84`, not `php8.4`),
@@ -87,15 +95,18 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Binary Auto-Download
 
-When you install or update the package via Composer, the library will automatically:
+When you install or update the package via Composer, and you have
+[turned the download on](#checksum-verification), the plugin will:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
-2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option**
+2. Try to download and install the PHP extension (`scanmeqr`) — the first choice of `QRCode`.
+   Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
+   FrankenPHP) or a debug build the plugin skips it
 3. Fall back to FFI library if extension is not available
 4. Use pure PHP encoder as final fallback — works everywhere
 
-If no binary matches your platform — arm64 Linux, an unusual PHP build — the extension can be
-compiled on the spot with [PIE](https://github.com/php/pie): `pie install crazy-goat/qrcode-ext`.
+If no binary matches your platform, the extension can be installed with
+[PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`.
 
 #### Checksum Verification
 
@@ -105,14 +116,35 @@ the temporary file is deleted. A binary that is already in
 `vendor/crazy-goat/scanmephp/{ext,ffi}-binaries/` is checked the same way whenever the plugin runs,
 that is when ScanMePHP is installed or updated — not on a plain `composer install` that leaves the
 installed version alone. Verification is fail-closed: without a checksum for the requested version
-and binary, nothing is kept and the plugin prints which binary it wanted.
+and binary, nothing is kept.
 
-Checksums are read from `extra.scanmephp.checksums` in **your** `composer.json` — the installer
-never trusts a digest it fetched next to the binary it is checking. Every release publishes the
-digests of all its binaries in `checksums.txt`, so pinning the one for your platform is a
-copy-paste. That file exists from the first release that ships this feature; earlier releases have
-none, so there is nothing to copy from them and the pure PHP encoder is used until the release you
-install has one.
+To turn the download on, add one setting to **your** `composer.json`. You copy no checksum:
+
+```json
+{
+    "extra": {
+        "scanmephp": {
+            "native-binaries": true
+        }
+    }
+}
+```
+
+The plugin then uses `checksums.json` from the installed package, when that file is for the
+installed version. The file ships with the package, and the release publishes exactly the binaries
+that it names.
+
+Without the setting and without a valid pin for the installed version, the plugin does not try to
+download and prints one line. It does the same with the setting when the package has no checksum for
+the installed version. With `COMPOSER_DISABLE_NETWORK` set (any value that PHP reads as true, as in
+Composer), nothing is downloaded.
+
+You can also pin checksums yourself, in `extra.scanmephp.checksums`. A pin is an opt-in too, and it
+wins over `checksums.json`. With only a pin for another binary of that version, and without the
+setting, the plugin prints which binary it wanted and does not request it. The installer never
+trusts a digest that it fetched next to the binary that it checks. If the `COMPOSER` variable names
+another file, put the setting or the pin in that file. Every release publishes the digests of all
+its binaries in `checksums.txt`; releases up to v0.5.2 have none.
 
 ```bash
 gh release download vX.Y.Z -p checksums.txt
@@ -139,21 +171,26 @@ matches, so every install deletes the binary and then refuses to download it aga
 The same file verifies a manual download; check just what you have with
 `sha256sum -c --ignore-missing checksums.txt` (Linux) or `shasum -a 256 -c checksums.txt` (macOS).
 
-Until you pin a digest, `composer install` installs no native code and the pure PHP encoder is used.
+Without the setting or a pin, `composer install` installs no native code and the pure PHP encoder is used.
 
 ### PHP Extension Installation (Recommended)
 
-The PHP extension provides the best performance. The Composer plugin will attempt to download it automatically.
+`QRCode` uses the PHP extension before the FFI library and pure PHP. The Composer plugin downloads it if you [turned the download on](#checksum-verification).
 
 #### Auto-Download
 
-During `composer install` or `composer update`, the plugin will:
+With the download turned on, `composer install` or `composer update` makes the plugin:
 
 1. Check if the `scanmeqr` extension is already loaded
-2. Download the appropriate prebuilt binary for your platform
-3. Provide instructions to enable it in `php.ini`
+2. Download the appropriate prebuilt binary for your platform (NTS, non-debug PHP only)
+3. Tell you how to enable it: with [PIE](#installing-with-pie) (recommended), or by copying the file
+   to the PHP extension directory, as in [Manual Installation](#manual-installation). Do not point
+   `php.ini` at the file in `vendor/`: a Composer update removes it
 
 #### Manual Installation
+
+The recommended way to enable the extension is [PIE](#installing-with-pie):
+`pie install crazy-goat/qrcode-ext`. To use a prebuilt binary instead:
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
@@ -164,10 +201,12 @@ During `composer install` or `composer update`, the plugin will:
 | macOS Intel | `php-ext-macos-x86_64-php8.4.so` |
 | macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` |
 
+The releases have no prebuilt file of this kind for PHP 8.5. On PHP 8.5, use PIE.
+
 The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
 `php:8.4-cli-alpine` images.
 
-> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`).
+> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds.
 
 2. Copy the file to your PHP extensions directory and rename it to `scanmeqr.so`. Use the name of
    the file that you downloaded:
@@ -206,9 +245,25 @@ pie install crazy-goat/qrcode-ext
 ```
 
 Both halves are needed: the extension builds a `CrazyGoat\ScanMePHP\Matrix` and can only throw
-without the library loaded. Building needs a C++20 compiler and takes a few seconds; there is
-nothing else to install, since the C++ core is compiled into the extension rather than linked
-against `libscanme_qr`.
+without the library loaded.
+
+PIE 1.4.0 or newer downloads a prebuilt binary when there is one for your PHP:
+
+| | Prebuilt |
+|---|---|
+| Linux, glibc (built on Ubuntu 22.04 LTS; needs glibc 2.34 or newer) | x86_64, arm64 |
+| Linux, musl (Alpine) | x86_64, arm64 |
+| PHP | 8.4 and 8.5, non-thread-safe (NTS), non-debug |
+
+On every other system PIE compiles the extension. This needs a C++20 compiler and takes a few
+seconds; there is nothing else to install, since the C++ core is compiled into the extension rather
+than linked against `libscanme_qr`.
+
+PIE chooses a binary by libc, not by distribution. On a system with glibc older than 2.34 (for
+example Debian 11 or RHEL 8) the prebuilt binary does not load; compile there with
+`pie install crazy-goat/qrcode-ext --suppress-download-url-method=pre-packaged-binary` (PIE 1.5.0 or
+newer). PIE 1.3.8 to 1.3.13 always compiles. PIE 1.3.7 and older cannot install a release with
+prebuilt binaries: update PIE.
 
 [crazy-goat/qrcode-ext](https://github.com/crazy-goat/qrcode-ext) is generated from `php-ext/`
 and `clib/` by `bin/build-ext-mirror.sh` — issues and pull requests belong in this repository.
@@ -235,7 +290,8 @@ CMake is only needed for the FFI library and the C++ test suite; the extension d
 
 ### FFI Library Installation
 
-If the PHP extension is not available, the plugin will download the FFI library instead.
+If the PHP extension is not available, the plugin downloads the FFI library instead, if you
+turned the download on.
 
 #### Requirements for Auto-Download
 
@@ -276,7 +332,7 @@ Prebuilt FFI library binaries are available for:
 
 ## Quick Start
 
-> **`QRCode` accepts URLs only, not plain text.** See [Accepted input](#accepted-input).
+`QRCode` accepts any non-empty data. See [Accepted input](#accepted-input).
 
 ```php
 use CrazyGoat\ScanMePHP\QRCode;
@@ -287,48 +343,64 @@ echo $qr->render();
 
 ### Accepted input
 
-The `QRCode` constructor checks its argument with PHP's `filter_var($url, FILTER_VALIDATE_URL)`.
-If the check fails, it throws `InvalidDataException`. Examples on PHP 8.4:
-
-| Accepted | Rejected |
-|---|---|
-| `https://example.com` | `hello world` (plain text) |
-| `http://example.com` | `example.com` (no scheme) |
-| `mailto:user@example.com` | `tel:+48123456789` |
-| `https://xn--bcher-kva.example` (Punycode host) | `WIFI:T:WPA;S:MyNet;P:secret;;` |
-| `https://example.com/b%C3%BCcher` (percent-encoded path) | `https://bücher.example` and `https://example.com/bücher` (non-ASCII) |
-
-Convert a non-ASCII host to Punycode and percent-encode other non-ASCII characters before you pass
-the URL. The check is not a security filter: for example, it accepts `javascript://alert(1)`.
-Validate untrusted input yourself.
-
-Whether `QRCode` should accept other data is tracked in
-[#54](https://github.com/crazy-goat/ScanMePHP/issues/54). The encoder classes do not make this
-check. To encode other data now, call an encoder and a renderer directly:
+The `QRCode` constructor accepts any non-empty string: a URL, plain text, WiFi settings, a vCard
+or binary bytes. An empty string throws `InvalidDataException`, as with the encoders. Data that
+does not fit in a symbol throws `DataTooLargeException` when the code is built.
 
 ```php
-use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
-use CrazyGoat\ScanMePHP\FastEncoder;
-use CrazyGoat\ScanMePHP\QRCodeConfig;
-
-$matrix = (new FastEncoder())->encode('hello world', ErrorCorrectionLevel::Medium);
-$config = new QRCodeConfig();
-echo $config->engine->render($matrix, $config->toRenderOptions());
+$qr = new QRCode('WIFI:T:WPA;S:MyNet;P:secret;;');
 ```
+
+ScanMePHP does not check what the data means. Validate untrusted input yourself.
+
+### Encoding mode
+
+`QRCode` encodes in Byte mode. The PHP `Encoder` also has Numeric, Alphanumeric and Kanji
+(Shift JIS) mode. A compact mode can give a smaller version:
+
+```php
+use CrazyGoat\ScanMePHP\Encoder;
+use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+
+// Version 2; version 3 in Byte mode.
+$matrix = (new Encoder())->encode(
+    str_repeat('1', 40),
+    ErrorCorrectionLevel::Medium,
+    forcedMode: Mode::Numeric,
+);
+```
+
+Data that the mode cannot encode throws `InvalidDataException`. `FfiEncoder` encodes only Byte
+mode and throws `InvalidConfigurationException` for another mode. `FastEncoder` and
+`NativeEncoder` have no mode argument.
 
 ## Renderers
 
-ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
+ScanMePHP ships with 9 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
 
 | Renderer | Output | Constructor Options |
 |---|---|---|
-| `FullBlocksRenderer` | ASCII `█` blocks | `sideMargin` (int, default: 0) |
-| `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int, default: 0) |
-| `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int, default: 0) |
+| `FullBlocksRenderer` | ASCII `█` blocks | `sideMargin` (int or null, default: null) |
+| `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int or null, default: null) |
+| `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int or null, default: null) |
 | `SvgRenderer` | SVG XML | `moduleSize` (int, default: 10) |
-| `PngRenderer` | PNG image (1-bit) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
+| `PngRenderer` | PNG image (1-bit, two colours) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
+| `GdRenderer` | PNG, JPEG, WebP, GIF, AVIF (needs `ext-gd`) | `format` (`GdFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: GD default) |
+| `ImagickRenderer` | PNG, JPEG, WebP, GIF, PDF, TIFF, AVIF (needs `ext-imagick`) | `format` (`ImagickFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: ImageMagick default), `font` (string, default: ImageMagick default font) |
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
+
+The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `moduleSize` is less than 1.
+`PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
+(`(modules + 2 × margin) × moduleSize`).
+
+The SVG, PNG and HTML renderers accept `foregroundColor` and `backgroundColor` only as `#RRGGBB` (six hex
+digits, upper or lower case). For any other value, for example `red` or `#FFF`, `render()` throws
+`RenderException`. The ASCII renderers do not use these two options and do not check them.
+
+The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
+left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
 
 ### ASCII — FullBlocksRenderer (default)
 
@@ -340,7 +412,7 @@ use CrazyGoat\ScanMePHP\QRCodeConfig;
 use CrazyGoat\ScanMePHP\Renderer\FullBlocksRenderer;
 
 $config = new QRCodeConfig(
-    engine: new FullBlocksRenderer(sideMargin: 4),
+    engine: new FullBlocksRenderer(),
     label: 'ScanMePHP',
 );
 $qr = new QRCode('https://example.com', $config);
@@ -357,7 +429,7 @@ Compact output — two rows per character using `▀▄█` half-block character
 use CrazyGoat\ScanMePHP\Renderer\HalfBlocksRenderer;
 
 $config = new QRCodeConfig(
-    engine: new HalfBlocksRenderer(sideMargin: 4),
+    engine: new HalfBlocksRenderer(),
 );
 ```
 
@@ -371,7 +443,7 @@ Uses `●` dots. Works in terminals without full Unicode block support.
 use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
 
 $config = new QRCodeConfig(
-    engine: new SimpleRenderer(sideMargin: 4),
+    engine: new SimpleRenderer(),
 );
 ```
 
@@ -392,11 +464,15 @@ $qr = new QRCode('https://example.com', $config);
 $qr->saveToFile('qrcode.svg');
 ```
 
+**Labels:** the SVG and HTML renderers accept a label of at most 4096 bytes and throw `RenderException` for a longer one. Characters that XML 1.0 does not allow are removed, and bytes that are not valid UTF-8 become U+FFFD.
+
+In SVG output the label is one line, centred below the quiet zone. The image is two modules taller than without a label. The SVG renderer does not wrap or shrink the text, so a label that is wider than the code is cut off at both sides. Use a shorter label or a larger `margin` (a larger margin also makes the image wider).
+
 ### PNG — PngRenderer
 
 **Examples:** [qrcode.png](examples/generated-assets/qrcode.png) | [qrcode_small.png](examples/generated-assets/qrcode_small.png) | [qrcode_large.png](examples/generated-assets/qrcode_large.png) | [qrcode_high_ecc.png](examples/generated-assets/qrcode_high_ecc.png)
 
-Generates valid PNG files in pure PHP — no GD, no Imagick, no external libraries. Black and white only, 1-bit monochrome. Ideal for email attachments, API responses, and print. Repeated pixel rows are stored with the PNG *Up* filter, so the default zlib level 1 already gives ~2 KB files in ~0.1 ms; pass `compressionLevel: 6` for the smallest output.
+Generates valid PNG files in pure PHP — no GD, no Imagick, no external libraries. 1 bit per pixel: black and white by default, or `foregroundColor` and `backgroundColor` as a two-colour palette. Ideal for email attachments, API responses, and print. Repeated pixel rows are stored with the PNG *Up* filter, so the default zlib level 1 already gives ~2 KB files in ~0.1 ms; pass `compressionLevel: 6` for the smallest output.
 
 > **Note:** Labels are not supported in PNG output (no font engine). Passing a `label` will throw a `RenderException`.
 
@@ -411,6 +487,58 @@ $qr->saveToFile('qrcode.png');
 
 // Or use as data URI (e.g. in <img> tags)
 $dataUri = $qr->getDataUri(); // data:image/png;base64,...
+```
+
+### Raster — GdRenderer
+
+**Examples:** [qrcode_gd.png](examples/generated-assets/qrcode_gd.png) | [qrcode_gd.jpeg](examples/generated-assets/qrcode_gd.jpeg) | [qrcode_gd.webp](examples/generated-assets/qrcode_gd.webp)
+
+Draws through [`ext-gd`](https://www.php.net/manual/en/book.image.php) and writes PNG, JPEG, WebP, GIF or AVIF, in colour and with a label. `ext-gd` is optional: without it, or without support for the requested format, `render()` throws a `RenderException`.
+
+- Colours must be `#RRGGBB`.
+- Labels use a built-in GD font and accept printable ASCII only. For other characters use `SvgRenderer`.
+- `quality` applies to JPEG, WebP and AVIF. PNG and GIF ignore it.
+- Modules are square; `moduleStyle` is ignored.
+- The image can be at most 20000 pixels wide and high, a WebP image at most 16383.
+
+```php
+use CrazyGoat\ScanMePHP\Renderer\GdFormat;
+use CrazyGoat\ScanMePHP\Renderer\GdRenderer;
+
+$config = new QRCodeConfig(
+    engine: new GdRenderer(GdFormat::Webp, moduleSize: 10, quality: 90),
+    foregroundColor: '#1A237E',
+    label: 'Scan me',
+);
+$qr = new QRCode('https://example.com', $config);
+$qr->saveToFile('qrcode.webp');
+```
+
+### Raster and PDF — ImagickRenderer
+
+**Examples:** [qrcode_imagick.png](examples/generated-assets/qrcode_imagick.png) | [qrcode_imagick.tiff](examples/generated-assets/qrcode_imagick.tiff) | [qrcode_imagick.pdf](examples/generated-assets/qrcode_imagick.pdf)
+
+Draws through [`ext-imagick`](https://www.php.net/manual/en/book.imagick.php) and writes PNG, JPEG, WebP, GIF, PDF, TIFF or AVIF, in colour and with a label. `ext-imagick` is optional: without it, or without support for the requested format, `render()` throws a `RenderException`.
+
+- A PDF holds the raster image, one pixel per point. It is not vector output.
+- Some ImageMagick packages (older Debian and Ubuntu releases, for example Ubuntu 22.04) disable PDF in `policy.xml`. Then `render()` throws a `RenderException`. The same policy file can set a size limit lower than the one below.
+- Colours must be `#RRGGBB`.
+- A label is one line of UTF-8 text and is drawn as it is. It needs a font: pass `font` (path of a font file), or the ImageMagick default font is used. The font must have the characters of the label.
+- `quality` applies to JPEG, WebP and AVIF. The other formats ignore it. 0 is the lowest quality, the same as 1. For WebP, some ImageMagick 6 versions (for example 6.9.12) apply only 100.
+- Modules are square; `moduleStyle` is ignored.
+- The image can be at most 10000 pixels wide and high. An image near this limit needs up to about 3.3 GB of memory, depending on the format. PHP's `memory_limit` does not count or restrict it.
+- If ImageMagick cannot write the image, for example at a resource limit, `render()` throws a `RenderException`.
+
+```php
+use CrazyGoat\ScanMePHP\Renderer\ImagickFormat;
+use CrazyGoat\ScanMePHP\Renderer\ImagickRenderer;
+
+$config = new QRCodeConfig(
+    engine: new ImagickRenderer(ImagickFormat::Tiff, moduleSize: 10),
+    label: 'Scan me',
+);
+$qr = new QRCode('https://example.com', $config);
+$qr->saveToFile('qrcode.tiff');
 ```
 
 ### HTML — HtmlDivRenderer
@@ -465,14 +593,17 @@ $config = new QRCodeConfig(
     engine: new SvgRenderer(),                          // renderer instance
     errorCorrectionLevel: ErrorCorrectionLevel::Medium,  // Low, Medium, Quartile, High
     label: 'My QR Code',                                // optional label below QR
-    size: 0,                                             // QR version 1-40, 0 = auto
-    margin: 4,                                           // quiet zone in modules
+    version: 0,                                          // QR version 1-40, 0 = auto
+    margin: 4,                                           // quiet zone in modules, 0 or greater
     foregroundColor: '#000000',
     backgroundColor: '#FFFFFF',
     moduleStyle: ModuleStyle::Square,                    // Square, Rounded, Dot (SVG only)
     invert: false,                                       // swap foreground/background
 );
 ```
+
+`size` is a deprecated alias of `version`. With a fixed version, `QRCode` uses the PHP `Encoder`,
+because the other encoders cannot honour it. Data that does not fit throws `DataTooLargeException`.
 
 ## Dark Mode (Inverted)
 
@@ -481,7 +612,7 @@ ASCII renderers swap their glyphs, so the symbol is drawn light on dark.
 
 ```php
 $config = new QRCodeConfig(
-    engine: new FullBlocksRenderer(sideMargin: 4),
+    engine: new FullBlocksRenderer(),
     invert: true,
     label: 'Dark Mode',
 );
@@ -512,14 +643,15 @@ $qr->getDataUri();          // data:image/svg+xml;base64,...
 $qr->toBase64();            // raw base64
 $qr->toHttpResponse();      // sends Content-Type header, outputs, exits
 $qr->getMatrix();           // raw Matrix object
-$qr->validate();            // false if encoding throws an \Exception, see below
+$qr->validate();            // false if the data does not fit or is invalid
 echo $qr;                   // __toString() calls render()
 ```
 
-`validate()` encodes the data. It returns `false` for any `\Exception` from the encoder, for example
-when the data does not fit in the requested `version`. An `\Error`, which includes `FFI\Exception`, is not
-caught ([#85](https://github.com/crazy-goat/ScanMePHP/issues/85)). An invalid URL never reaches
-`validate()`: the constructor throws first.
+`validate()` encodes the data. It returns `false` only for `DataTooLargeException` and
+`InvalidDataException`, for example when the data does not fit in the requested `version`. It does
+not catch other failures, for example `FFI\Exception` or `RuntimeException` from a broken native
+backend, because they say nothing about the data. A custom encoder must throw one of these two
+exceptions to reject data. An empty string never reaches `validate()`: the constructor throws first.
 
 ## Custom Renderer
 
@@ -567,8 +699,8 @@ ScanMePHP includes four encoder implementations. `QRCode` auto-selects the faste
 
 | Encoder | Versions | Requirements | Relative Speed |
 |---|---|---|---|
-| `NativeEncoderExt` | v1–v40 | 64-bit PHP + `scanmeqr` extension | **7–9×** faster (a v10 code in ~7 µs) |
-| `FfiEncoder` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr` library | **6–8×** faster (a v10 code in ~8 µs) |
+| `NativeEncoder` | v1–v40 | 64-bit PHP + `scanmeqr` extension | **6.5–8×** faster (a v10 code in ~9 µs) |
+| `FfiEncoder` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr` library | **5–8×** faster (a v10 code in ~8 µs) |
 | `FastEncoder` | v1–v27 | 64-bit PHP | baseline (bitset fast path) |
 | `Encoder` | v1–v40 | 64-bit PHP 8.4+ | baseline — same fast path for v1–v27, scalar pipeline for v28–v40 |
 
@@ -589,7 +721,7 @@ Maximum data length in bytes (Byte mode) at different QR versions:
 
 Measured in August 2026 on PHP 8.5 (`opcache.jit=tracing`) / Apple M-series, 500 iterations per case, median latency:
 
-| Test case | Encoder | FastEncoder | FfiEncoder | NativeEncoderExt | Speedup (Encoder/Ext) |
+| Test case | Encoder | FastEncoder | FfiEncoder | NativeEncoder | Speedup (Encoder/Ext) |
 |---|---|---|---|---|---|
 | v1 (21×21) L | 0.016 ms | 0.015 ms | 0.003 ms | 0.002 ms | **7×** |
 | v5 (37×37) L | 0.031 ms | 0.031 ms | 0.004 ms | 0.004 ms | **8×** |
@@ -603,7 +735,7 @@ mostly for high-volume generation. Without the JIT pure PHP is ~4× slower.
 The C++ library alone encodes v1 in ~1.5 µs, v10 in ~6 µs and v40 in ~80 µs
 (`clib/bench/scanme_bench`); the rest is the PHP boundary.
 
-All four encoders produce identical, spec-compliant QR codes verified against [nayuki's reference implementation](https://www.nayuki.io/page/qr-code-generator-library).
+All four encoders produce identical, spec-compliant QR codes. The tests compare `Encoder`, `FastEncoder` and `FfiEncoder` with [nayuki's reference implementation](https://www.nayuki.io/page/qr-code-generator-library), and `NativeEncoder` with `FastEncoder` on a sample of the same data.
 
 Run the benchmark yourself:
 
@@ -612,6 +744,8 @@ php bench/benchmark_encoder.php        # 200 iterations
 php bench/benchmark_encoder.php 500    # 500 iterations
 php -d extension=php-ext/modules/scanmeqr.so bench/benchmark_all.php 500   # incl. the extension
 ```
+
+`benchmark_encoder.php` needs the [C++ library](#building-the-c-library-optional) and fails without it.
 
 See [BENCHMARK.md](BENCHMARK.md) for full results, the C++-only benchmark and
 a description of the SIMD mask-selection kernel.
@@ -637,6 +771,10 @@ The build creates `libscanme_qr.so` on Linux and `libscanme_qr.dylib` on macOS. 
 in `clib/build/`; you do not need to copy it. In a Composer project,
 [a ScanMePHP update removes this build](#composer-updates-remove-manual-files).
 
+`clib/build/` is not rebuilt when you update the sources. After you pull a new version, run
+`cmake --build clib/build -j` again, or delete the directory. Do not copy `clib/build/` from a
+development machine to a production server.
+
 #### ffi.enable
 
 The default, `ffi.enable=preload`, allows FFI on the command line, but not in a web SAPI such as
@@ -660,6 +798,19 @@ It looks for the library in these two places, in this order:
    [Manual Binary Installation](#manual-binary-installation)
 2. `clib/build/libscanme_qr.so` (Linux) or `clib/build/libscanme_qr.dylib` (macOS), inside the
    ScanMePHP package directory (`vendor/crazy-goat/scanmephp/` in a Composer project)
+
+A library that any user on the machine can replace is skipped, and the next place or the next
+encoder is used. This is the case when other users can write to the file (`chmod o+w`), or to its
+directory and the directory has no sticky bit. For a symlink, the directory of the target counts
+too. Parent directories and the file owner are not checked, and the check is not done on Windows.
+
+To see why a library was skipped, look in the PHP error log (`stderr` on the command line, if
+`error_log` is not set). The message starts with `ScanMePHP: FFI library` and names the path to
+fix, for example with `chmod o-w <path>`. No message is written when PHP does not allow FFI. A build made with `umask 000`, for example in a Docker
+image, or a mounted directory that shows mode `0777`, is skipped in this way.
+
+This check applies only to the two places above. An `FfiEncoder` that you create yourself loads
+the path that you give it.
 
 Your project root and the current working directory are not searched. To use a library in any
 other place, pass its path to `FfiEncoder`:
@@ -693,7 +844,7 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 ## Requirements
 
 - PHP >= 8.4
-- No extensions required
+- No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
 
@@ -717,17 +868,26 @@ Without `ext-ffi` or the [built library](#building-the-c-library-optional) they 
 With `SCANME_REQUIRE_FFI=1` (CI) they fail.
 If `clib/build/` exists but `QRCode` cannot use the library in it, the suite fails (not on Windows).
 
+The `NativeEncoder` tests are skipped without the `scanmeqr` extension. With
+`SCANME_REQUIRE_EXTENSION=1` (CI) they fail.
+
 ## Examples
 
 See the `examples/` directory. Run any example:
 
 ```bash
 php examples/ascii_fullblocks.php
+php examples/ascii_halfblocks.php
+php examples/ascii_simple.php
 php examples/svg_example.php
 php examples/png_example.php
+php examples/gd_example.php
+php examples/imagick_example.php
 php examples/html_div.php
 php examples/html_table.php
 ```
+
+`gd_example.php` needs `ext-gd` and `imagick_example.php` needs `ext-imagick`.
 
 Generated output files are saved to `examples/generated-assets/`.
 

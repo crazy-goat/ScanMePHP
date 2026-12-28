@@ -16,7 +16,7 @@ class BinaryDownloader
         private readonly string $downloadPath,
         private readonly ?ChecksumManager $checksumManager = null
     ) {
-        if (!preg_match('/^v?\d+\.\d+\.\d+$/', $version)) {
+        if (!self::isReleaseVersion($version)) {
             throw DownloadException::invalidVersion($version);
         }
 
@@ -29,9 +29,21 @@ class BinaryDownloader
             $versionWithTag
         );
 
-        if (!is_dir($downloadPath)) {
-            mkdir($downloadPath, 0755, true);
+        // is_dir() again: another process can create the directory between the check and mkdir()
+        if (!is_dir($downloadPath) && !@mkdir($downloadPath, 0755, true) && !is_dir($downloadPath)) {
+            throw DownloadException::directoryNotCreated($downloadPath);
         }
+    }
+
+    /**
+     * Whether $version names a release: 1.2.3 or v1.2.3. It becomes part of the download URL,
+     * so nothing else passes, not even a trailing newline.
+     *
+     * @internal Also used by the Composer plugin
+     */
+    public static function isReleaseVersion(string $version): bool
+    {
+        return preg_match('/^v?\d+\.\d+\.\d+\z/', $version) === 1;
     }
 
     public function getDownloadUrl(string $binaryName): string
@@ -82,6 +94,11 @@ class BinaryDownloader
             }
 
             $expectedChecksum = $this->checksumManager->getChecksum($this->version, $binaryName);
+        }
+
+        // Missing or disabled: without this the next lines throw an Error that no caller catches
+        if (!function_exists('curl_init')) {
+            throw DownloadException::curlNotAvailable();
         }
 
         $url = $this->getDownloadUrl($binaryName);

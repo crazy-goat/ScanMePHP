@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use FFI;
 
@@ -56,6 +57,10 @@ class FfiEncoder implements EncoderInterface
             throw InvalidDataException::emptyData();
         }
 
+        if ($forcedMode instanceof Mode && $forcedMode !== Mode::Byte) {
+            throw InvalidConfigurationException::unsupportedMode('FfiEncoder', $forcedMode);
+        }
+
         $out = $this->ffi->new('scanme_qr_result_t');
         $ret = $this->ffi->scanme_qr_encode(
             $data,
@@ -65,6 +70,8 @@ class FfiEncoder implements EncoderInterface
         );
 
         if ($ret !== 0 || FFI::isNull($out->modules)) {
+            // The C API gives no reason. This throws DataTooLargeException, as the PHP encoder does.
+            (new Encoder())->getMinimumVersion($data, $errorCorrectionLevel);
             throw new \RuntimeException('Native QR encoding failed');
         }
 
@@ -89,7 +96,8 @@ class FfiEncoder implements EncoderInterface
      * QRCode::createDefaultEncoder() and NativeEncoder's no-extension fallback.
      * Returns the first usable library path (vendor binary first, then local
      * build), or null when none is available: ext-ffi is absent, ffi.enable blocks
-     * FFI calls here, or no library file can be loaded.
+     * FFI calls here, or no library file can be loaded. A file that other users
+     * can write to is not loaded.
      * The answer, null included, is looked up once per request
      * (once per process in CLI and long-running workers).
      */
@@ -129,20 +137,71 @@ class FfiEncoder implements EncoderInterface
         }
 
         try {
+            // Throws when FFI is blocked here, before a permission reason is logged.
+            FFI::cdef();
+            if (self::isWritableByOtherUsers($libraryPath)) {
+                return false;
+            }
             self::load($libraryPath);
         } catch (\FFI\Exception) {
+            return false;
+        } catch (\RuntimeException $e) {
+            // A broken installation: fall back, but do not hide why
+            error_log('ScanMePHP: ' . $e->getMessage());
+
             return false;
         }
 
         return true;
     }
 
+    /**
+     * A library that any user can replace must not be picked up on its own (#67).
+     * Checks the file and its directory, and for a symlink the directory of the
+     * target too. The sticky bit stops other users from replacing a file in a
+     * directory. An explicit new FfiEncoder($path) does not come here.
+     */
+    private static function isWritableByOtherUsers(string $libraryPath): bool
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            return false;
+        }
+
+        $target = realpath($libraryPath);
+        $paths = [$libraryPath, dirname($libraryPath), dirname($target === false ? $libraryPath : $target)];
+
+        foreach (array_unique($paths) as $path) {
+            $mode = (int) @fileperms($path);
+            if (($mode & 0002) !== 0 && (!is_dir($path) || ($mode & 01000) === 0)) {
+                error_log(sprintf(
+                    'ScanMePHP: FFI library %s is not used, because other users can write to %s (mode %04o)',
+                    $libraryPath,
+                    $path,
+                    $mode & 07777
+                ));
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function load(string $libraryPath): FFI
     {
-        return self::$instances[$libraryPath] ??= FFI::cdef(
-            (string) file_get_contents(__DIR__ . '/ffi/scanme_qr.h'),
-            $libraryPath
-        );
+        return self::$instances[$libraryPath] ??= FFI::cdef(self::readHeader(), $libraryPath);
+    }
+
+    private static function readHeader(): string
+    {
+        $path = __DIR__ . '/ffi/scanme_qr.h';
+        // @: the exception below says it, and FFI::cdef() would accept an empty header
+        $header = @file_get_contents($path);
+        if ($header === false) {
+            throw new \RuntimeException(sprintf('FFI header file not found or not readable: %s', $path));
+        }
+
+        return $header;
     }
 
     /**

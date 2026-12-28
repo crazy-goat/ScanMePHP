@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+
 class RenderOptions
 {
+    /**
+     * @param string|null $label SVG and HTML renderers accept at most 4096 bytes
+     */
     public function __construct(
         public readonly int $margin = 4,
         public readonly ?string $label = null,
@@ -14,6 +19,9 @@ class RenderOptions
         public readonly ModuleStyle $moduleStyle = ModuleStyle::Square,
         public readonly bool $invert = false,
     ) {
+        if ($this->margin < 0) {
+            throw InvalidConfigurationException::invalidMargin($this->margin);
+        }
     }
 
     public function getEffectiveForegroundColor(): string

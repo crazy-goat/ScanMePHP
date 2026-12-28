@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP;
 
+use CrazyGoat\ScanMePHP\Encoding\MaskSelector;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
 /**
@@ -141,7 +142,7 @@ class FastEncoder implements EncoderInterface
     /** @var int[] Galois field log table (256 entries) */
     private static array $log = [];
 
-    /** @var string[] byte value -> 8 module bytes ("\0"/"\1", MSB first) */
+    /** @var string[] byte value -> 8 module bytes ('0'/'1', MSB first) */
     private static array $moduleBytes = [];
 
     /**
@@ -422,8 +423,7 @@ class FastEncoder implements EncoderInterface
 
         // === 6. Convert int-pair rows → module bytes → Matrix ===
         // Each row is expanded 8 modules at a time through a 256-entry LUT of
-        // "\0"/"\1" strings, then unpack() turns the whole symbol into a
-        // list<int> in C. Matrix normalizes it to bool[] lazily on demand.
+        // '0'/'1' strings, and Matrix keeps that module string as it is.
         $bytes = self::$moduleBytes;
         $s = '';
         if ($size <= 64) {
@@ -456,10 +456,7 @@ class FastEncoder implements EncoderInterface
             }
         }
 
-        /** @var list<int> $modules */
-        $modules = array_values((array) unpack('C*', $s));
-
-        return new Matrix($version, $modules, normalized: false);
+        return Matrix::fromModuleString($version, $s);
     }
 
     // =========================================================================
@@ -972,7 +969,7 @@ class FastEncoder implements EncoderInterface
         for ($i = 0; $i < 256; $i++) {
             $chunk = '';
             for ($bit = 7; $bit >= 0; $bit--) {
-                $chunk .= (($i >> $bit) & 1) ? "\1" : "\0";
+                $chunk .= (($i >> $bit) & 1) ? '1' : '0';
             }
             self::$moduleBytes[$i] = $chunk;
         }
@@ -1189,10 +1186,13 @@ class FastEncoder implements EncoderInterface
         $allMaskColsHi = array_fill(0, 8, array_fill(0, $size, 0));
         $allMaskColsLo = array_fill(0, 8, array_fill(0, $size, 0));
 
+        $patterns = [];
+        for ($m = 0; $m < 8; $m++) {
+            $patterns[] = MaskSelector::buildPattern($size, $m, false);
+        }
+
         for ($y = 0; $y < $size; $y++) {
             $rowOffset = $y * $size;
-            $yEven = ($y & 1) === 0;
-            $yHalf = $y >> 1;
             $bitPosRow = $sizeM1 - $y;
             $rowBitIsHi = $bitPosRow >= 64;
 
@@ -1201,27 +1201,11 @@ class FastEncoder implements EncoderInterface
                     continue;
                 }
 
-                $xy = $x * $y;
-                $sum = $x + $y;
-                $xyMod3 = $xy % 3;
-                $xyBit = $xy & 1;
-                $sumBit = $sum & 1;
                 $bitPosCol = $sizeM1 - $x;
                 $colBitIsHi = $bitPosCol >= 64;
 
-                $conditions = [
-                    $sumBit === 0,
-                    $yEven,
-                    $x % 3 === 0,
-                    $sum % 3 === 0,
-                    (($yHalf + (int)($x / 3)) & 1) === 0,
-                    $xyBit + $xyMod3 === 0,
-                    (($xyBit + $xyMod3) & 1) === 0,
-                    (($sumBit + $xyMod3) & 1) === 0,
-                ];
-
                 for ($m = 0; $m < 8; $m++) {
-                    if ($conditions[$m]) {
+                    if ($patterns[$m][$rowOffset + $x] === "\1") {
                         if ($colBitIsHi) {
                             $allMaskRowsHi[$m][$y] |= (1 << ($bitPosCol - 64));
                         } else {

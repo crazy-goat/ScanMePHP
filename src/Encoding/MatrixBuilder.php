@@ -28,7 +28,8 @@ class MatrixBuilder
         array $dataCodewords,
         array $eccCodewords,
     ): Matrix {
-        $matrix = new Matrix($version);
+        $size = 17 + $version * 4;
+        $matrix = Matrix::fromModuleString($version, str_repeat('0', $size * $size));
 
         $this->addFinderPatterns($matrix);
         $this->addSeparators($matrix);
@@ -50,32 +51,11 @@ class MatrixBuilder
         ErrorCorrectionLevel $errorCorrectionLevel,
         int $maskPattern
     ): void {
-        $size = $matrix->getSize();
-        $reserved = $matrix->getReservedBitmap();
-        $rawData = $matrix->getRawData();
+        // "\1" at every module that a mask may flip; XOR with "\1" turns '0' into '1' and back.
+        $free = strtr(pack('C*', ...$matrix->getReservedBitmap()), "\0\1", "\1\0");
+        $pattern = MaskSelector::buildPattern($matrix->getSize(), $maskPattern, false);
 
-        for ($i = 0, $total = $size * $size; $i < $total; $i++) {
-            if (!$reserved[$i]) {
-                $x = $i % $size;
-                $y = intdiv($i, $size);
-                $condition = match ($maskPattern) {
-                    0 => ($x + $y) % 2 === 0,
-                    1 => $y % 2 === 0,
-                    2 => $x % 3 === 0,
-                    3 => ($x + $y) % 3 === 0,
-                    4 => (intdiv($y, 2) + intdiv($x, 3)) % 2 === 0,
-                    5 => ($x * $y) % 2 + ($x * $y) % 3 === 0,
-                    6 => (($x * $y) % 2 + ($x * $y) % 3) % 2 === 0,
-                    7 => ((($x + $y) % 2) + ($x * $y) % 3) % 2 === 0,
-                    default => false,
-                };
-                if ($condition) {
-                    $rawData[$i] = !$rawData[$i];
-                }
-            }
-        }
-
-        $matrix->setRawData($rawData);
+        $matrix->setModuleString($matrix->toModuleString() ^ ($pattern & $free));
         $this->addFormatInfo($matrix, $errorCorrectionLevel, $maskPattern);
     }
 
@@ -338,6 +318,7 @@ class MatrixBuilder
         $size = $matrix->getSize();
         $bitIndex = 0;
         $totalBits = count($codewords) * 8;
+        $reserved = $matrix->getReservedBitmap();
 
         for ($col = $size - 1; $col > 0; $col -= 2) {
             if ($col === 6) {
@@ -351,7 +332,7 @@ class MatrixBuilder
                     $x = $col - $c;
                     $y = $row;
 
-                    if (!$matrix->isReserved($x, $y)) {
+                    if (!$reserved[$y * $size + $x]) {
                         if ($bitIndex < $totalBits) {
                             $byteIndex = $bitIndex >> 3;
                             $bitOffset = 7 - ($bitIndex & 7);

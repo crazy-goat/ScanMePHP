@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <memory>
 
 namespace scanme {
 
@@ -27,25 +28,62 @@ static_assert(
     }(),
     "RS block bounds too small for EC_TABLE");
 
-static int find_version(size_t len, int ecl) {
-    for (int v = 1; v <= 40; ++v) {
-        if (static_cast<int>(len) <= BYTE_CAPACITY[v - 1][ecl])
-            return v;
-    }
-    return -1;
-}
+// Sizes of the stack buffers for the data codewords and for data plus ECC.
+static constexpr int DATA_CW_SIZE = 4096;
+static constexpr int ALL_CW_SIZE = 8192;
 
 // Total data codewords for a version/ecl
-static int total_data_codewords(int version, int ecl) {
+static constexpr int total_data_codewords(int version, int ecl) {
     const auto& ei = EC_TABLE[version - 1][ecl];
     int g1 = ei.g1_blocks * ei.g1_data;
     int g2 = ei.g2_blocks * ei.g2_data;
     return g1 + g2;
 }
 
+// Bytes that the mode and length header adds to the payload.
+static constexpr int header_bytes(int version) { return version <= 9 ? 2 : 3; }
+
+static_assert(
+    [] {
+        for (int v = 1; v <= 40; ++v)
+            for (int ecl = 0; ecl < 4; ++ecl) {
+                const auto& e = EC_TABLE[v - 1][ecl];
+                const int data = total_data_codewords(v, ecl);
+                const int ecc = (e.g1_blocks + e.g2_blocks) * e.ec_per_block;
+                if (BYTE_CAPACITY[v - 1][ecl] + header_bytes(v) > data || data > DATA_CW_SIZE ||
+                    data + ecc > ALL_CW_SIZE)
+                    return false;
+            }
+        return true;
+    }(),
+    "BYTE_CAPACITY or EC_TABLE do not fit the codeword buffers");
+
+static int find_version(size_t len, int ecl) {
+    for (int v = 1; v <= 40; ++v) {
+        if (len <= static_cast<size_t>(BYTE_CAPACITY[v - 1][ecl]))
+            return v;
+    }
+    return -1;
+}
+
+// The input check of every encoding entry point. Returns the version for the input.
+static int require_version(const char* data, size_t len, int ecl) {
+    if (data == nullptr || len == 0)
+        throw std::invalid_argument("empty data");
+    const int version = find_version(len, ecl);
+    if (version < 0)
+        throw std::invalid_argument("data too large");
+    return version;
+}
+
 // Direct byte packing — eliminates intermediate bit array.
+// Returns capacity, or -1 if the payload and its header do not fit in it.
 static int build_data_codewords(const char* data, size_t len, int version, int /*ecl*/,
                                 uint8_t* codewords, int capacity) {
+    const int header = header_bytes(version);
+    if (capacity < header || len > static_cast<size_t>(capacity - header))
+        return -1;
+
     int cc_bits = (version <= 9) ? 8 : 16;
 
     if (cc_bits == 8) {
@@ -128,17 +166,14 @@ static int interleave(const uint8_t* data_cw, int data_len, int version, int ecl
 }
 
 QRMatrix build_unmasked_matrix(const char* data, size_t len, ECL ecl) {
-    if (len == 0)
-        throw std::invalid_argument("empty data");
     int ecl_idx = static_cast<int>(ecl);
-    int version = find_version(len, ecl_idx);
-    if (version < 0)
-        throw std::invalid_argument("data too large");
+    int version = require_version(data, len, ecl_idx);
 
     int capacity = total_data_codewords(version, ecl_idx);
-    uint8_t data_cw[4096];
-    uint8_t all_cw[8192];
-    build_data_codewords(data, len, version, ecl_idx, data_cw, capacity);
+    uint8_t data_cw[DATA_CW_SIZE];
+    uint8_t all_cw[ALL_CW_SIZE];
+    if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
+        throw std::invalid_argument("data too large");
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
 
     QRMatrix m(version);
@@ -153,19 +188,15 @@ QRMatrix build_unmasked_matrix(const char* data, size_t len, ECL ecl) {
 }
 
 int encode_into(QRMatrix& m, const char* data, size_t len, ECL ecl) {
-    if (len == 0)
-        throw std::invalid_argument("empty data");
-
     int ecl_idx = static_cast<int>(ecl);
-    int version = find_version(len, ecl_idx);
-    if (version < 0)
-        throw std::invalid_argument("data too large");
+    int version = require_version(data, len, ecl_idx);
 
     int capacity = total_data_codewords(version, ecl_idx);
-    uint8_t data_cw[4096];
-    uint8_t all_cw[8192];
+    uint8_t data_cw[DATA_CW_SIZE];
+    uint8_t all_cw[ALL_CW_SIZE];
 
-    build_data_codewords(data, len, version, ecl_idx, data_cw, capacity);
+    if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
+        throw std::invalid_argument("data too large");
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
 
     m.reset(version);
@@ -221,20 +252,16 @@ EncodeResult encode_timed(const char* data, size_t len, ECL ecl, EncodeStages& s
     auto us = [](clk::time_point a, clk::time_point b) {
         return std::chrono::duration<double, std::micro>(b - a).count();
     };
-    if (len == 0)
-        throw std::invalid_argument("empty data");
-
     int ecl_idx = static_cast<int>(ecl);
-    int version = find_version(len, ecl_idx);
-    if (version < 0)
-        throw std::invalid_argument("data too large");
+    int version = require_version(data, len, ecl_idx);
 
     int capacity = total_data_codewords(version, ecl_idx);
-    uint8_t data_cw[4096];
-    uint8_t all_cw[8192];
+    uint8_t data_cw[DATA_CW_SIZE];
+    uint8_t all_cw[ALL_CW_SIZE];
 
     auto t0 = clk::now();
-    build_data_codewords(data, len, version, ecl_idx, data_cw, capacity);
+    if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
+        throw std::invalid_argument("data too large");
     auto t1 = clk::now();
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
     auto t2 = clk::now();
@@ -260,20 +287,19 @@ EncodeResult encode_timed(const char* data, size_t len, ECL ecl, EncodeStages& s
     st.place_us = us(t2, t3);
     st.select_mask_us = us(t3, t4);
     st.apply_us = us(t4, t5);
-    return {std::move(m), version};
+    return {m, version};
 }
 
 EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalties_out[8]) {
     int ecl_idx = static_cast<int>(ecl);
-    int version = find_version(len, ecl_idx);
-    if (version < 0)
-        throw std::runtime_error("data too large");
+    int version = require_version(data, len, ecl_idx);
 
     int capacity = total_data_codewords(version, ecl_idx);
-    uint8_t data_cw[4096];
-    uint8_t all_cw[8192];
+    uint8_t data_cw[DATA_CW_SIZE];
+    uint8_t all_cw[ALL_CW_SIZE];
 
-    build_data_codewords(data, len, version, ecl_idx, data_cw, capacity);
+    if (build_data_codewords(data, len, version, ecl_idx, data_cw, capacity) < 0)
+        throw std::runtime_error("data too large");
     int total_len = interleave(data_cw, capacity, version, ecl_idx, all_cw);
 
     QRMatrix m(version);
@@ -289,7 +315,7 @@ EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalti
     place_format_info(m, ecl_idx, best_mask);
     apply_mask(m, best_mask);
 
-    return {std::move(m), version};
+    return {m, version};
 }
 
 } // namespace scanme
@@ -300,6 +326,8 @@ extern "C" {
 static bool is_valid_ecl(int ecl) { return ecl >= 0 && ecl <= 3; }
 
 int scanme_qr_encode(const char* data, size_t len, int ecl, scanme_qr_result_t* out) {
+    if (out == nullptr)
+        return -1;
     out->modules = nullptr;
     out->size = 0;
     out->version = 0;
@@ -334,12 +362,13 @@ scanme_qr_matrix_t* scanme_qr_encode_matrix(const char* data, size_t len, int ec
         scanme::QRMatrix m(1);
         int version = scanme::encode_into(m, data, len, static_cast<scanme::ECL>(ecl));
         int sz = m.size;
-        scanme_qr_matrix_t* m_out = new scanme_qr_matrix_t;
+        // Owned here until the second allocation has succeeded.
+        auto m_out = std::make_unique<scanme_qr_matrix_t>();
         m_out->version = version;
         m_out->size = sz;
         m_out->data = new uint8_t[static_cast<size_t>(sz * sz) + 8];
         scanme::matrix_to_bytes(m, m_out->data);
-        return m_out;
+        return m_out.release();
     } catch (...) {
         return nullptr;
     }

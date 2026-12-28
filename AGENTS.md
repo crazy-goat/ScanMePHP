@@ -21,20 +21,24 @@ composer decoders:install
 
 # The FFI tests are skipped without the native library (see below), unless SCANME_REQUIRE_FFI=1 (CI)
 
-# Regenerate tests/fixtures/qr_reference.csv with Nayuki's qrcodegen
+# Write tests/fixtures/golden/ again after an intended change of renderer output, then review the diff
+UPDATE_GOLDEN=1 vendor/bin/phpunit tests/GoldenTest.php
+
+# Regenerate the QR reference fixtures (tests/fixtures/qr_*.csv) with Nayuki's qrcodegen
 composer reference:qr
 
 # Validate composer files
 composer validate --strict
 
-# Lint: PHP-CS-Fixer, Rector, PHPStan, clang-format, shellcheck, hadolint
+# Lint: PHP-CS-Fixer, Rector, PHPStan, clang-format, clang-tidy, shellcheck, hadolint
 bin/lint.sh              # check only, runs every step, non-zero on any failure
 bin/lint.sh --fix        # apply fixes first, then check
 composer lint            # same as bin/lint.sh (composer lint-fix = --fix)
 ```
 
-`bin/lint.sh` needs `clang-format` 23.1.2, `shellcheck` and `hadolint` on the `PATH`; a missing
-tool is a failure. CI installs pinned versions (see `.github/workflows/ci.yml`).
+`bin/lint.sh` needs `clang-format` 23.1.2, `clang-tidy` 23.1.8, `cmake`, `php-config`, `shellcheck`
+and `hadolint` on the `PATH`; a missing tool is a failure. clang-tidy configures `clib/build-tidy/`
+for its compile flags; its checks are in `.clang-tidy`. CI installs pinned versions (see `.github/workflows/ci.yml`).
 
 ### C++ library and PHP extension
 
@@ -48,10 +52,15 @@ cmake --build clib/build -j && (cd clib/build && ctest --output-on-failure)
 
 # PHP extension (php-ext/), built with phpize
 (cd php-ext && phpize && ./configure && make -j && make test TESTS=tests NO_INTERACTION=1)
+# SCANME_REQUIRE_EXTENSION=1 (CI): the NativeEncoder tests fail, not skip, without the extension
 php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror
 bash bin/build-ext-mirror.sh
+
+# Build, test and zip one prebuilt PIE binary in Docker, as release-build.yml does. It builds in the
+# mounted checkout, so mount a copy if you want to keep php-ext/ clean.
+docker run --rm -v "$PWD:/src" ubuntu:22.04 /src/bin/build-ext-binary.sh 8.4 /src/build/pie
 ```
 
 If `scanmeqr` is loaded when you run `bin/lint.sh`, build it from the current `php-ext/`. An old
@@ -115,6 +124,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - No docblocks unless complex logic requires explanation
 
 ### Testing
+- `phpunit.xml` is strict: a deprecation, warning, notice, risky test or test output fails the run.
+  Skipped tests do not. Use PHPUnit attributes, not doc-comment metadata
 - Tests extend `PHPUnit\Framework\TestCase`
 - Test methods: `testDescriptiveName(): void`
 - Use try/finally for temp file cleanup
@@ -124,15 +135,16 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 ### Zero Dependencies Principle
 - **NO runtime libraries**: `require` holds only `php` and `composer-plugin-api` (for the installer
   plugin). Dev tools are in `require-dev`: PHPUnit, paratest, PHPStan, PHP-CS-Fixer, Rector, Composer
-- **NO PHP extensions required** (except ext-gd for dev/testing)
+- **NO PHP extensions required** (except ext-gd: for dev/testing, and optional at runtime for `GdRenderer`; ext-imagick: optional at runtime for `ImagickRenderer`)
 - Implement everything in pure PHP
-- All renderers (PNG, SVG, HTML, ASCII) are pure PHP implementations
+- The PNG, SVG, HTML and ASCII renderers are pure PHP implementations; only `GdRenderer` uses ext-gd and only `ImagickRenderer` uses ext-imagick
+- The `ImagickRenderer` tests are skipped without ext-imagick; its PDF tests also need Ghostscript (`gs`)
 
 ### Architecture Patterns
 - Renderers implement `RendererInterface`
 - Config uses immutable readonly properties via `QRCodeConfig`
 - Matrix encoding in `Encoding/` namespace
-- Enums for: `ErrorCorrectionLevel`, `ModuleStyle`, `Mode`
+- Enums for: `ErrorCorrectionLevel`, `ModuleStyle`, `Mode`, `GdFormat`, `ImagickFormat`
 - Renderers in `Renderer/` subdirectory
 
 ## Project Structure
@@ -157,9 +169,11 @@ examples/             # Usage examples
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
 `changes` (skips the heavy jobs for documentation-only changes), `docs`, `lint`
-(`bin/lint.sh`) and `test` on PHP 8.4 (C++ tests, extension build, PHPUnit).
-The required check is `ci-ok`. `release-build.yml` builds the binaries and creates the GitHub
-Release when a `v*` tag is pushed.
+(`bin/lint.sh`), `test` on PHP 8.4 (C++ tests, extension build, PHPUnit) and `windows-path`.
+The required check is `ci-ok`. `release-build.yml` builds the binaries when it is run by hand. The
+release branch commits their SHA-256 values to `checksums.json` (`bin/pin-checksums.sh`). A pushed
+`v*` tag builds nothing: it verifies those files (`bin/verify-release.sh`) and creates the GitHub
+Release.
 
 ## Workflow
 

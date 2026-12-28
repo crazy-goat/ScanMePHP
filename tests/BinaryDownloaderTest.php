@@ -6,8 +6,10 @@ namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\BinaryDownloader;
 use CrazyGoat\ScanMePHP\ChecksumManager;
+use CrazyGoat\ScanMePHP\Exception\ChecksumMissingException;
 use CrazyGoat\ScanMePHP\Exception\DownloadException;
 use CrazyGoat\ScanMePHP\PlatformDetector;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class BinaryDownloaderTest extends TestCase
@@ -64,6 +66,44 @@ class BinaryDownloaderTest extends TestCase
             'invalid',
             $this->tempDir
         );
+    }
+
+    public function testAnUncreatableDownloadDirectoryIsReportedByName(): void
+    {
+        // A file where a parent directory belongs stops mkdir() for every user, root included
+        file_put_contents($this->tempDir . '/file', '');
+
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('Failed to create the download directory ' . $this->tempDir . '/file/binaries');
+
+        new BinaryDownloader('crazy-goat/scanmephp', '0.4.4', $this->tempDir . '/file/binaries');
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function versions(): iterable
+    {
+        yield 'plain' => ['1.2.3', true];
+        yield 'v prefix' => ['v1.2.3', true];
+        yield 'two prefixes' => ['vv1.2.3', false];
+        yield 'two parts' => ['1.2', false];
+        yield 'suffix' => ['1.2.3-beta', false];
+        yield 'branch' => ['dev-main', false];
+        yield 'path' => ['1.2.3/../../x', false];
+        yield 'query' => ['1.2.3?x=1', false];
+        yield 'trailing newline' => ["1.2.3\n", false];
+    }
+
+    #[DataProvider('versions')]
+    public function testOnlyAReleaseVersionGetsIntoTheDownloadUrl(string $version, bool $valid): void
+    {
+        if (!$valid) {
+            $this->expectException(DownloadException::class);
+            $this->expectExceptionMessage('Invalid version format');
+        }
+
+        $url = (new BinaryDownloader('crazy-goat/scanmephp', $version, $this->tempDir))->getDownloadUrl('a.so');
+
+        $this->assertSame('https://github.com/crazy-goat/scanmephp/releases/download/v1.2.3/a.so', $url);
     }
 
     public function testDownloadThrowsChecksumMissingWhenNotConfigured(): void
@@ -173,6 +213,36 @@ class BinaryDownloaderTest extends TestCase
         $this->expectException(DownloadException::class);
         $this->expectExceptionMessage('FFI extension is not available');
         $downloader->downloadForCurrentPlatform(str_repeat('a', 64));
+    }
+
+    public function testRefusalWithoutAChecksumHasItsOwnExceptionType(): void
+    {
+        $downloader = new BinaryDownloader('crazy-goat/scanmephp', '0.4.4', $this->tempDir);
+
+        $this->expectException(ChecksumMissingException::class);
+        $downloader->download('lib.so');
+    }
+
+    public function testMissingCurlExtensionIsNamedInTheException(): void
+    {
+        // disable_functions removes curl_init(), as a PHP without ext-curl does
+        $code = sprintf(
+            'require %s; try { (new %s("a/b", "1.0.0", %s))->download("lib.so", str_repeat("a", 64)); }'
+            . ' catch (%s $e) { echo $e->getMessage(); }',
+            var_export(dirname(__DIR__) . '/vendor/autoload.php', true),
+            BinaryDownloader::class,
+            var_export($this->tempDir, true),
+            DownloadException::class
+        );
+
+        exec(
+            escapeshellarg(PHP_BINARY) . ' -d disable_functions=curl_init -r ' . escapeshellarg($code) . ' 2>&1',
+            $output,
+            $exitCode
+        );
+
+        $this->assertSame(0, $exitCode, implode("\n", $output));
+        $this->assertStringContainsString('the PHP curl extension is not available', implode("\n", $output));
     }
 
     public function testDownloaderDoesNotCallDeprecatedCurlClose(): void

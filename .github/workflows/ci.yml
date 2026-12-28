@@ -30,16 +30,16 @@ jobs:
     uses: crazy-goat/.github/.github/workflows/docs-check.yml@main
 
   # Setup only; every check lives in bin/lint.sh (php-cs-fixer, Rector, PHPStan, clang-format,
-  # shellcheck, hadolint). One PHP version is enough: these tools do not vary across runtimes.
+  # clang-tidy, shellcheck, hadolint). One PHP version is enough: these tools do not vary across runtimes.
   lint:
     name: lint
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           extensions: ffi, gd
@@ -50,17 +50,19 @@ jobs:
         run: composer install --no-interaction --no-progress
 
       # Pinned: the versions the image ships would change under us without a commit here.
-      - name: Install clang-format, shellcheck and hadolint
+      - name: Install clang-format, clang-tidy, shellcheck and hadolint
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/bin"
           PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-format==23.1.2
+          PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-tidy==23.1.8
           curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz \
             | tar -xJ --strip-components=1 -C "$HOME/.local/bin" shellcheck-v0.11.0/shellcheck
           curl -fsSL -o "$HOME/.local/bin/hadolint" https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
           chmod +x "$HOME/.local/bin/hadolint"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/clang-format" --version
+          "$HOME/.local/bin/clang-tidy" --version
           "$HOME/.local/bin/shellcheck" --version
           "$HOME/.local/bin/hadolint" --version
 
@@ -76,14 +78,20 @@ jobs:
         php-version: ['8.4']
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup PHP
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
       with:
         php-version: ${{ matrix.php-version }}
         coverage: none
-        extensions: ffi, gd
+        extensions: ffi, gd, imagick
+
+    # Ghostscript rasterizes the PDF in the ImagickRenderer tests.
+    - name: Install Ghostscript
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y ghostscript
 
     - name: Validate composer.json and composer.lock
       run: composer validate --strict
@@ -91,10 +99,12 @@ jobs:
     - name: Install dependencies
       run: composer install --prefer-dist --no-progress
 
+    # A runner that cannot reach its Ubuntu mirror must fail soon, not hang the job.
     - name: Install build tools
+      timeout-minutes: 5
       run: |
-        sudo apt-get update
-        sudo apt-get install -y cmake g++ make
+        sudo apt-get -o Acquire::Retries=3 update
+        sudo apt-get -o Acquire::Retries=3 install -y cmake g++ make
 
     - name: Build C++ FFI library
       working-directory: clib
@@ -145,7 +155,7 @@ jobs:
       run: bash bin/build-ext-mirror.sh
 
     - name: Setup Python
-      uses: actions/setup-python@v7
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.13'
 
@@ -161,8 +171,11 @@ jobs:
         SCANME_REQUIRE_FFI: '1'
       run: composer run-script test
 
+    # SCANME_REQUIRE_EXTENSION: PHP only warns when an extension does not load, so without this
+    # the extension tests would be skipped and the step would pass.
     - name: Run test suite with the extension loaded
       env:
+        SCANME_REQUIRE_EXTENSION: '1'
         SCANME_REQUIRE_DECODER: '1'
         SCANME_REQUIRE_FFI: '1'
       run: php -d extension="$GITHUB_WORKSPACE/php-ext/modules/scanmeqr.so" vendor/bin/phpunit
@@ -175,8 +188,8 @@ jobs:
       matrix:
         php-version: ['8.4']
     steps:
-      - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php-version }}
           coverage: none
