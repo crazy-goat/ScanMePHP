@@ -75,7 +75,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - **Classes/Interfaces/Enums**: PascalCase (e.g., `QRCode`, `RendererInterface`)
 - **Methods/Properties**: camelCase (e.g., `render()`, `errorCorrectionLevel`)
 - **Enum Cases**: PascalCase (e.g., `ErrorCorrectionLevel::Medium`)
-- **Constants**: No constants used - prefer enums
+- **Constants**: UPPER_SNAKE_CASE. Prefer enums for closed sets of values; class constants are fine for
+  lookup tables, limits and configuration
 - **Namespaces**: `CrazyGoat\ScanMePHP\` for src, `CrazyGoat\ScanMePHP\Tests\` for tests
 
 ### Imports & Organization
