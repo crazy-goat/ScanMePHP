@@ -45,8 +45,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI runs the tests on PHP 8.5 as well as 8.4, and fails when the line coverage of `src/` is below
   90%. The README says that only the pure-PHP path is expected to work on Windows, and that it is
   not tested (#133).
-- A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
-  skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
 - Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
 - The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
   fall back to pure PHP (#159).

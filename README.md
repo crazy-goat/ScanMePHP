@@ -111,15 +111,6 @@ When you install or update the package via Composer, and you have
 If no binary matches your platform, the extension can be installed with
 [PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`.
 
-### macOS
-
-Releases after v0.6.0 have no prebuilt files for macOS, and CI does not test on macOS. The library
-works there in three ways:
-
-- the pure PHP encoder, with nothing to install,
-- the extension, built from source by [PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`,
-- the FFI library, from [a local build of `clib/`](#building-the-c-library-optional).
-
 #### Checksum Verification
 
 A binary is downloaded to a temporary file, hashed with SHA-256 and compared with the checksum the
@@ -203,6 +194,15 @@ The Composer plugin does not need this check: the package carries the checksums 
 and the release publishes only files that match them and have an attestation. An attestation shows
 where a file was built. It does not show that the source is safe: whoever controls the repository
 can also build and attest a file.
+
+### macOS
+
+Releases after v0.6.0 have no prebuilt files for macOS, and CI does not test on macOS. The library
+works there in three ways:
+
+- the pure PHP encoder, with nothing to install,
+- the extension, built from source by [PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`,
+- the FFI library, from [a local build of `clib/`](#building-the-c-library-optional).
 
 ### PHP Extension Installation (Recommended)
 
