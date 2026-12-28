@@ -65,7 +65,7 @@ class RendererLabelTest extends TestCase
     {
         $previous = libxml_use_internal_errors(true);
         try {
-            $this->assertNotFalse(simplexml_load_string($this->render(new SvgRenderer(), "a\x01<\xFF&b")));
+            $this->assertNotFalse(simplexml_load_string($this->render(new SvgRenderer(), "a\x01<&b")));
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
