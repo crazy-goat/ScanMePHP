@@ -123,7 +123,8 @@ without a pin, ignore `COMPOSER_DISABLE_NETWORK`, and do not print the URL.
 
 Limits of the current protection:
 
-- No release is signed. Releases up to v0.6.0 have no `checksums.json`, so the setting does nothing
+- Releases up to v0.6.0 have no build attestation (see [Verifying a Download](#verifying-a-download)).
+  Releases up to v0.6.0 have no `checksums.json`, so the setting does nothing
   with them. Releases up to v0.5.2 have no `checksums.txt` either: a pin that you compute from a
   download detects later changes only, not a release that was already bad.
 - In v0.5.2 and older, a failed download can leave a broken file at the final path, which
@@ -151,7 +152,8 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 When you install or update the package via Composer, and you have
 [turned the download on](#checksum-verification), the plugin will:
 
-1. Detect your platform (Linux glibc/musl; the releases have no macOS binaries)
+1. Detect your platform (Linux glibc/musl). No release after v0.6.0 has a file for
+   [macOS](#macos), so there the plugin downloads nothing
 2. Try to download and install the PHP extension (`scanmeqr`) — the `native` backend of the QR generator.
    Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
    FrankenPHP) or a debug build the plugin skips it
@@ -222,9 +224,37 @@ Copy the 64-character digest only. A whole `sha256sum` line pasted as the value 
 matches, so every install deletes the binary and then refuses to download it again.
 
 The same file verifies a manual download; check just what you have with
-`sha256sum -c --ignore-missing checksums.txt` (Linux) or `shasum -a 256 -c checksums.txt` (macOS).
+`sha256sum -c --ignore-missing checksums.txt` (Linux) or
+`shasum -a 256 -c --ignore-missing checksums.txt` (macOS, for the files of v0.6.0 and older).
 
 Without the setting or a pin, `composer install` installs no native code and the pure PHP encoder is used.
+
+#### Verifying a Download
+
+Every binary and PIE zip of a release after v0.6.0 has a keyless build provenance
+[attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations):
+GitHub signs that `release-build.yml` of this repository built the file, and from which commit
+(add `--source-digest <commit>` to check the commit too). To
+check a file that you downloaded by hand (also a PIE zip from `crazy-goat/qrcode-ext`):
+
+```bash
+gh attestation verify libscanme_qr-linux-glibc-x86_64.so --repo crazy-goat/ScanMePHP \
+    --signer-workflow crazy-goat/ScanMePHP/.github/workflows/release-build.yml
+```
+
+The Composer plugin does not need this check: the package carries the checksums in `checksums.json`,
+and the release publishes only files that match them and have an attestation. An attestation shows
+where a file was built. It does not show that the source is safe: whoever controls the repository
+can also build and attest a file.
+
+### macOS
+
+Releases after v0.6.0 have no prebuilt files for macOS, and CI does not test on macOS. The library
+works there in three ways:
+
+- the pure PHP encoder, with nothing to install,
+- the extension, built from source by [PIE](#installing-with-pie): `pie install crazy-goat/qrcode-ext`,
+- the FFI library, from [a local build of `clib/`](#building-the-c-library-optional).
 
 ### PHP Extension Installation (Recommended)
 
@@ -247,15 +277,20 @@ The recommended way to enable the extension is [PIE](#installing-with-pie):
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
-| Platform | PHP 8.4 |
-|----------|---------|
-| Linux (glibc) | `php-ext-linux-glibc-x86_64-php8.4.so` |
-| Linux (musl/Alpine) | `php-ext-linux-musl-x86_64-php8.4.so` |
+| Platform | PHP 8.4 | PHP 8.5 |
+|----------|---------|---------|
+| Linux (glibc), x86_64 | `php-ext-linux-glibc-x86_64-php8.4.so` | `php-ext-linux-glibc-x86_64-php8.5.so` |
+| Linux (glibc), arm64 | `php-ext-linux-glibc-arm64-php8.4.so` | `php-ext-linux-glibc-arm64-php8.5.so` |
+| Linux (musl/Alpine), x86_64 | `php-ext-linux-musl-x86_64-php8.4.so` | `php-ext-linux-musl-x86_64-php8.5.so` |
+| Linux (musl/Alpine), arm64 | `php-ext-linux-musl-arm64-php8.4.so` | `php-ext-linux-musl-arm64-php8.5.so` |
+| macOS, Intel and Apple Silicon | none, use PIE (see [macOS](#macos)) | none, use PIE |
 
-The releases have no prebuilt file of this kind for PHP 8.5. On PHP 8.5, use PIE.
+Releases up to v0.6.0 have these files only for PHP 8.4 and, on Linux, only for x86_64. They also
+have `php-ext-macos-{x86_64,arm64}-php8.4.so`; later releases have no file for macOS.
+The glibc files need glibc 2.34 or newer (Debian 12, Ubuntu 22.04).
 
-The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
-`php:8.4-cli-alpine` images.
+The musl binaries are built on Alpine (3.21 for PHP 8.4, 3.23 for PHP 8.5) and contain libstdc++, so
+they need no extra package in the `php:*-cli-alpine` images.
 
 > **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds.
 
@@ -288,7 +323,7 @@ The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no e
 
 The extension is published as a [PIE](https://github.com/php/pie) package, which builds it from
 source for whatever PHP you are running — including platforms no prebuilt binary covers, such as
-arm64 Linux:
+ZTS PHP:
 
 ```bash
 composer require crazy-goat/scanmephp
@@ -371,11 +406,13 @@ Prebuilt FFI library binaries are available for:
 
 | Platform | Binary |
 |----------|--------|
-| Linux (glibc) | `libscanme_qr-linux-glibc-x86_64.so` |
-| Linux (musl/Alpine) | `libscanme_qr-linux-musl-x86_64.so` |
+| Linux (glibc), x86_64 | `libscanme_qr-linux-glibc-x86_64.so` |
+| Linux (musl/Alpine), x86_64 | `libscanme_qr-linux-musl-x86_64.so` |
+| Linux (glibc), arm64 (releases after v0.6.0) | `libscanme_qr-linux-glibc-arm64.so` |
+| Linux (musl/Alpine), arm64 (releases after v0.6.0) | `libscanme_qr-linux-musl-arm64.so` |
+| macOS | none after v0.6.0, [build it](#building-the-c-library-optional) |
 
-The releases have no macOS binaries. On macOS, [build the library](#building-the-c-library-optional)
-or [the extension](#building-from-source) on your computer.
+The glibc files need glibc 2.34 or newer (Debian 12, Ubuntu 22.04).
 
 > **Windows:** only the pure-PHP path (no extension, no FFI) is expected to work, and CI does not
 > run the test suite on Windows, so it is not tested. No prebuilt binaries are published. You can

@@ -54,15 +54,19 @@ jobs:
         run: composer install --no-interaction --no-progress
 
       # Pinned: the versions the image ships would change under us without a commit here.
+      # Dependabot does not update these. For a new version of shellcheck or hadolint, change the
+      # URL and take the SHA-256 from the release asset page (or `sha256sum` of the download).
       - name: Install clang-format, clang-tidy, shellcheck and hadolint
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/bin"
           PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-format==23.1.2
           PIPX_BIN_DIR="$HOME/.local/bin" pipx install clang-tidy==23.1.8
-          curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz \
-            | tar -xJ --strip-components=1 -C "$HOME/.local/bin" shellcheck-v0.11.0/shellcheck
+          curl -fsSL -o "$RUNNER_TEMP/shellcheck.tar.xz" https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+          echo "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198  $RUNNER_TEMP/shellcheck.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" --strip-components=1 -C "$HOME/.local/bin" shellcheck-v0.11.0/shellcheck
           curl -fsSL -o "$HOME/.local/bin/hadolint" https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
+          echo "56de6d5e5ec427e17b74fa48d51271c7fc0d61244bf5c90e828aab8362d55010  $HOME/.local/bin/hadolint" | sha256sum -c -
           chmod +x "$HOME/.local/bin/hadolint"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/clang-format" --version

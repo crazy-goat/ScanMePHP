@@ -8,15 +8,23 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * bin/pin-checksums.sh and bin/verify-release.sh in a scratch repository, with a fake gh in PATH.
+ * The release scripts in a scratch repository, with a fake gh in PATH.
  */
 class ReleaseScriptsTest extends TestCase
 {
     private const array ASSETS = [
+        'libscanme_qr-linux-glibc-arm64.so',
         'libscanme_qr-linux-glibc-x86_64.so',
+        'libscanme_qr-linux-musl-arm64.so',
         'libscanme_qr-linux-musl-x86_64.so',
+        'php-ext-linux-glibc-arm64-php8.4.so',
+        'php-ext-linux-glibc-arm64-php8.5.so',
         'php-ext-linux-glibc-x86_64-php8.4.so',
+        'php-ext-linux-glibc-x86_64-php8.5.so',
+        'php-ext-linux-musl-arm64-php8.4.so',
+        'php-ext-linux-musl-arm64-php8.5.so',
         'php-ext-linux-musl-x86_64-php8.4.so',
+        'php-ext-linux-musl-x86_64-php8.5.so',
         'php_scanmeqr-v1.2.3_php8.4-arm64-linux-glibc-nts.zip',
         'php_scanmeqr-v1.2.3_php8.5-arm64-linux-glibc-nts.zip',
         'php_scanmeqr-v1.2.3_php8.4-x86_64-linux-glibc-nts.zip',
@@ -39,7 +47,7 @@ class ReleaseScriptsTest extends TestCase
         foreach (['repo/bin', 'repo/clib', 'fake/bin', 'fake/run', 'home'] as $path) {
             mkdir($this->dir . '/' . $path, 0777, true);
         }
-        foreach (['release-assets.sh', 'pin-checksums.sh', 'verify-release.sh'] as $script) {
+        foreach (['release-assets.sh', 'pin-checksums.sh', 'verify-release.sh', 'publish-release.sh'] as $script) {
             copy(__DIR__ . '/../bin/' . $script, $this->dir . '/repo/bin/' . $script);
         }
         // One directory per artifact, as `gh run download` writes them
@@ -55,6 +63,14 @@ class ReleaseScriptsTest extends TestCase
 case "$1 $2" in
     "api "*) cat "$FAKE/run.json" ;;
     "run download") cp -R "$FAKE/run/." "$5" ;;
+    "attestation verify")
+        echo "$*" >> "$FAKE/attestations.log"
+        [ "${3##*/}" != "$(cat "$FAKE/unattested" 2>/dev/null)" ] ;;
+    "release view")
+        [ -f "$FAKE/draft" ] && exec cat "$FAKE/draft"
+        if [ -f "$FAKE/view-error" ]; then cat "$FAKE/view-error" >&2; else echo "release not found" >&2; fi
+        exit 1 ;;
+    "release upload" | "release edit" | "release create") echo "$*" >> "$FAKE/release.log" ;;
     *) exit 1 ;;
 esac
 SH);
@@ -87,6 +103,15 @@ SH);
         $expected = self::ASSETS;
         sort($expected);
         $this->assertSame($expected, $files);
+
+        $attestations = (array) file($this->dir . '/fake/attestations.log', FILE_IGNORE_NEW_LINES);
+        $this->assertCount(\count(self::ASSETS), $attestations);
+        $sha = trim($this->sh('git rev-parse HEAD')[1]);
+        $this->assertStringContainsString(
+            '--repo crazy-goat/ScanMePHP --signer-workflow crazy-goat/ScanMePHP/.github/workflows/release-build.yml '
+                . '--source-digest ' . $sha . ' --deny-self-hosted-runners',
+            (string) $attestations[0]
+        );
     }
 
     public function testPinningFailsWhenAnAssetIsMissing(): void
@@ -123,7 +148,7 @@ SH);
             'no checksums.json' => ['v1.2.3', 'mv checksums.json ../moved', 'checksums.json'],
             'a missing file' => ['v1.2.3', 'mv ../fake/run/artifact0 ../moved', 'do not have the expected files'],
             'an extra file' => ['v1.2.3', 'echo x > ../fake/run/artifact0/extra.so', 'do not have the expected files'],
-            'another digest' => ['v1.2.3', 'echo x > ../fake/run/artifact0/libscanme_qr-linux-glibc-x86_64.so', 'differ from checksums.json'],
+            'another digest' => ['v1.2.3', 'echo x > ../fake/run/artifact0/libscanme_qr-linux-glibc-arm64.so', 'differ from checksums.json'],
             'a changed source' => ['v1.2.3', 'echo two > clib/encoder.cpp && ' . $commit, 'changed since'],
             'a changed build recipe' => [
                 'v1.2.3',
@@ -135,8 +160,111 @@ SH);
                 'echo two > bin/build-ext-binary.sh && ' . $commit,
                 'changed since',
             ],
+            'a file without an attestation' => [
+                'v1.2.3',
+                'echo libscanme_qr-linux-musl-arm64.so > ../fake/unattested',
+                'no build attestation',
+            ],
             'a failed run' => ['v1.2.3', 'sed -i.bak s/success/failure/ ../fake/run.json', 'not a successful'],
         ];
+    }
+
+    /**
+     * @param list<string> $calls
+     */
+    #[DataProvider('existingReleases')]
+    public function testPublishing(string $tag, ?string $isDraft, array $calls): void
+    {
+        if ($isDraft !== null) {
+            file_put_contents($this->dir . '/fake/draft', $isDraft . "\n");
+        }
+        $this->sh('mkdir ../out && echo a > ../out/a.so && echo notes > ../notes.md');
+
+        [$code, $output] = $this->sh('bash bin/publish-release.sh ' . $tag . ' ../out ../notes.md');
+
+        $this->assertSame(0, $code, $output);
+        $log = $this->dir . '/fake/release.log';
+        $this->assertSame($calls, is_file($log) ? file($log, FILE_IGNORE_NEW_LINES) : []);
+    }
+
+    /**
+     * @return array<string, array{string, ?string, list<string>}>
+     */
+    public static function existingReleases(): array
+    {
+        $create = ' ../out/a.so --title %s --notes-file ../notes.md --verify-tag';
+
+        return [
+            'a published release' => ['v1.2.3', 'false', []],
+            'a draft' => ['v1.2.3', 'true', [
+                'release upload v1.2.3 ../out/a.so --clobber',
+                'release edit v1.2.3 --draft=false',
+            ]],
+            'no release' => ['v1.2.3', null, ['release create v1.2.3' . sprintf($create, 'v1.2.3')]],
+            'no release, a pre-release tag' => [
+                'v1.2.3-rc.1',
+                null,
+                ['release create v1.2.3-rc.1' . sprintf($create, 'v1.2.3-rc.1') . ' --prerelease'],
+            ],
+        ];
+    }
+
+    public function testPublishingStopsWhenTheReleaseCannotBeRead(): void
+    {
+        file_put_contents($this->dir . '/fake/view-error', "HTTP 502: Bad Gateway\n");
+        $this->sh('mkdir ../out && echo a > ../out/a.so && echo notes > ../notes.md');
+
+        [$code, $output] = $this->sh('bash bin/publish-release.sh v1.2.3 ../out ../notes.md');
+
+        $this->assertNotSame(0, $code, $output);
+        $this->assertStringContainsString('HTTP 502', $output);
+        $this->assertFileDoesNotExist($this->dir . '/fake/release.log');
+    }
+
+    #[DataProvider('failedMirrorReleases')]
+    public function testASecondRunCompletesTheMirrorRelease(string $draft, string $secondRun): void
+    {
+        $this->assertSame(0, $this->pin()[0]);
+        $this->prepareMirror();
+        $this->sh('touch ../fake/fail-release');
+
+        [$code, $output] = $this->sh('bash bin/build-ext-mirror.sh --push v1.2.3');
+        $this->assertNotSame(0, $code, $output);
+        $tag = $this->sh('git -C ../fake/mirror.git rev-parse v1.2.3')[1];
+
+        $this->sh('mv ../fake/fail-release ../moved' . ($draft === '' ? '' : ' && echo ' . $draft . ' > ../fake/draft'));
+        [$code, $output] = $this->sh('bash bin/build-ext-mirror.sh --push v1.2.3');
+
+        $this->assertSame(0, $code, $output);
+        $this->assertSame($tag, $this->sh('git -C ../fake/mirror.git rev-parse v1.2.3')[1]);
+        $this->assertSame($secondRun, trim($this->sh('cat ../fake/released 2>/dev/null')[1]), $output);
+        // new_dir() makes the work directory under ~/tmp here, and the script removes it
+        $this->assertSame([], glob($this->dir . '/home/tmp/scanme-release.*/mirror'));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function failedMirrorReleases(): array
+    {
+        return [
+            'no release yet' => ['', 'create'],
+            'a draft left behind' => ['true', "upload\nedit"],
+            'already published' => ['false', ''],
+        ];
+    }
+
+    public function testAnErrorOfTheReleaseCheckDoesNotCreateAMirrorRelease(): void
+    {
+        $this->assertSame(0, $this->pin()[0]);
+        $this->prepareMirror();
+        $this->sh('echo "error connecting to api.github.com" > ../fake/view-error');
+
+        [$code, $output] = $this->sh('bash bin/build-ext-mirror.sh --push v1.2.3');
+
+        $this->assertNotSame(0, $code, $output);
+        $this->assertStringContainsString('cannot read the release v1.2.3', $output);
+        $this->assertFileDoesNotExist($this->dir . '/fake/released');
     }
 
     #[DataProvider('mirrorReleases')]
@@ -197,8 +325,12 @@ SH);
                 case "$1 $2" in
                     "repo clone") git clone -q "$FAKE/mirror.git" "$4" ;;
                     "release download") cp "$FAKE/assets/$7" "$9/" ;;
-                    "release view") exit 1 ;;
-                    "release create") touch "$FAKE/released" ;;
+                    "release view")
+                        [ -f "$FAKE/draft" ] && exec cat "$FAKE/draft"
+                        cat "$FAKE/view-error" 2>/dev/null || echo "release not found"
+                        exit 1 ;;
+                    "release create" | "release upload" | "release edit")
+                        [ ! -e "$FAKE/fail-release" ] && echo "$2" >> "$FAKE/released" ;;
                     *) exit 1 ;;
                 esac
                 SH,

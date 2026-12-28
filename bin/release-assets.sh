@@ -1,11 +1,20 @@
 # shellcheck shell=bash
 # Shared by pin-checksums.sh and verify-release.sh: the release assets and the build run they come from.
 
+# PlatformDetector::PUBLISHED_BINARIES repeats this list for the Composer plugin (a test compares them)
 ASSETS=(
+    libscanme_qr-linux-glibc-arm64.so
     libscanme_qr-linux-glibc-x86_64.so
+    libscanme_qr-linux-musl-arm64.so
     libscanme_qr-linux-musl-x86_64.so
+    php-ext-linux-glibc-arm64-php8.4.so
+    php-ext-linux-glibc-arm64-php8.5.so
     php-ext-linux-glibc-x86_64-php8.4.so
+    php-ext-linux-glibc-x86_64-php8.5.so
+    php-ext-linux-musl-arm64-php8.4.so
+    php-ext-linux-musl-arm64-php8.5.so
     php-ext-linux-musl-x86_64-php8.4.so
+    php-ext-linux-musl-x86_64-php8.5.so
 )
 
 # add_pie_assets X.Y.Z: the PIE zips carry the version in their names, so they join ASSETS here

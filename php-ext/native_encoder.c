@@ -15,6 +15,7 @@
 #include "php_scanme_qr.h"
 #include "native_encoder.h"
 #include "scanme_qr.h"
+#include <stddef.h>
 
 /* Object structure for NativeEncoderCore */
 typedef struct {
@@ -205,5 +206,5 @@ void scanme_qr_register_native_encoder(zend_class_entry* parent_ce) {
 
     memcpy(&scanme_qr_native_encoder_handlers, &std_object_handlers, sizeof(zend_object_handlers));
     scanme_qr_native_encoder_handlers.free_obj = scanme_qr_native_encoder_free;
-    scanme_qr_native_encoder_handlers.offset = XtOffsetOf(scanme_qr_native_encoder_object, std);
+    scanme_qr_native_encoder_handlers.offset = offsetof(scanme_qr_native_encoder_object, std);
 }
