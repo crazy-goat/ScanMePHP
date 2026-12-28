@@ -68,6 +68,25 @@ class ChecksumManager
         return $this->getChecksum($version, $binaryName) !== null;
     }
 
+    /**
+     * Whether any binary of this version is pinned. That is the opt-in for native binaries.
+     */
+    public function hasPinForVersion(string $version): bool
+    {
+        $unprefixed = str_starts_with($version, 'v') ? substr($version, 1) : $version;
+
+        foreach ([$unprefixed, 'v' . $unprefixed] as $key) {
+            $binaries = $this->checksums[$key] ?? null;
+            foreach (is_array($binaries) ? array_keys($binaries) : [] as $binaryName) {
+                if ($this->hasChecksum($version, (string) $binaryName)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public function existingBinaryIsValid(string $version, string $binaryName, string $path): bool
     {
         $checksum = $this->getChecksum($version, $binaryName);

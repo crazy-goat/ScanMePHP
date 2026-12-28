@@ -12,6 +12,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
   work, also as the fourth positional argument (#77).
 
+### Security
+
+- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
+  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
+  data (#51).
+- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
+  `cmake` commands to run by hand (#49).
+
+### Deprecated
+
+- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
+  scripts. It will be removed in 2.0.0 (#175).
+- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
+  removed in 2.0.0 (#49).
+
 ### Changed
 
 - PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
@@ -23,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).
+- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
+  patterns, format and version information, mode indicators, data analysis and hand-counted
+  mask penalties (#124).
 - With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
   library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
   the skip message says how to build it (#125).
@@ -43,15 +61,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
+- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
+  no longer reports this as a failed download (#183).
+- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
+  read (#175).
 - When `BinaryDownloader` cannot create a file in the target directory, the exception message
   now names that directory (#123).
 
 ### Changed
 
+- Composer plugin: a SHA-256 pinned for the installed version in `extra.scanmephp.checksums` is the
+  opt-in for native binaries. Without one, the plugin starts no shell, creates no directory, opens no
+  connection and prints one line. It still removes a binary that cannot be verified. Before a
+  download it prints the URL and the target path (#66).
+- Composer plugin: nothing is downloaded when `COMPOSER_DISABLE_NETWORK` is set (#66).
 - README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
   `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
+- The extension allocates the `data` array of `encodeRaw()` once, so the method is about 1.5 to
+  2 times as fast. The result does not change (#106).
 ### Fixed
 
+- The extension no longer crashes on an error correction value outside 0-3:
+  `NativeEncoderCore::encodeRaw()` and `encodeMatrix()` throw an `Exception`. The C API returns an
+  error for such a level: `scanme_qr_encode()` returns -1 and `scanme_qr_encode_matrix()` returns
+  `NULL` (#305).
 - An unreadable root `composer.json` no longer aborts `composer install` with a `TypeError`. No
   checksum is pinned then (#261).
 - `Matrix::getPackedRows()`, `getPackedCols()` and `applyXorMask()` throw `LengthException` for
