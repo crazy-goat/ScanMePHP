@@ -63,7 +63,7 @@ class MaskSelectorTest extends TestCase
             $masked = $matrix->clone();
             (new MatrixBuilder())->applyMaskAndFormatInfo($masked, $level, $mask);
 
-            $expected[] = $this->penalty($masked);
+            $expected[] = array_sum($this->penalties($masked->getData()));
             $actual[] = $selector->evaluateMask($matrix, $mask, $level);
         }
 
@@ -71,16 +71,57 @@ class MaskSelectorTest extends TestCase
         $this->assertSame(array_search(min($expected), $expected, true), $selector->selectBestMask($matrix, $level));
     }
 
-    private function penalty(Matrix $matrix): int
+    /**
+     * Grids counted by hand, so that the plain version above is not only
+     * compared with the code under test.
+     *
+     * @return iterable<string, array{list<string>, array<int, int>}>
+     */
+    public static function handCountedProvider(): iterable
     {
-        $size = $matrix->getSize();
-        $grid = $matrix->getData();
+        yield 'checkerboard' => [['101010', '010101', '101010', '010101', '101010', '010101'], [0, 0, 0, 0]];
+        yield 'all light' => [array_fill(0, 5, '00000'), [30, 48, 0, 90]];
+        yield 'all dark' => [array_fill(0, 6, '111111'), [48, 75, 0, 90]];
+
+        $light = array_fill(0, 10, '00000000000');
+        yield 'finder pattern, light on both sides' => [['10111010000', ...$light], [2 => 80]];
+        yield 'finder pattern, light on one side' => [['10111010001', ...$light], [2 => 40]];
+
+        yield '63 dark modules of 100' => [
+            [...array_fill(0, 6, '1111111111'), '1110000000', ...array_fill(0, 3, '0000000000')],
+            [3 => 20],
+        ];
+    }
+
+    /**
+     * @param list<string> $rows
+     * @param array<int, int> $expected points by rule, counted from 0
+     */
+    #[DataProvider('handCountedProvider')]
+    public function testPlainRulesOnHandCountedGrids(array $rows, array $expected): void
+    {
+        $grid = array_map(
+            static fn (string $row): array => array_map(static fn (string $module): bool => $module === '1', str_split($row)),
+            $rows
+        );
+
+        $this->assertSame($expected, array_intersect_key($this->penalties($grid), $expected));
+    }
+
+    /**
+     * @param list<list<bool>> $grid
+     *
+     * @return array{int, int, int, int} points of rules 1 to 4
+     */
+    private function penalties(array $grid): array
+    {
+        $size = count($grid);
         $lines = $grid;
         for ($x = 0; $x < $size; $x++) {
             $lines[] = array_column($grid, $x);
         }
 
-        $penalty = 0;
+        $runPoints = $blockPoints = $finderPoints = 0;
         foreach ($lines as $line) {
             // Run lengths, alternating light and dark, starting and ending light.
             $runs = [0];
@@ -93,7 +134,7 @@ class MaskSelectorTest extends TestCase
                 $runs[count($runs) - 1]++;
             }
             foreach ($runs as $length) {
-                $penalty += $length >= 5 ? $length - 2 : 0;
+                $runPoints += $length >= 5 ? $length - 2 : 0;
             }
             if ($color) {
                 $runs[] = 0;
@@ -110,8 +151,8 @@ class MaskSelectorTest extends TestCase
                 }
                 $before = $runs[$i - 1];
                 $after = $runs[$i + 5];
-                $penalty += $before >= 4 * $n && $after >= $n ? 40 : 0;
-                $penalty += $after >= 4 * $n && $before >= $n ? 40 : 0;
+                $finderPoints += $before >= 4 * $n && $after >= $n ? 40 : 0;
+                $finderPoints += $after >= 4 * $n && $before >= $n ? 40 : 0;
             }
         }
 
@@ -123,13 +164,15 @@ class MaskSelectorTest extends TestCase
                     && $grid[$y][$x] === $grid[$y][$x + 1]
                     && $grid[$y][$x] === $grid[$y + 1][$x]
                     && $grid[$y][$x] === $grid[$y + 1][$x + 1]) {
-                    $penalty += 3;
+                    $blockPoints += 3;
                 }
             }
         }
 
         $total = $size * $size;
 
-        return $penalty + 10 * max(0, intdiv(abs($dark * 20 - $total * 10) + $total - 1, $total) - 1);
+        $balancePoints = 10 * max(0, intdiv(abs($dark * 20 - $total * 10) + $total - 1, $total) - 1);
+
+        return [$runPoints, $blockPoints, $finderPoints, $balancePoints];
     }
 }
