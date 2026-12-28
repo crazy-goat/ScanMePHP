@@ -7,6 +7,7 @@ namespace CrazyGoat\ScanMePHP\Tests;
 use CrazyGoat\ScanMePHP\Encoder;
 use CrazyGoat\ScanMePHP\EncoderInterface;
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\Exception\FileWriteException;
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use CrazyGoat\ScanMePHP\FastEncoder;
@@ -207,6 +208,28 @@ class QRCodeTest extends TestCase
                 unlink($tempFile);
             }
         }
+    }
+
+    public function testSaveToFileNamesTheMissingDirectory(): void
+    {
+        $directory = sys_get_temp_dir() . '/scanme_missing_' . uniqid();
+
+        $this->expectException(FileWriteException::class);
+        $this->expectExceptionMessage('Directory is not writable: ' . $directory);
+
+        (new QRCode('https://example.com'))->saveToFile($directory . '/qr.txt');
+    }
+
+    public function testSaveToFileNamesTheFileItCannotWrite(): void
+    {
+        // A directory cannot be written as a file, also not by root
+        $path = sys_get_temp_dir();
+
+        $this->expectException(FileWriteException::class);
+        $this->expectExceptionMessage('Cannot write to file: ' . $path);
+
+        // file_put_contents() also raises a warning; the exception is what is under test
+        @(new QRCode('https://example.com'))->saveToFile($path);
     }
 
     public function testInvertColors(): void
