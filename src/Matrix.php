@@ -520,6 +520,15 @@ class Matrix
 
     public function clone(): self
     {
-        return clone $this;
+        // Always a plain Matrix, without a new module array and without __clone() of a subclass.
+        $clone = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
+        $clone->version = $this->version;
+        $clone->size = $this->size;
+        $clone->data = $this->data;
+        $clone->normalized = $this->normalized;
+        $clone->moduleString = $this->moduleString;
+        $clone->reserved = $this->reserved;
+
+        return $clone;
     }
 }

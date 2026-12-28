@@ -209,6 +209,24 @@ final class MatrixTest extends TestCase
         self::assertSame(str_repeat('0', 441), $matrix->toModuleString());
     }
 
+    public function testCloneOfASubclassIsAPlainMatrix(): void
+    {
+        $matrix = new class (1) extends Matrix {
+            public function __clone()
+            {
+                throw new \LogicException('clone() must not run __clone() of a subclass');
+            }
+        };
+        $matrix->set(3, 4, true);
+
+        $clone = $matrix->clone();
+        $clone->set(5, 6, true);
+
+        self::assertSame(Matrix::class, $clone::class);
+        self::assertTrue($clone->get(3, 4));
+        self::assertFalse($matrix->get(5, 6));
+    }
+
     public static function everyVersion(): iterable
     {
         foreach (range(1, 40) as $version) {
