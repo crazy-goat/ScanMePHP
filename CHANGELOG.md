@@ -72,6 +72,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   encoder must throw one of these two exceptions for data that it cannot encode (#85).
 - A release publishes the binaries of the build run that `checksums.json` names and does not build
   again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
+- A refused download without a checksum throws `ChecksumMissingException`, a subclass of
+  `DownloadException` (#184).
+- `PlatformDetector::getExtensionBinaryName()` returns the name of a prebuilt extension. The
+  Composer plugin and the tests use it (#194).
 
 ### Deprecated
 
@@ -129,6 +133,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the same time is no error (#93).
 - A missing FFI header file is reported by its path. `new FfiEncoder()` throws `RuntimeException`.
   The automatic lookup logs the message and uses the next encoder (#92).
+- Without the PHP curl extension, `BinaryDownloader` throws `DownloadException` with a clear
+  message. Before, an `Error` about an undefined constant or function stopped the Composer plugin
+  (#324).
+- The deprecated `Builder` throws `BuildException` with the path when it cannot create the build
+  directory, not a CMake failure (#189).
 
 ### Security
 
