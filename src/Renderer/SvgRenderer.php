@@ -15,6 +15,9 @@ class SvgRenderer implements RendererInterface
     use EscapesLabel;
     use ValidatesColor;
 
+    /**
+     * @throws InvalidConfigurationException when $moduleSize is below 1
+     */
     public function __construct(
         private readonly int $moduleSize = 10,
     ) {
@@ -28,6 +31,9 @@ class SvgRenderer implements RendererInterface
         return 'image/svg+xml';
     }
 
+    /**
+     * @throws \CrazyGoat\ScanMePHP\Exception\RenderException when a colour is not #RRGGBB or the label is longer than 4096 bytes
+     */
     public function render(Matrix $matrix, RenderOptions $options): string
     {
         $size = $matrix->getSize();

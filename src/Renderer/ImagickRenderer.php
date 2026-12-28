@@ -35,6 +35,9 @@ class ImagickRenderer implements RendererInterface
      *        0 is the lowest quality, the same as 1. The other formats ignore it.
      *        For WebP, some ImageMagick 6 versions (for example 6.9.12) apply only 100.
      * @param string|null $font Path of a font file for the label, null for the ImageMagick default
+     *
+     * @throws InvalidConfigurationException when $moduleSize is below 1
+     * @throws \InvalidArgumentException when $quality is outside 0-100
      */
     public function __construct(
         private readonly ImagickFormat $format = ImagickFormat::Png,
@@ -55,6 +58,11 @@ class ImagickRenderer implements RendererInterface
         return $this->format->contentType();
     }
 
+    /**
+     * @throws RenderException when ext-imagick or the format is missing, the label is not one line
+     *     of valid UTF-8, the font file is missing, a colour is not #RRGGBB or ImageMagick fails
+     * @throws InvalidConfigurationException when a side would be over 10000 pixels
+     */
     public function render(Matrix $matrix, RenderOptions $options): string
     {
         $this->assertFormatSupported();
