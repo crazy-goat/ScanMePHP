@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A release publishes the binaries of the build run that `checksums.json` names and does not build
   again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
 - CI retries the download of the build tools and stops that step after 5 minutes (#179).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
 
 ### Changed
 
