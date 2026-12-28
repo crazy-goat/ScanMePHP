@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
   library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
   the skip message says how to build it (#125).
+- A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
+  library (#178).
 
 ### Fixed
 
