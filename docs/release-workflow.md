@@ -161,13 +161,16 @@ names:
 - `checksums.json` is missing or its version is not the tag,
 - the run is not a successful manual run of `release-build.yml`,
 - a file is missing, is extra, or has another SHA-256,
+- a file has no build attestation of `release-build.yml` for the commit of the run (`gh attestation
+  verify`; the `attest` job of the manual run makes them, because that run builds the files),
 - `clib/`, `php-ext/`, `src/ffi`, `.github/workflows/release-build.yml` or `bin/build-ext-binary.sh` differ between the commit of the run and the tag.
 
 The job then extracts the notes of the matching `CHANGELOG.md` section (cut at 120000 characters,
 below the GitHub limit of 125000), writes `checksums.txt` and runs `gh release create --verify-tag`
 with the assets. It fails when the section is missing or empty. Tags with a `-` (for example
-`v0.6.0-rc.1`) become pre-releases. If the release already exists (also as a draft), the workflow
-uploads the assets to it and publishes it.
+`v0.6.0-rc.1`) become pre-releases. `bin/publish-release.sh` does this step: a draft (left by a
+failed run, or made by hand) gets the assets and is published. A published release is not changed,
+so a second run of the job cannot replace its files.
 
 Running the workflow by hand (`workflow_dispatch`) builds every binary and publishes nothing. Do
 this also before the release when you touched the toolchain, `clib/` or `php-ext/`.

@@ -164,12 +164,12 @@ if ! git -C "$ROOT" diff --quiet || ! git -C "$ROOT" diff --cached --quiet; then
     exit 1
 fi
 
-work="$(mktemp -d)"
+# shellcheck source=bin/release-assets.sh
+. "$ROOT/bin/release-assets.sh"
+work="$(new_dir)"
 trap 'rm -rf "$work"' EXIT
 
 # Before anything is pushed: a tag without its zips could not be completed later.
-# shellcheck source=bin/release-assets.sh
-. "$ROOT/bin/release-assets.sh"
 (cd "$ROOT" && download_pie_zips "$tag" "$work/zips")
 
 gh repo clone "$REPO" "$work/mirror" -- --quiet

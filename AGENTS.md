@@ -177,6 +177,7 @@ pushes to `main`, weekly and on demand; it fails when an FFI test is skipped and
 `ci-ok`.
 
 `release-build.yml` builds the binaries when it is run by hand. The
+same run attests their build provenance. The
 release branch commits their SHA-256 values to `checksums.json` (`bin/pin-checksums.sh`). A pushed
 `v*` tag builds nothing: it verifies those files (`bin/verify-release.sh`) and creates the GitHub
 Release.

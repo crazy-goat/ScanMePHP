@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The release job does not change a published release. A new run of it only completes a draft
+  (`bin/publish-release.sh`) (#346).
 - The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
   `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
   below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
@@ -197,6 +199,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Release binaries and PIE zips have a keyless GitHub build provenance attestation, made by the
+  manual run that builds them. The release check verifies it; `gh attestation verify` checks a
+  downloaded file (#182).
+- The release build pins its container images by digest (the musl FFI library is built on Alpine
+  3.25, not `alpine:latest`), and CI checks the SHA-256 of shellcheck and hadolint. The `apt-get`
+  steps of the release build retry and time out (#346).
 - `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
   version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
   downloads nothing when the version is unknown or is not a release version (#81, #50).

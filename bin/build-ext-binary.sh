@@ -19,11 +19,11 @@ if [ -f /etc/alpine-release ]; then
 else
     libc=glibc
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update
-    apt-get install -y g++ make zip software-properties-common
+    apt-get -o Acquire::Retries=3 update
+    apt-get -o Acquire::Retries=3 install -y g++ make zip software-properties-common
     add-apt-repository -y ppa:ondrej/php
-    apt-get update
-    apt-get install -y "php$php-cli" "php$php-dev"
+    apt-get -o Acquire::Retries=3 update
+    apt-get -o Acquire::Retries=3 install -y "php$php-cli" "php$php-dev"
     phpize="phpize$php"
     php_config="/usr/bin/php-config$php"
 fi

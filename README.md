@@ -70,7 +70,8 @@ without a pin, ignore `COMPOSER_DISABLE_NETWORK`, and do not print the URL.
 
 Limits of the current protection:
 
-- No release is signed. Releases up to v0.6.0 have no `checksums.json`, so the setting does nothing
+- Releases up to v0.6.0 have no build attestation (see [Verifying a Download](#verifying-a-download)).
+  Releases up to v0.6.0 have no `checksums.json`, so the setting does nothing
   with them. Releases up to v0.5.2 have no `checksums.txt` either: a pin that you compute from a
   download detects later changes only, not a release that was already bad.
 - In v0.5.2 and older, a failed download can leave a broken file at the final path, which
@@ -172,6 +173,24 @@ The same file verifies a manual download; check just what you have with
 `sha256sum -c --ignore-missing checksums.txt` (Linux) or `shasum -a 256 -c checksums.txt` (macOS).
 
 Without the setting or a pin, `composer install` installs no native code and the pure PHP encoder is used.
+
+#### Verifying a Download
+
+Every binary and PIE zip of a release after v0.6.0 has a keyless build provenance
+[attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations):
+GitHub signs that `release-build.yml` of this repository built the file, and from which commit
+(add `--source-digest <commit>` to check the commit too). To
+check a file that you downloaded by hand (also a PIE zip from `crazy-goat/qrcode-ext`):
+
+```bash
+gh attestation verify libscanme_qr-linux-glibc-x86_64.so --repo crazy-goat/ScanMePHP \
+    --signer-workflow crazy-goat/ScanMePHP/.github/workflows/release-build.yml
+```
+
+The Composer plugin does not need this check: the package carries the checksums in `checksums.json`,
+and the release publishes only files that match them and have an attestation. An attestation shows
+where a file was built. It does not show that the source is safe: whoever controls the repository
+can also build and attest a file.
 
 ### PHP Extension Installation (Recommended)
 
