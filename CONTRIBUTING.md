@@ -12,7 +12,7 @@ The full process (issue, worktree, review, pull request, merge) is in
 1. Fork and clone this repository.
 2. Run `composer install`.
 3. Run `composer test` and `bin/lint.sh` before opening a pull request. `bin/lint.sh` needs
-   `clang-format`, `shellcheck` and `hadolint`; `bin/lint.sh --fix` applies the fixes.
+   `clang-format`, `clang-tidy`, `cmake`, `shellcheck` and `hadolint`; `bin/lint.sh --fix` applies the fixes.
 
 ## Pull requests
 

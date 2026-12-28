@@ -33,7 +33,7 @@ static uint64_t rnd() {
 }
 
 int main(int argc, char** argv) {
-    int rounds = argc > 1 ? std::atoi(argv[1]) : 6;
+    int rounds = argc > 1 ? static_cast<int>(std::strtol(argv[1], nullptr, 10)) : 6;
 
     // SCANME_MASK_KERNEL forces a kernel with no CPU check, so a CI runner
     // without AVX-512 would SIGILL here. Report the kernel as skipped instead;
