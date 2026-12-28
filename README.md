@@ -32,7 +32,7 @@ SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in termina
 ## Features
 
 - **Zero dependencies** — no external packages, no PHP extensions required
-- **7 built-in renderers** — SVG, PNG, HTML (div/table), ASCII (full/half/simple blocks)
+- **8 built-in renderers** — SVG, PNG, GD (PNG/JPEG/WebP/GIF/AVIF, needs `ext-gd`), HTML (div/table), ASCII (full/half/simple blocks)
 - **All QR versions** — v1–v40, all error correction levels (L/M/Q/H)
 - **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 6–8×
 - **Customizable** — module styles, colors, labels, dark mode, margins
@@ -343,17 +343,21 @@ echo $config->engine->render($matrix, $config->toRenderOptions());
 
 ## Renderers
 
-ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
+ScanMePHP ships with 8 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
 
 | Renderer | Output | Constructor Options |
 |---|---|---|
-| `FullBlocksRenderer` | ASCII `█` blocks | `sideMargin` (int, default: 0) |
-| `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int, default: 0) |
-| `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int, default: 0) |
+| `FullBlocksRenderer` | ASCII `█` blocks | `sideMargin` (int or null, default: null) |
+| `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int or null, default: null) |
+| `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int or null, default: null) |
 | `SvgRenderer` | SVG XML | `moduleSize` (int, default: 10) |
 | `PngRenderer` | PNG image (1-bit) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
+| `GdRenderer` | PNG, JPEG, WebP, GIF, AVIF (needs `ext-gd`) | `format` (`GdFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: GD default) |
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
+
+The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
+left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
 
 ### ASCII — FullBlocksRenderer (default)
 
@@ -365,7 +369,7 @@ use CrazyGoat\ScanMePHP\QRCodeConfig;
 use CrazyGoat\ScanMePHP\Renderer\FullBlocksRenderer;
 
 $config = new QRCodeConfig(
-    engine: new FullBlocksRenderer(sideMargin: 4),
+    engine: new FullBlocksRenderer(),
     label: 'ScanMePHP',
 );
 $qr = new QRCode('https://example.com', $config);
@@ -382,7 +386,7 @@ Compact output — two rows per character using `▀▄█` half-block character
 use CrazyGoat\ScanMePHP\Renderer\HalfBlocksRenderer;
 
 $config = new QRCodeConfig(
-    engine: new HalfBlocksRenderer(sideMargin: 4),
+    engine: new HalfBlocksRenderer(),
 );
 ```
 
@@ -396,7 +400,7 @@ Uses `●` dots. Works in terminals without full Unicode block support.
 use CrazyGoat\ScanMePHP\Renderer\SimpleRenderer;
 
 $config = new QRCodeConfig(
-    engine: new SimpleRenderer(sideMargin: 4),
+    engine: new SimpleRenderer(),
 );
 ```
 
@@ -436,6 +440,31 @@ $qr->saveToFile('qrcode.png');
 
 // Or use as data URI (e.g. in <img> tags)
 $dataUri = $qr->getDataUri(); // data:image/png;base64,...
+```
+
+### Raster — GdRenderer
+
+**Examples:** [qrcode_gd.png](examples/generated-assets/qrcode_gd.png) | [qrcode_gd.jpeg](examples/generated-assets/qrcode_gd.jpeg) | [qrcode_gd.webp](examples/generated-assets/qrcode_gd.webp)
+
+Draws through [`ext-gd`](https://www.php.net/manual/en/book.image.php) and writes PNG, JPEG, WebP, GIF or AVIF, in colour and with a label. `ext-gd` is optional: without it, or without support for the requested format, `render()` throws a `RenderException`.
+
+- Colours must be `#RRGGBB`.
+- Labels use a built-in GD font and accept printable ASCII only. For other characters use `SvgRenderer`.
+- `quality` applies to JPEG, WebP and AVIF. PNG and GIF ignore it.
+- Modules are square; `moduleStyle` is ignored.
+- The image can be at most 20000 pixels wide and high, a WebP image at most 16383.
+
+```php
+use CrazyGoat\ScanMePHP\Renderer\GdFormat;
+use CrazyGoat\ScanMePHP\Renderer\GdRenderer;
+
+$config = new QRCodeConfig(
+    engine: new GdRenderer(GdFormat::Webp, moduleSize: 10, quality: 90),
+    foregroundColor: '#1A237E',
+    label: 'Scan me',
+);
+$qr = new QRCode('https://example.com', $config);
+$qr->saveToFile('qrcode.webp');
 ```
 
 ### HTML — HtmlDivRenderer
@@ -490,7 +519,7 @@ $config = new QRCodeConfig(
     engine: new SvgRenderer(),                          // renderer instance
     errorCorrectionLevel: ErrorCorrectionLevel::Medium,  // Low, Medium, Quartile, High
     label: 'My QR Code',                                // optional label below QR
-    size: 0,                                             // QR version 1-40, 0 = auto
+    version: 0,                                          // QR version 1-40, 0 = auto
     margin: 4,                                           // quiet zone in modules
     foregroundColor: '#000000',
     backgroundColor: '#FFFFFF',
@@ -499,6 +528,9 @@ $config = new QRCodeConfig(
 );
 ```
 
+`size` is a deprecated alias of `version`. With a fixed version, `QRCode` uses the PHP `Encoder`,
+because the other encoders cannot honour it. Data that does not fit throws `DataTooLargeException`.
+
 ## Dark Mode (Inverted)
 
 `invert: true` inverts every renderer: the background and the module colours are swapped, and the
@@ -506,7 +538,7 @@ ASCII renderers swap their glyphs, so the symbol is drawn light on dark.
 
 ```php
 $config = new QRCodeConfig(
-    engine: new FullBlocksRenderer(sideMargin: 4),
+    engine: new FullBlocksRenderer(),
     invert: true,
     label: 'Dark Mode',
 );
@@ -647,6 +679,10 @@ The build creates `libscanme_qr.so` on Linux and `libscanme_qr.dylib` on macOS. 
 in `clib/build/`; you do not need to copy it. In a Composer project,
 [a ScanMePHP update removes this build](#composer-updates-remove-manual-files).
 
+`clib/build/` is not rebuilt when you update the sources. After you pull a new version, run
+`cmake --build clib/build -j` again, or delete the directory. Do not copy `clib/build/` from a
+development machine to a production server.
+
 #### ffi.enable
 
 The default, `ffi.enable=preload`, allows FFI on the command line, but not in a web SAPI such as
@@ -705,7 +741,7 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 ## Requirements
 
 - PHP >= 8.4
-- No extensions required
+- No extensions required (`GdRenderer` needs `ext-gd`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
 
@@ -740,6 +776,7 @@ See the `examples/` directory. Run any example:
 php examples/ascii_fullblocks.php
 php examples/svg_example.php
 php examples/png_example.php
+php examples/gd_example.php
 php examples/html_div.php
 php examples/html_table.php
 ```
