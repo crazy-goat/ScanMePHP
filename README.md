@@ -663,6 +663,19 @@ It looks for the library in these two places, in this order:
 2. `clib/build/libscanme_qr.so` (Linux) or `clib/build/libscanme_qr.dylib` (macOS), inside the
    ScanMePHP package directory (`vendor/crazy-goat/scanmephp/` in a Composer project)
 
+A library that any user on the machine can replace is skipped, and the next place or the next
+encoder is used. This is the case when other users can write to the file (`chmod o+w`), or to its
+directory and the directory has no sticky bit. For a symlink, the directory of the target counts
+too. Parent directories and the file owner are not checked, and the check is not done on Windows.
+
+To see why a library was skipped, look in the PHP error log (`stderr` on the command line, if
+`error_log` is not set). The message starts with `ScanMePHP: FFI library` and names the path to
+fix, for example with `chmod o-w <path>`. No message is written when PHP does not allow FFI. A build made with `umask 000`, for example in a Docker
+image, or a mounted directory that shows mode `0777`, is skipped in this way.
+
+This check applies only to the two places above. An `FfiEncoder` that you create yourself loads
+the path that you give it.
+
 Your project root and the current working directory are not searched. To use a library in any
 other place, pass its path to `FfiEncoder`:
 
