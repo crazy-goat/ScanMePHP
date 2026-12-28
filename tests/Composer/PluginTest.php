@@ -210,6 +210,63 @@ class PluginTest extends TestCase
     }
 
     /**
+     * @dataProvider buildTypes
+     */
+    #[DataProvider('buildTypes')]
+    public function testPrebuiltExtensionIsDownloadedOnlyForANonThreadSafeReleaseBuild(bool $zts, bool $debug): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $plugin = new BuildTypePlugin($zts, $debug);
+        $binaryName = $this->extensionBinaryName();
+        $ffiName = PlatformDetector::getCurrentPlatformBinaryName();
+
+        $output = implode("\n", $this->runPackageInstall([
+            'name' => 'test/project',
+            'extra' => ['scanmephp' => ['checksums' => ['0.4.6' => [
+                $binaryName => hash('sha256', 'pinned'),
+                $ffiName => hash('sha256', 'pinned'),
+            ]]]],
+        ], $plugin));
+
+        $supported = !$zts && !$debug;
+        $this->assertSame($supported, str_contains($output, 'From: https://github.com/crazy-goat/scanmephp/releases/download/v0.4.6/' . $binaryName));
+        $this->assertSame(!$supported, str_contains($output, 'No prebuilt extension for ZTS or debug PHP'));
+        // The extension stub fails, so the FFI library is tried in every case
+        $this->assertSame(extension_loaded('ffi'), str_contains($output, $ffiName));
+    }
+
+    /**
+     * @return array<string, array{bool, bool}>
+     */
+    public static function buildTypes(): array
+    {
+        return [
+            'NTS release build' => [false, false],
+            'ZTS' => [true, false],
+            'debug' => [false, true],
+        ];
+    }
+
+    public function testAnUnverifiedExtensionIsRemovedOnZtsToo(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $binaryDir = $this->installPath . '/ext-binaries';
+        mkdir($binaryDir, 0777, true);
+        $binaryPath = $binaryDir . '/' . $this->extensionBinaryName();
+        file_put_contents($binaryPath, 'tampered-binary-content');
+
+        $this->runPackageInstall($this->pinnedComposerJson(), new BuildTypePlugin(true, false));
+
+        $this->assertFileDoesNotExist($binaryPath);
+    }
+
+    /**
      * release-build.yml names the published binaries; the plugin must ask for exactly those (#281).
      */
     public function testExtensionBinaryNamesMatchTheReleaseWorkflow(): void
@@ -856,5 +913,45 @@ final class UrlRecordingPlugin extends Plugin
         $this->urls[] = parent::createDownloader($binaryPath, $version, $checksumManager)->getDownloadUrl('binary');
 
         return new FailingStubBinaryDownloader($binaryPath);
+    }
+}
+
+/**
+ * Plugin that reports a chosen PHP build type and downloads nothing.
+ */
+final class BuildTypePlugin extends Plugin
+{
+    public function __construct(private readonly bool $zts, private readonly bool $debug)
+    {
+    }
+
+    protected function isZts(): bool
+    {
+        return $this->zts;
+    }
+
+    protected function isDebugBuild(): bool
+    {
+        return $this->debug;
+    }
+
+    protected function createDownloader(string $binaryPath, string $version, ChecksumManager $checksumManager): BinaryDownloader
+    {
+        return new class ($binaryPath, parent::createDownloader($binaryPath, $version, $checksumManager)) extends BinaryDownloader {
+            public function __construct(string $downloadPath, private readonly BinaryDownloader $real)
+            {
+                parent::__construct('crazy-goat/scanmephp', '0.4.6', $downloadPath);
+            }
+
+            public function getDownloadUrl(string $binaryName): string
+            {
+                return $this->real->getDownloadUrl($binaryName);
+            }
+
+            public function download(string $binaryName, ?string $expectedChecksum = null): string
+            {
+                throw new \RuntimeException('stub: simulated download failure');
+            }
+        };
     }
 }

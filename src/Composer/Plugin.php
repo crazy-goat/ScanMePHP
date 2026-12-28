@@ -159,6 +159,18 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $phpVersion = $this->getPhpVersion();
         $this->io->write('✓ Detected PHP version: ' . $phpVersion);
 
+        if (!$this->hasPrebuiltExtension()) {
+            $this->io->write('⚠️  No prebuilt extension for ZTS or debug PHP (releases are built for NTS only), skipping it.');
+            $file = rtrim($installPath, '/') . '/' . self::EXT_BINARY_DIR . '/'
+                . $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
+            // The same rule as everywhere: an unverified file does not stay on disk
+            if (is_file($file) && !$checksumManager->existingBinaryIsValid($version, basename($file), $file)) {
+                $this->removeUnverifiedBinary($file);
+            }
+
+            return false;
+        }
+
         $binaryPath = rtrim($installPath, '/') . '/' . self::EXT_BINARY_DIR;
         $binaryName = $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
         $targetFile = $binaryPath . '/' . $binaryName;
@@ -325,7 +337,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
                 continue;
             }
             if ($checksumManager->existingBinaryIsValid($version, $binaryName, $file)) {
-                $extVerified = true;
+                // A file that this PHP build cannot load does not replace the FFI library
+                $extVerified = $this->hasPrebuiltExtension();
                 continue;
             }
             $this->io->write('⚠️  Existing extension binary '
@@ -390,6 +403,21 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->io->write('   Nothing was downloaded in its place.');
 
         return false;
+    }
+
+    private function hasPrebuiltExtension(): bool
+    {
+        return !$this->isZts() && !$this->isDebugBuild();
+    }
+
+    protected function isZts(): bool
+    {
+        return (bool) PHP_ZTS;
+    }
+
+    protected function isDebugBuild(): bool
+    {
+        return (bool) PHP_DEBUG;
     }
 
     private function getPhpVersion(): string

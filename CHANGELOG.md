@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
   `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
+  cannot load. It says so and installs the FFI library instead (#294).
 
 ### Security
 

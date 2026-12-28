@@ -101,7 +101,9 @@ When you install or update the package via Composer, and you have
 [pinned a checksum](#checksum-verification) for that version, the plugin will:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
-2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster)
+2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster).
+   Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
+   FrankenPHP) or a debug build the plugin skips it
 3. Fall back to FFI library if extension is not available — **90–130× faster**
 4. Use pure PHP encoder as final fallback — works everywhere
 
@@ -167,7 +169,7 @@ The PHP extension provides the best performance. The Composer plugin downloads i
 With a pinned checksum, `composer install` or `composer update` makes the plugin:
 
 1. Check if the `scanmeqr` extension is already loaded
-2. Download the appropriate prebuilt binary for your platform
+2. Download the appropriate prebuilt binary for your platform (NTS, non-debug PHP only)
 3. Provide instructions to enable it in `php.ini`
 
 #### Manual Installation
@@ -184,7 +186,7 @@ With a pinned checksum, `composer install` or `composer update` makes the plugin
 The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
 `php:8.4-cli-alpine` images.
 
-> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`).
+> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds.
 
 2. Copy the file to your PHP extensions directory and rename it to `scanmeqr.so`. Use the name of
    the file that you downloaded:
