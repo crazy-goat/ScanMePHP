@@ -77,7 +77,9 @@ template <typename F> static Stats measure(F&& fn, int iterations) {
 }
 
 int main(int argc, char** argv) {
-    int iterations = argc > 1 ? std::atoi(argv[1]) : 1000;
+    // At least one: the means below divide by it.
+    const int iterations =
+        argc > 1 ? std::max(1, static_cast<int>(std::strtol(argv[1], nullptr, 10))) : 1000;
     bool csv = argc > 2 && std::strcmp(argv[2], "csv") == 0;
 
     // SCANME_MASK_KERNEL forces a kernel with no CPU check; report and skip
@@ -153,8 +155,8 @@ int main(int argc, char** argv) {
     std::printf("%s\n", std::string(64, '-').c_str());
 
     for (const auto& c : cases) {
-        if (std::strcmp(c.label, "v1") && std::strcmp(c.label, "v10") &&
-            std::strcmp(c.label, "v25") && std::strcmp(c.label, "v40"))
+        if (std::strcmp(c.label, "v1") != 0 && std::strcmp(c.label, "v10") != 0 &&
+            std::strcmp(c.label, "v25") != 0 && std::strcmp(c.label, "v40") != 0)
             continue;
         int iters = c.data.size() > 800 ? std::max(50, iterations / 5) : iterations;
         double t_cw = 0, t_rs = 0, t_place = 0, t_mask = 0, t_apply = 0;

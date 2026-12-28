@@ -117,4 +117,21 @@ class ExtensionNameConsistencyTest extends TestCase
         $this->assertInstanceOf(EncoderInterface::class, $encoder);
         $this->assertNotInstanceOf(NativeEncoder::class, $encoder);
     }
+
+    public function testEveryExtensionSourceIsCompiledOnItsOwn(): void
+    {
+        $directory = dirname(__DIR__) . '/php-ext';
+        $config = (string) file_get_contents($directory . '/config.m4');
+        self::assertSame(1, preg_match('/PHP_NEW_EXTENSION\(\[scanmeqr\], \[([^\]]+)\]/', $config, $match));
+        $compiled = preg_split('/\s+/', trim($match[1]));
+        self::assertIsArray($compiled);
+
+        foreach (['scanme_qr.c', 'native_encoder.c'] as $source) {
+            self::assertContains($source, $compiled);
+            self::assertDoesNotMatchRegularExpression(
+                '/#include\s+"[^"]+\.c"/',
+                (string) file_get_contents($directory . '/' . $source)
+            );
+        }
+    }
 }
