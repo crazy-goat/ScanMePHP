@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
+  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
+  error. A colour with a trailing newline is now refused too (#274).
 - `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
   pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
 
