@@ -27,6 +27,11 @@ function function_exists(string $function): bool
     return $function === 'shell_exec' ? DetectionProbes::$shellAvailable : \function_exists($function);
 }
 
+function file_get_contents(string $filename): string|false
+{
+    return $filename === '/proc/self/maps' ? DetectionProbes::$maps : \file_get_contents($filename);
+}
+
 function file_exists(string $filename): bool
 {
     DetectionProbes::$fileExists++;

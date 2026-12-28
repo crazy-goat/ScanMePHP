@@ -338,7 +338,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     /**
      * For a run that downloads nothing: remove what installExtensionBinary() and installFfiBinary()
-     * would remove. It takes both Linux variants, because detecting the libc starts a shell.
+     * would remove. It takes both Linux variants, so a file of the other libc does not stay either.
      */
     private function removeUnverifiedBinaries(string $installPath, string $version, ChecksumManager $checksumManager): void
     {

@@ -63,6 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
 - The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
   (#59).
+- Linux libc detection reads `/proc/self/maps` and starts no process. It runs `ldd --version` only
+  when that file cannot be read or names no libc (#61).
 
 ## [0.6.0] - 2026-12-28
 
