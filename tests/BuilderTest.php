@@ -166,8 +166,10 @@ class BuilderTest extends TestCase
     #[DataProvider('sanitisedFactoryProvider')]
     public function testBuildExceptionFactoriesAreSanitised(string $factory, array $args, string $expectedFragment): void
     {
+        $callable = [BuildException::class, $factory];
+        self::assertIsCallable($callable);
         /** @var BuildException $e */
-        $e = call_user_func_array([BuildException::class, $factory], $args);
+        $e = call_user_func_array($callable, $args);
 
         $this->assertInstanceOf(BuildException::class, $e);
         $this->assertInstanceOf(\RuntimeException::class, $e);

@@ -131,6 +131,7 @@ class ImagickRendererTest extends TestCase
             'R',
             \Imagick::PIXEL_CHAR
         );
+        self::assertNotEmpty($pixels);
         self::assertLessThan(128, min($pixels));
     }
 

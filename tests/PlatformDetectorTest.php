@@ -81,6 +81,7 @@ class PlatformDetectorTest extends TestCase
     {
         $script = (string) file_get_contents(__DIR__ . '/../bin/release-assets.sh');
         $this->assertSame(1, preg_match('/^ASSETS=\(\n(.*?)^\)/ms', $script, $list));
+        $this->assertTrue(isset($list[1]));
         $assets = preg_split('/\s+/', trim($list[1]));
         $this->assertIsArray($assets);
 

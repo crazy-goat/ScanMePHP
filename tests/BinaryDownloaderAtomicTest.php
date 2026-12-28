@@ -263,6 +263,9 @@ class BinaryDownloaderAtomicTest extends TestCase
      */
     private function files(): array
     {
-        return array_values(array_diff((array) scandir($this->dir), ['.', '..']));
+        $entries = scandir($this->dir);
+        self::assertIsArray($entries);
+
+        return array_values(array_diff($entries, ['.', '..']));
     }
 }

@@ -67,9 +67,11 @@ class QrReferenceTest extends TestCase
     private static function versionRows(): \Generator
     {
         $handle = fopen(__DIR__ . '/fixtures/qr_reference_versions.csv', 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
             $payload = base64_decode($row[0], true);
+            self::assertNotFalse($payload);
             $label = sprintf('version %d ECL=%s %d bytes', $row[2], $row[1], strlen($payload));
             yield $label => [$payload, $row[1], (int)$row[2], (int)$row[3], $row[4]];
         }
@@ -84,6 +86,7 @@ class QrReferenceTest extends TestCase
         }
 
         $handle = fopen($csv, 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
             if (count($row) < 5) {
@@ -98,6 +101,7 @@ class QrReferenceTest extends TestCase
     public static function capacityProvider(): \Generator
     {
         $handle = fopen(__DIR__ . '/fixtures/qr_capacities.csv', 'r');
+        self::assertNotFalse($handle);
         fgetcsv($handle, escape: '');
         while (($row = fgetcsv($handle, escape: '')) !== false) {
             yield sprintf('version %d ECL=%s', $row[0], $row[1]) => [(int)$row[0], $row[1], (int)$row[2]];

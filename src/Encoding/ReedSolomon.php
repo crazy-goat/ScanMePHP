@@ -139,7 +139,7 @@ class ReedSolomon
 
     /**
      * @param array<int, int> $data
-     * @return list<int>
+     * @return array<int, int>
      */
     public function encode(array $data, int $eccCount): array
     {

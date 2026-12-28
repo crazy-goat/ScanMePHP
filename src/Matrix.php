@@ -19,10 +19,11 @@ class Matrix
      * set() and fastSet() write into a string in place. The raw and nested
      * accessors convert to bool[] first.
      *
-     * @var list<bool|int>|string
+     * @var array<int, bool|int>|string
      */
     private array|string $data;
     private int $version;
+    /** @var int<1, max> */
     private int $size;
     /** @var bool[]|null Lazily computed reserved bitmap (flat) */
     private ?array $reserved = null;
@@ -98,6 +99,8 @@ class Matrix
     /**
      * Ensure $data is strictly bool[] before exposing it as an array.
      * Renderers only go through toModuleString()/get() so they never pay this.
+     *
+     * @phpstan-assert array<int, bool> $this->data
      */
     private function normalize(): void
     {
@@ -135,6 +138,7 @@ class Matrix
         return $this->moduleString;
     }
 
+    /** @return int<1, max> */
     public function getSize(): int
     {
         return $this->size;
@@ -201,8 +205,8 @@ class Matrix
     public function getRawData(): array
     {
         $this->normalize();
-        \assert(\is_array($this->data));
-        return $this->data;
+        // Writes keep the indices 0 to size*size-1, so this does not copy the array.
+        return array_values($this->data);
     }
 
     /**
@@ -322,7 +326,7 @@ class Matrix
 
     /**
      * Backward-compatible getData() — returns nested bool[][].
-     * @return bool[][]
+     * @return list<list<bool>>
      */
     public function getData(): array
     {
