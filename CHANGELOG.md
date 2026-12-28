@@ -59,8 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A release publishes the `scanmeqr` extension file for PHP 8.5 and for Linux arm64, and the FFI
   library for Linux arm64, with checksums and attestations. The Composer plugin asks for no file that
   a release does not have, also with a pin, and says so (#357).
-- A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
-  skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
 
 ### Changed
 
@@ -160,6 +158,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `scanmeqr` extension builds with PHP 8.6, which no longer declares `XtOffsetOf`; it uses
+  `offsetof` (#359).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).
@@ -260,8 +260,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   operating system or processor. It threw a plain `RuntimeException` (#356).
 - The release job creates a release only when `gh release view` answers `release not found`. It took
   every error, for example a network error, as "no release" (#357).
-- The `scanmeqr` extension builds with PHP 8.6, which no longer declares `XtOffsetOf`; it uses
-  `offsetof` (#359).
 
 ### Security
 
