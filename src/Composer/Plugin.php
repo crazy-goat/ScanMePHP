@@ -83,7 +83,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $isRelease = preg_match('/^\d+\.\d+\.\d+$/', $version) === 1;
 
         // Checksums are pinned by the root project's composer.json (extra.scanmephp.checksums)
-        $checksumManager = new ChecksumManager($this->getProjectRoot());
+        $checksumManager = ChecksumManager::fromExtra($this->composer->getPackage()->getExtra());
 
         if ($isRelease) {
             // Same reading of the variable as Composer's HttpDownloader
@@ -108,7 +108,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         if (!$isRelease) {
             $this->io->write('⚠️  Development version detected (' . $version . '). Skipping binary download.');
-            $this->io->write('   Run "composer require crazy-goat/scanmephp:^0.4.6" for stable release.');
+            $this->io->write('   For native binaries run "composer require crazy-goat/scanmephp" to get a tagged release.');
             return;
         }
 
@@ -159,6 +159,20 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $phpVersion = $this->getPhpVersion();
         $this->io->write('✓ Detected PHP version: ' . $phpVersion);
 
+        if (!$this->hasPrebuiltExtension()) {
+            $this->io->write('⚠️  No prebuilt extension for ZTS or debug PHP (releases are built for NTS only), skipping it.');
+            $file = rtrim($installPath, '/') . '/' . self::EXT_BINARY_DIR . '/'
+                . $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
+            // The same rule as everywhere: an unverified file does not stay on disk
+            if (is_file($file) && !$checksumManager->existingBinaryIsValid($version, basename($file), $file)) {
+                $this->io->write('⚠️  Existing extension binary '
+                    . $this->verificationFailure($version, basename($file), $checksumManager) . '.');
+                $this->removeUnverifiedBinary($file);
+            }
+
+            return false;
+        }
+
         $binaryPath = rtrim($installPath, '/') . '/' . self::EXT_BINARY_DIR;
         $binaryName = $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
         $targetFile = $binaryPath . '/' . $binaryName;
@@ -169,9 +183,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         if (is_file($targetFile)) {
             if ($checksumManager->existingBinaryIsValid($version, $binaryName, $targetFile)) {
                 $this->io->write('✓ Extension binary already exists at: ' . $targetFile);
-                $this->io->write('');
-                $this->io->write('📝 To enable the extension, add to your php.ini:');
-                $this->io->write('   extension=' . $targetFile);
+                $this->writeEnableInstructions($targetFile);
                 return true;
             }
 
@@ -210,12 +222,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   To:   ' . $targetFile);
             $downloader->download($binaryName);
             $this->io->write('✓ Extension binary downloaded successfully to: ' . $targetFile);
-            $this->io->write('');
-            $this->io->write('📝 To enable the extension, add to your php.ini:');
-            $this->io->write('   extension=' . $binaryName);
-            $this->io->write('');
-            $this->io->write('   Or copy it to your PHP extensions directory:');
-            $this->io->write('   cp ' . $targetFile . ' $(php-config --extension-dir)/');
+            $this->writeEnableInstructions($targetFile);
             $this->io->write('');
             return true;
         } catch (\Exception $e) {
@@ -223,6 +230,24 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   Falling back to FFI encoder.');
             return false;
         }
+    }
+
+    /**
+     * The downloaded file is inside vendor/, which a Composer update replaces, so no line here may
+     * make php.ini load it from there.
+     */
+    private function writeEnableInstructions(string $targetFile): void
+    {
+        $this->io->write('');
+        $this->io->write('📝 To enable the extension (recommended, builds it with PIE):');
+        $this->io->write('   pie install crazy-goat/qrcode-ext');
+        $this->io->write('');
+        $this->io->write('   Or copy the downloaded file to your PHP extension directory:');
+        $this->io->write('   cp "' . $targetFile . '" "$(php-config --extension-dir)/scanmeqr.so"');
+        $this->io->write('   Then add to your php.ini:');
+        $this->io->write('   extension=scanmeqr.so');
+        $this->io->write('');
+        $this->io->write('⚠️  Do not point php.ini at the file in vendor/: a Composer update removes it.');
     }
 
     private function installFfiBinary(string $installPath, string $os, ?string $variant, string $arch, string $version, ChecksumManager $checksumManager): void
@@ -325,7 +350,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
                 continue;
             }
             if ($checksumManager->existingBinaryIsValid($version, $binaryName, $file)) {
-                $extVerified = true;
+                // A file that this PHP build cannot load does not replace the FFI library
+                $extVerified = $this->hasPrebuiltExtension();
                 continue;
             }
             $this->io->write('⚠️  Existing extension binary '
@@ -392,9 +418,19 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         return false;
     }
 
-    private function getProjectRoot(): string
+    private function hasPrebuiltExtension(): bool
     {
-        return dirname((string) $this->composer->getConfig()->get('vendor-dir'));
+        return !$this->isZts() && !$this->isDebugBuild();
+    }
+
+    protected function isZts(): bool
+    {
+        return (bool) PHP_ZTS;
+    }
+
+    protected function isDebugBuild(): bool
+    {
+        return (bool) PHP_DEBUG;
     }
 
     private function getPhpVersion(): string

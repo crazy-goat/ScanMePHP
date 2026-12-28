@@ -21,6 +21,9 @@ composer decoders:install
 
 # The FFI tests are skipped without the native library (see below), unless SCANME_REQUIRE_FFI=1 (CI)
 
+# Write tests/fixtures/golden/ again after an intended change of renderer output, then review the diff
+UPDATE_GOLDEN=1 vendor/bin/phpunit tests/GoldenTest.php
+
 # Regenerate tests/fixtures/qr_reference.csv with Nayuki's qrcodegen
 composer reference:qr
 
@@ -49,6 +52,7 @@ cmake --build clib/build -j && (cd clib/build && ctest --output-on-failure)
 
 # PHP extension (php-ext/), built with phpize
 (cd php-ext && phpize && ./configure && make -j && make test TESTS=tests NO_INTERACTION=1)
+# SCANME_REQUIRE_EXTENSION=1 (CI): the NativeEncoder tests fail, not skip, without the extension
 php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror
@@ -115,6 +119,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - No docblocks unless complex logic requires explanation
 
 ### Testing
+- `phpunit.xml` is strict: a deprecation, warning, notice, risky test or test output fails the run.
+  Skipped tests do not. Use PHPUnit attributes, not doc-comment metadata
 - Tests extend `PHPUnit\Framework\TestCase`
 - Test methods: `testDescriptiveName(): void`
 - Use try/finally for temp file cleanup
@@ -123,9 +129,10 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 
 ### Zero Dependencies Principle
 - **NO external runtime dependencies** (except PHPUnit for dev)
-- **NO PHP extensions required** (except ext-gd for dev/testing)
+- **NO PHP extensions required** (except ext-gd: for dev/testing, and optional at runtime for `GdRenderer`; ext-imagick: optional at runtime for `ImagickRenderer`)
 - Implement everything in pure PHP
-- All renderers (PNG, SVG, HTML, ASCII) are pure PHP implementations
+- The PNG, SVG, HTML and ASCII renderers are pure PHP implementations; only `GdRenderer` uses ext-gd and only `ImagickRenderer` uses ext-imagick
+- The `ImagickRenderer` tests are skipped without ext-imagick; its PDF tests also need Ghostscript (`gs`)
 
 ### Architecture Patterns
 - Renderers implement `RendererInterface`

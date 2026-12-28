@@ -32,4 +32,20 @@ class InvalidConfigurationException extends Exception
             $size
         ));
     }
+
+    public static function invalidMargin(int $margin): self
+    {
+        return new self(sprintf(
+            'Margin must be 0 or greater, got %d',
+            $margin
+        ));
+    }
+
+    public static function imageTooLarge(int $maxWidth): self
+    {
+        return new self(sprintf(
+            'Image would be wider than %d pixels, reduce the module size or the margin',
+            $maxWidth
+        ));
+    }
 }

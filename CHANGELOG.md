@@ -14,6 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not match `clib/include/scanme_qr.h` (#250).
 - `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
   job installs clang-tidy 23.1.8 (#247).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
+- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
+  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
+  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
+  extension is not loaded (#127, #128).
+- `ImagickRenderer` writes PNG, JPEG, WebP, GIF, PDF, TIFF and AVIF through the optional
+  `ext-imagick`, with colours and labels (also with your own font file). A PDF holds a raster
+  image, not vector paths. Images are limited to 10000 pixels per side. When ImageMagick cannot
+  write the image, `render()` throws a `RenderException` (#8).
+- Golden file tests for the SVG, HTML and ASCII renderers, and a CRC and zlib test for
+  `PngEncoder` (#135).
+- Tests for `RenderOptions` and `QRCodeConfig::toRenderOptions()` (#138).
 
 ### Changed
 
@@ -24,6 +37,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
 - `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
   printed `N/A` for FFI and measured nothing (#119).
+- The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
+  matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
+  peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
+- CI retries the download of the build tools and stops that step after 5 minutes (#179).
+- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
+  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
+  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
+  error. A colour with a trailing newline is now refused too (#274).
+- `SvgRenderer` draws the label in the foreground colour, or in the background colour with
+  `invert`. Before, it was always `#000000` (#53, #87).
+- `PngRenderer` draws `foregroundColor` and `backgroundColor`. Colours other than black and white
+  give a 1-bit palette PNG. It throws `RenderException` for a colour that is not `#RRGGBB`. The
+  output with the default colours does not change (#88).
+- `QRCode` calls the renderer once per instance and keeps the output. `render()`,
+  `getDataUri()`, `toBase64()`, `saveToFile()` and `(string)` use the same output (#113).
+- The tests no longer call `imagedestroy()`, which PHP 8.5 deprecates (#249).
+- PHPUnit runs in strict mode: a deprecation, warning, notice, risky test or test output fails the
+  run. A skipped test does not (#131).
 
 ### Deprecated
 
@@ -54,12 +86,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
   `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
   entry point rejects empty data like the other entry points (#97).
+- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
+  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
+  cannot load. It says so and installs the FFI library instead (#294).
+- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
+  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
+  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
+  names an old release (#280).
+- `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
+  With a label, the SVG is now two modules taller. The output without a label does not change (#86).
+- `RenderOptions` and `QRCodeConfig` throw `InvalidConfigurationException` for a negative
+  `margin`. Before, `SvgRenderer` gave a clipped image without an error, `PngRenderer`,
+  `HtmlDivRenderer` and `HtmlTableRenderer` threw `ValueError`, and the ASCII renderers drew no
+  margin without an error (#90).
+- `PngRenderer` and `PngEncoder` throw `RenderException` when zlib cannot compress the image
+  data. Version 0.6.0 threw `\RuntimeException` (#89).
 
 ### Security
 
 - `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
   version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
   downloads nothing when the version is unknown or is not a release version (#81, #50).
+- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
+  the pins (#68).
+- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
+  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
+- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
+  (#59).
+- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
+  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
+  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
+  does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
+  Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
 
 ## [0.6.0] - 2026-12-28
 
