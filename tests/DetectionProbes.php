@@ -14,4 +14,8 @@ final class DetectionProbes
     /** The content of /proc/self/maps, false when it cannot be read */
     public static string|false $maps = false;
     public static string|false|null $lddOutput = 'ldd (GNU libc) 2.39';
+    /** PHP_OS_FAMILY, read when the stubs are loaded */
+    public static string $osFamily = 'Linux';
+    /** The machine that php_uname() reports, null for the real one */
+    public static ?string $machine = null;
 }

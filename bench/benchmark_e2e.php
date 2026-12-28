@@ -26,7 +26,7 @@ $out = fopen("$label.csv", 'w');
 function row($out,$sec,$name,$ver,$us,$bytes){ fputcsv($out,[$sec,$name,$ver,round($us,1),$bytes],',','"','\\'); fprintf(STDERR,"%-9s %-22s v%-2d %9.1f us %8d B\n",$sec,$name,$ver,$us,$bytes); }
 $payloads = [10, 100, 260, 840, 1440, 2900];
 $L = ErrorCorrectionLevel::Low;
-$encoders = ['Encoder'=>new Encoder(), 'FastEncoder'=>new FastEncoder(), 'FfiEncoder'=>((new \ReflectionClass(FfiEncoder::class))->getConstructor()->getNumberOfRequiredParameters() ? new FfiEncoder("$root/clib/build/libscanme_qr.dylib") : new FfiEncoder()), 'NativeEncoderExt'=>new NativeEncoder()];
+$encoders = ['Encoder'=>new Encoder(), 'FastEncoder'=>new FastEncoder(), 'FfiEncoder'=>((new \ReflectionClass(FfiEncoder::class))->getConstructor()->getNumberOfRequiredParameters() ? new FfiEncoder("$root/clib/build/libscanme_qr.dylib") : new FfiEncoder()), 'NativeEncoder'=>new NativeEncoder()];
 foreach ($payloads as $len) {
   $d = substr(str_repeat('https://example.com/', 200), 0, $len);
   $ver = (new Encoder())->encode($d,$L)->getVersion();
@@ -47,7 +47,7 @@ foreach ([10, 260, 1440, 2900] as $len) {
 $e2eR = ['HalfBlocksRenderer'=>new HalfBlocksRenderer(), 'SvgRenderer'=>new SvgRenderer(), 'HtmlDivRenderer'=>new HtmlDivRenderer(), 'PngRenderer'=>new PngRenderer()];
 foreach ([10, 260, 1440] as $len) {
   $d = substr(str_repeat('https://example.com/', 200), 0, $len);
-  foreach (['Encoder'=>new Encoder(), 'NativeEncoderExt'=>new NativeEncoder()] as $en=>$enc) {
+  foreach (['Encoder'=>new Encoder(), 'NativeEncoder'=>new NativeEncoder()] as $en=>$enc) {
     foreach ($e2eR as $rn=>$r) {
       $cfg = new QRCodeConfig(engine: $r, errorCorrectionLevel: $L);
       $ver = (new QRCode($d,$cfg,$enc))->getMatrix()->getVersion();

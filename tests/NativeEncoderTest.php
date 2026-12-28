@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\ErrorCorrectionLevel;
+use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 use CrazyGoat\ScanMePHP\FastEncoder;
 use CrazyGoat\ScanMePHP\NativeEncoder;
 use CrazyGoat\ScanMePHP\NativeEncoderCore;
@@ -40,6 +41,13 @@ class NativeEncoderTest extends TestCase
 
         $method = new \ReflectionMethod(QRCode::class, 'createDefaultEncoder');
         $this->assertInstanceOf(NativeEncoder::class, $method->invoke(new QRCode('https://example.com')));
+    }
+
+    public function testEmptyDataThrowsInvalidDataException(): void
+    {
+        $this->expectException(InvalidDataException::class);
+
+        (new NativeEncoder())->encode('', ErrorCorrectionLevel::Medium);
     }
 
     /**

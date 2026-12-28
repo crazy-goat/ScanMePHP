@@ -50,6 +50,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests: the `scanmeqr` extension is checked against the QR reference fixtures; the download
   integration test now uses a local HTTP server; behaviour is asserted where tests asserted only a
   type, source text or nothing (#134, #137, #139, #141, #142, #268).
+- Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
+- The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
+  fall back to pure PHP (#159).
+- `EncoderInterface` documents the exceptions of `encode()` and that a requested version is not part
+  of the interface (#156).
+- README section "Errors and exceptions", and `@throws` tags on the public entry points (#155).
+- The README says how `NativeEncoder` relates to the extension class `NativeEncoderCore`, and the
+  benchmark scripts and C comments use these names, not `NativeEncoderExt` (#152).
 
 ### Changed
 
@@ -182,6 +190,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DataEncoder` rejects the Kanji byte pairs that `DataAnalyzer::isKanji()` rejects. It encoded a
   pair with an invalid trail byte (#116).
 - `DataAnalyzer::isAlphanumeric()` and `isKanji()` return `false` for an empty string (#91).
+- `docker/README.md` explains how to use the test image (#172).
+- Removed the undated `OPTIMIZATION_RESULTS.md`, which had outdated claims (#166).
+- The copyright year in `LICENSE` is 2024-2026 (#165).
+- `composer.json` has a fuller description, more keywords and `support` links (#164).
+- README explains the names `scanmeqr`, `scanme_qr`, `libscanme_qr` and `scanmephp` (#173).
+- The releases link in README uses the repository name `ScanMePHP` (#167).
+- README says what `QRCode::validate()` reports (#176).
+- README documents `Matrix::fastGet()` and `fastSet()` (#171).
+- The custom renderer example in README initialises `$output` (#163).
+- README no longer claims 90–360× or 100× speed-ups that the benchmark table does not show, and the
+  benchmark results have a date (#162).
+- The headers of the extension sources say PHP 8.4+, not 8.1+ (#160).
+- `AGENTS.md` lists the real runtime and dev dependencies (#170).
+- `AGENTS.md` no longer says that the code has no constants (#169).
+- `AGENTS.md` names the real namespace, `CrazyGoat\ScanMePHP\` (#153).
+- README and `BENCHMARK.md` use the real class name `NativeEncoder`, state one speed range and
+  no longer claim that 32-bit PHP works (#153).
+- The ASCII renderers no longer need `ext-mbstring`, which `composer.json` did not require (#345).
+- `NativeEncoder::encode()` with the `scanmeqr` extension throws `InvalidDataException` for empty
+  data, as the other encoders do. It threw a plain `\Exception` (#156).
+- `new QRCode()` no longer throws `RuntimeException` ("Unsupported architecture" or "Unsupported
+  OS") without the `scanmeqr` extension on a system or processor that has no prebuilt binaries, for
+  example riscv64 or FreeBSD. It uses a library in `clib/build`, or else the PHP encoder (#350).
 
 ### Security
 
@@ -204,6 +235,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when that file cannot be read or names no libc (#61).
 - The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
   trailing newline. Only such a version becomes part of the download URL (#55).
+- The ASCII renderers remove control characters from the label, so a label cannot send escape
+  sequences to the terminal. Line breaks and tabs become a space, and bytes that are not valid
+  UTF-8 become U+FFFD (#345).
+- The ASCII and HTML renderers throw `InvalidConfigurationException` before they allocate memory
+  when the output would be larger than 500 modules per side, quiet zone included. The SVG and HTML
+  renderers throw it when the image would be wider than 100000 pixels (#345).
 
 ## [0.6.0] - 2026-12-28
 
