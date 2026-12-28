@@ -61,6 +61,11 @@ class FfiEncoder implements EncoderInterface
             throw InvalidConfigurationException::unsupportedMode('FfiEncoder', $forcedMode);
         }
 
+        // The C API cannot take a version. The PHP encoder honours it, as in QRCode.
+        if ($requestedVersion !== 0) {
+            return (new Encoder())->encode($data, $errorCorrectionLevel, $requestedVersion);
+        }
+
         $out = $this->ffi->new('scanme_qr_result_t');
         $ret = $this->ffi->scanme_qr_encode(
             $data,

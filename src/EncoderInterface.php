@@ -9,6 +9,9 @@ namespace CrazyGoat\ScanMePHP;
  * more, as Encoder does with its own `$forcedMode` argument. FastEncoder and NativeEncoder have
  * no such argument. FfiEncoder has one and throws InvalidConfigurationException for any mode
  * but Byte.
+ *
+ * The interface has no version parameter either. Encoder and FfiEncoder honour their
+ * `$requestedVersion` argument; FfiEncoder uses Encoder for it.
  */
 interface EncoderInterface
 {
