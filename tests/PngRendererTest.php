@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use CrazyGoat\ScanMePHP\Exception\RenderException;
+use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\QRCode;
 use CrazyGoat\ScanMePHP\QRCodeConfig;
 use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
+use CrazyGoat\ScanMePHP\RenderOptions;
 use PHPUnit\Framework\TestCase;
 
 class PngRendererTest extends TestCase
@@ -219,6 +221,20 @@ class PngRendererTest extends TestCase
                 }
             }
         }
+    }
+
+    public function testLargeImageIsNotBuffered(): void
+    {
+        // version 40 at 19980 px: about 50 MB of raw scanlines
+        $renderer = new PngRenderer(moduleSize: 108);
+        $matrix = new Matrix(40);
+        $options = new RenderOptions(margin: 4);
+
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $renderer->render($matrix, $options);
+
+        $this->assertLessThan(10 * 1024 * 1024, memory_get_peak_usage() - $before);
     }
 
     public function testInvertProducesDifferentOutputThanNormal(): void

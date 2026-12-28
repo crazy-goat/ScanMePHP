@@ -32,7 +32,7 @@ SVG, PNG (pure PHP, 1-bit), HTML (div/table), ASCII (3 styles). Works in termina
 ## Features
 
 - **Zero dependencies** — no external packages, no PHP extensions required
-- **7 built-in renderers** — SVG, PNG, HTML (div/table), ASCII (full/half/simple blocks)
+- **9 built-in renderers** — SVG, PNG, GD (PNG/JPEG/WebP/GIF/AVIF, needs `ext-gd`), Imagick (also PDF and TIFF, needs `ext-imagick`), HTML (div/table), ASCII (full/half/simple blocks)
 - **All QR versions** — v1–v40, all error correction levels (L/M/Q/H)
 - **High performance** — pure PHP encodes v1 in ~15 µs / v10 in ~60 µs (JIT); native C++ extension/FFI adds another 6–8×
 - **Customizable** — module styles, colors, labels, dark mode, margins
@@ -101,7 +101,9 @@ When you install or update the package via Composer, and you have
 [pinned a checksum](#checksum-verification) for that version, the plugin will:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
-2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster)
+2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster).
+   Releases have it only for non-thread-safe (NTS), non-debug PHP; on a ZTS build (for example
+   FrankenPHP) or a debug build the plugin skips it
 3. Fall back to FFI library if extension is not available — **90–130× faster**
 4. Use pure PHP encoder as final fallback — works everywhere
 
@@ -124,7 +126,8 @@ binary it wanted and does not request it. With `COMPOSER_DISABLE_NETWORK` set (a
 reads as true, as in Composer), nothing is downloaded.
 
 Checksums are read from `extra.scanmephp.checksums` in **your** `composer.json` — the installer
-never trusts a digest it fetched next to the binary it is checking. Every release publishes the
+never trusts a digest it fetched next to the binary it is checking. If the `COMPOSER` variable names
+another file, put the pin in that file. Every release publishes the
 digests of all its binaries in `checksums.txt`, so pinning the one for your platform is a
 copy-paste. That file exists from the first release that ships this feature; earlier releases have
 none, so there is nothing to copy from them and the pure PHP encoder is used until the release you
@@ -166,10 +169,15 @@ The PHP extension provides the best performance. The Composer plugin downloads i
 With a pinned checksum, `composer install` or `composer update` makes the plugin:
 
 1. Check if the `scanmeqr` extension is already loaded
-2. Download the appropriate prebuilt binary for your platform
-3. Provide instructions to enable it in `php.ini`
+2. Download the appropriate prebuilt binary for your platform (NTS, non-debug PHP only)
+3. Tell you how to enable it: with [PIE](#installing-with-pie) (recommended), or by copying the file
+   to the PHP extension directory, as in [Manual Installation](#manual-installation). Do not point
+   `php.ini` at the file in `vendor/`: a Composer update removes it
 
 #### Manual Installation
+
+The recommended way to enable the extension is [PIE](#installing-with-pie):
+`pie install crazy-goat/qrcode-ext`. To use a prebuilt binary instead:
 
 1. Download the appropriate binary from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases):
 
@@ -183,7 +191,7 @@ With a pinned checksum, `composer install` or `composer update` makes the plugin
 The musl binary is built on Alpine 3.21 and contains libstdc++, so it needs no extra package in the
 `php:8.4-cli-alpine` images.
 
-> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`).
+> **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`). They work only with non-thread-safe (NTS), non-debug PHP. `php -v` shows `ZTS` or `DEBUG` for the other builds.
 
 2. Copy the file to your PHP extensions directory and rename it to `scanmeqr.so`. Use the name of
    the file that you downloaded:
@@ -335,7 +343,7 @@ echo $config->engine->render($matrix, $config->toRenderOptions());
 
 ## Renderers
 
-ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
+ScanMePHP ships with 9 renderers. Each implements `RendererInterface` and can be passed as the `engine` parameter.
 
 | Renderer | Output | Constructor Options |
 |---|---|---|
@@ -343,9 +351,19 @@ ScanMePHP ships with 7 renderers. Each implements `RendererInterface` and can be
 | `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int or null, default: null) |
 | `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int or null, default: null) |
 | `SvgRenderer` | SVG XML | `moduleSize` (int, default: 10) |
-| `PngRenderer` | PNG image (1-bit) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
+| `PngRenderer` | PNG image (1-bit, two colours) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
+| `GdRenderer` | PNG, JPEG, WebP, GIF, AVIF (needs `ext-gd`) | `format` (`GdFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: GD default) |
+| `ImagickRenderer` | PNG, JPEG, WebP, GIF, PDF, TIFF, AVIF (needs `ext-imagick`) | `format` (`ImagickFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: ImageMagick default), `font` (string, default: ImageMagick default font) |
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
+
+The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `moduleSize` is less than 1.
+`PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
+(`(modules + 2 × margin) × moduleSize`).
+
+The SVG, PNG and HTML renderers accept `foregroundColor` and `backgroundColor` only as `#RRGGBB` (six hex
+digits, upper or lower case). For any other value, for example `red` or `#FFF`, `render()` throws
+`RenderException`. The ASCII renderers do not use these two options and do not check them.
 
 The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
 left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
@@ -412,11 +430,15 @@ $qr = new QRCode('https://example.com', $config);
 $qr->saveToFile('qrcode.svg');
 ```
 
+**Labels:** the SVG and HTML renderers accept a label of at most 4096 bytes and throw `RenderException` for a longer one. Characters that XML 1.0 does not allow are removed, and bytes that are not valid UTF-8 become U+FFFD.
+
+In SVG output the label is one line, centred below the quiet zone. The image is two modules taller than without a label. The SVG renderer does not wrap or shrink the text, so a label that is wider than the code is cut off at both sides. Use a shorter label or a larger `margin` (a larger margin also makes the image wider).
+
 ### PNG — PngRenderer
 
 **Examples:** [qrcode.png](examples/generated-assets/qrcode.png) | [qrcode_small.png](examples/generated-assets/qrcode_small.png) | [qrcode_large.png](examples/generated-assets/qrcode_large.png) | [qrcode_high_ecc.png](examples/generated-assets/qrcode_high_ecc.png)
 
-Generates valid PNG files in pure PHP — no GD, no Imagick, no external libraries. Black and white only, 1-bit monochrome. Ideal for email attachments, API responses, and print. Repeated pixel rows are stored with the PNG *Up* filter, so the default zlib level 1 already gives ~2 KB files in ~0.1 ms; pass `compressionLevel: 6` for the smallest output.
+Generates valid PNG files in pure PHP — no GD, no Imagick, no external libraries. 1 bit per pixel: black and white by default, or `foregroundColor` and `backgroundColor` as a two-colour palette. Ideal for email attachments, API responses, and print. Repeated pixel rows are stored with the PNG *Up* filter, so the default zlib level 1 already gives ~2 KB files in ~0.1 ms; pass `compressionLevel: 6` for the smallest output.
 
 > **Note:** Labels are not supported in PNG output (no font engine). Passing a `label` will throw a `RenderException`.
 
@@ -431,6 +453,58 @@ $qr->saveToFile('qrcode.png');
 
 // Or use as data URI (e.g. in <img> tags)
 $dataUri = $qr->getDataUri(); // data:image/png;base64,...
+```
+
+### Raster — GdRenderer
+
+**Examples:** [qrcode_gd.png](examples/generated-assets/qrcode_gd.png) | [qrcode_gd.jpeg](examples/generated-assets/qrcode_gd.jpeg) | [qrcode_gd.webp](examples/generated-assets/qrcode_gd.webp)
+
+Draws through [`ext-gd`](https://www.php.net/manual/en/book.image.php) and writes PNG, JPEG, WebP, GIF or AVIF, in colour and with a label. `ext-gd` is optional: without it, or without support for the requested format, `render()` throws a `RenderException`.
+
+- Colours must be `#RRGGBB`.
+- Labels use a built-in GD font and accept printable ASCII only. For other characters use `SvgRenderer`.
+- `quality` applies to JPEG, WebP and AVIF. PNG and GIF ignore it.
+- Modules are square; `moduleStyle` is ignored.
+- The image can be at most 20000 pixels wide and high, a WebP image at most 16383.
+
+```php
+use CrazyGoat\ScanMePHP\Renderer\GdFormat;
+use CrazyGoat\ScanMePHP\Renderer\GdRenderer;
+
+$config = new QRCodeConfig(
+    engine: new GdRenderer(GdFormat::Webp, moduleSize: 10, quality: 90),
+    foregroundColor: '#1A237E',
+    label: 'Scan me',
+);
+$qr = new QRCode('https://example.com', $config);
+$qr->saveToFile('qrcode.webp');
+```
+
+### Raster and PDF — ImagickRenderer
+
+**Examples:** [qrcode_imagick.png](examples/generated-assets/qrcode_imagick.png) | [qrcode_imagick.tiff](examples/generated-assets/qrcode_imagick.tiff) | [qrcode_imagick.pdf](examples/generated-assets/qrcode_imagick.pdf)
+
+Draws through [`ext-imagick`](https://www.php.net/manual/en/book.imagick.php) and writes PNG, JPEG, WebP, GIF, PDF, TIFF or AVIF, in colour and with a label. `ext-imagick` is optional: without it, or without support for the requested format, `render()` throws a `RenderException`.
+
+- A PDF holds the raster image, one pixel per point. It is not vector output.
+- Some ImageMagick packages (older Debian and Ubuntu releases, for example Ubuntu 22.04) disable PDF in `policy.xml`. Then `render()` throws a `RenderException`. The same policy file can set a size limit lower than the one below.
+- Colours must be `#RRGGBB`.
+- A label is one line of UTF-8 text and is drawn as it is. It needs a font: pass `font` (path of a font file), or the ImageMagick default font is used. The font must have the characters of the label.
+- `quality` applies to JPEG, WebP and AVIF. The other formats ignore it. 0 is the lowest quality, the same as 1. For WebP, some ImageMagick 6 versions (for example 6.9.12) apply only 100.
+- Modules are square; `moduleStyle` is ignored.
+- The image can be at most 10000 pixels wide and high. An image near this limit needs up to about 3.3 GB of memory, depending on the format. PHP's `memory_limit` does not count or restrict it.
+- If ImageMagick cannot write the image, for example at a resource limit, `render()` throws a `RenderException`.
+
+```php
+use CrazyGoat\ScanMePHP\Renderer\ImagickFormat;
+use CrazyGoat\ScanMePHP\Renderer\ImagickRenderer;
+
+$config = new QRCodeConfig(
+    engine: new ImagickRenderer(ImagickFormat::Tiff, moduleSize: 10),
+    label: 'Scan me',
+);
+$qr = new QRCode('https://example.com', $config);
+$qr->saveToFile('qrcode.tiff');
 ```
 
 ### HTML — HtmlDivRenderer
@@ -486,7 +560,7 @@ $config = new QRCodeConfig(
     errorCorrectionLevel: ErrorCorrectionLevel::Medium,  // Low, Medium, Quartile, High
     label: 'My QR Code',                                // optional label below QR
     version: 0,                                          // QR version 1-40, 0 = auto
-    margin: 4,                                           // quiet zone in modules
+    margin: 4,                                           // quiet zone in modules, 0 or greater
     foregroundColor: '#000000',
     backgroundColor: '#FFFFFF',
     moduleStyle: ModuleStyle::Square,                    // Square, Rounded, Dot (SVG only)
@@ -707,7 +781,7 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 ## Requirements
 
 - PHP >= 8.4
-- No extensions required
+- No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
 
@@ -731,6 +805,9 @@ Without `ext-ffi` or the [built library](#building-the-c-library-optional) they 
 With `SCANME_REQUIRE_FFI=1` (CI) they fail.
 If `clib/build/` exists but `QRCode` cannot use the library in it, the suite fails (not on Windows).
 
+The `NativeEncoder` tests are skipped without the `scanmeqr` extension. With
+`SCANME_REQUIRE_EXTENSION=1` (CI) they fail.
+
 ## Examples
 
 See the `examples/` directory. Run any example:
@@ -739,6 +816,8 @@ See the `examples/` directory. Run any example:
 php examples/ascii_fullblocks.php
 php examples/svg_example.php
 php examples/png_example.php
+php examples/gd_example.php
+php examples/imagick_example.php
 php examples/html_div.php
 php examples/html_table.php
 ```
