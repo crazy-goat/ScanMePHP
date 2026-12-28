@@ -147,8 +147,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `new Matrix()` and `Matrix::setRawData()` accept module data whose keys are in another insertion order.
-  The renderers drew a wrong symbol for it (#242).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).
@@ -239,6 +237,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bench/benchmark_e2e.php` loads the FFI library on Linux too (#348).
 - Tests that need `ext-gd` are skipped without it, `tests/make-jobs-darwin.test.sh` passes with GNU
   `nproc` in `PATH`, and the tests run the PHP examples of the README (#348).
+- `new Matrix()` and `Matrix::setRawData()` accept module data whose keys are in another insertion order.
+  The renderers drew a wrong symbol for it (#242).
 - `Composer\InstallScript` no longer throws `TypeError` when the working directory was removed
   (#242).
 
