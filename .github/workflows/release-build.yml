@@ -99,76 +99,50 @@ jobs:
           name: ffi-macos-${{ matrix.arch }}
           path: clib/build/libscanme_qr-macos-${{ matrix.arch }}.dylib
 
+  # One job per PIE zip. PHP runs NTS and non-debug only. The x86_64 PHP 8.4 jobs also
+  # publish the bare .so that the Composer plugin downloads.
   build-ext-linux:
-    name: Build PHP-Ext Linux ${{ matrix.variant }} PHP ${{ matrix.php-version }}
+    name: Build PHP-Ext Linux ${{ matrix.variant }} ${{ matrix.arch }} PHP ${{ matrix.php-version }}
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
+        # The containers: the oldest Ubuntu LTS with standard support, and for each PHP
+        # version an Alpine whose own community repository has its -dev package.
         include:
-          - variant: glibc
-            container: ubuntu:22.04
-            php-version: '8.4'
-          - variant: musl
-            # The oldest Alpine whose own community repository has php84-dev.
-            container: alpine:3.21
-            php-version: '8.4'
-    container:
-      image: ${{ matrix.container }}
+          - { variant: glibc, arch: x86_64, php-version: '8.4', container: 'ubuntu:22.04', runner: ubuntu-latest }
+          - { variant: glibc, arch: arm64, php-version: '8.4', container: 'ubuntu:22.04', runner: ubuntu-24.04-arm }
+          - { variant: glibc, arch: x86_64, php-version: '8.5', container: 'ubuntu:22.04', runner: ubuntu-latest }
+          - { variant: glibc, arch: arm64, php-version: '8.5', container: 'ubuntu:22.04', runner: ubuntu-24.04-arm }
+          - { variant: musl, arch: x86_64, php-version: '8.4', container: 'alpine:3.21', runner: ubuntu-latest }
+          - { variant: musl, arch: arm64, php-version: '8.4', container: 'alpine:3.21', runner: ubuntu-24.04-arm }
+          - { variant: musl, arch: x86_64, php-version: '8.5', container: 'alpine:3.23', runner: ubuntu-latest }
+          - { variant: musl, arch: arm64, php-version: '8.5', container: 'alpine:3.23', runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install dependencies (Ubuntu)
-        if: matrix.variant == 'glibc'
+      # docker run, not `container:`, so that one step serves glibc and Alpine on both architectures
+      - name: Build, test and package the PHP extension
+        env:
+          CONTAINER: ${{ matrix.container }}
+          PHP_VERSION: ${{ matrix.php-version }}
         run: |
-          export DEBIAN_FRONTEND=noninteractive
-          export TZ=UTC
-          apt-get update
-          apt-get install -y g++ make software-properties-common
-          add-apt-repository -y ppa:ondrej/php
-          apt-get update
-          apt-get install -y php${{ matrix.php-version }}-dev
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" "$CONTAINER" /src/bin/build-ext-binary.sh "$PHP_VERSION" /src/dist
 
-      - name: Install dependencies (Alpine)
-        if: matrix.variant == 'musl'
-        run: |
-          export TZ=UTC
-          apk add --no-cache g++ make linux-headers
-          # Alpine uses different naming: php81-dev instead of php8.1-dev
-          ALPINE_PHP_VERSION=$(echo "${{ matrix.php-version }}" | tr -d '.')
-          apk add --no-cache "php${ALPINE_PHP_VERSION}-dev"
-
-      - name: Build PHP extension
-        working-directory: php-ext
-        run: |
-          if [ "${{ matrix.variant }}" = "musl" ]; then
-            # Alpine uses different naming: phpize81 instead of phpize8.1
-            ALPINE_PHP_VERSION=$(echo "${{ matrix.php-version }}" | tr -d '.')
-            "phpize${ALPINE_PHP_VERSION}"
-            ./configure --with-php-config="/usr/bin/php-config${ALPINE_PHP_VERSION}" --with-scanmeqr-clib="$GITHUB_WORKSPACE/clib"
-          else
-            phpize${{ matrix.php-version }}
-            ./configure --with-php-config=/usr/bin/php-config${{ matrix.php-version }} --with-scanmeqr-clib="$GITHUB_WORKSPACE/clib"
-          fi
-          make -j"$(nproc)"
-
-          # The official php:alpine images have no libstdc++, so the musl binary must
-          # carry it. libtool drops -static-libstdc++, so link the objects again.
-          if [ "${{ matrix.variant }}" = "musl" ]; then
-            g++ -shared -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL \
-              -Wl,-soname,scanmeqr.so -o modules/scanmeqr.so .libs/*.o
-          fi
-
-      - name: Rename artifact
+      - name: Add the bare binary for the Composer plugin
+        if: matrix.arch == 'x86_64' && matrix.php-version == '8.4'
         working-directory: php-ext/modules
         run: |
-          cp scanmeqr.so "php-ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}.so"
+          sudo cp scanmeqr.so "php-ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}.so"
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}
-          path: php-ext/modules/php-ext-linux-${{ matrix.variant }}-x86_64-php${{ matrix.php-version }}.so
+          name: ext-linux-${{ matrix.variant }}-${{ matrix.arch }}-php${{ matrix.php-version }}
+          path: |
+            dist/*.zip
+            php-ext/modules/php-ext-*.so
+          if-no-files-found: error
 
   build-ext-macos:
     name: Build PHP-Ext macOS ${{ matrix.arch }} PHP ${{ matrix.php-version }}

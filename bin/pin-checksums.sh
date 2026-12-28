@@ -11,6 +11,7 @@ run="$1" version="$2"
 [[ "$run" =~ ^[0-9]+$ ]] || die "not a run id: $run"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || die "not a version (X.Y.Z, without v): $version"
 
+add_pie_assets "$version"
 run_commit "$run" >/dev/null
 work="$(new_dir)"
 trap 'rm -rf "$work"' EXIT

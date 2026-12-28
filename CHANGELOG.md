@@ -56,6 +56,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the download of native binaries on. You copy no checksum: the package ships them in
   `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
   `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- Prebuilt PIE binaries of the `scanmeqr` extension for Linux with glibc (built on Ubuntu 22.04) and
+  musl (Alpine), x86_64 and arm64, PHP 8.4 and 8.5, NTS only. PIE 1.4.0 or newer downloads them for
+  `crazy-goat/qrcode-ext` and compiles on every other system. PIE 1.3.8 to 1.3.13 always compiles;
+  PIE 1.3.7 and older cannot install a release with this setting. The glibc binaries need glibc 2.34
+  or newer (#30).
 
 ### Changed
 
