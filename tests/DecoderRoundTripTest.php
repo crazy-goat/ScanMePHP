@@ -100,6 +100,21 @@ final class DecoderRoundTripTest extends TestCase
         $this->assertScansBack($data, (new Encoder())->encode($data, ErrorCorrectionLevel::Low));
     }
 
+    /** Light modules on a dark background, quiet zone included. */
+    public function testInvertedSymbolScansBack(): void
+    {
+        $data = 'https://github.com/crazy-goat/ScanMePHP';
+        $matrix = (new Encoder())->encode($data, ErrorCorrectionLevel::Medium);
+        $png = (new PngRenderer(moduleSize: 6))->render($matrix, new RenderOptions(invert: true));
+
+        // The decoder reads both polarities, so check which one it was given.
+        $image = imagecreatefromstring($png);
+        self::assertNotFalse($image);
+        self::assertSame(0, imagecolorsforindex($image, (int) imagecolorat($image, 0, 0))['red']);
+
+        $this->assertPngScansBack($data, $png);
+    }
+
     /** The public API, with whichever encoder this machine selects. */
     public function testQrCodeWithDefaultEncoderScansBack(): void
     {
