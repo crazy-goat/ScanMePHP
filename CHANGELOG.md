@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
+  work, also as the fourth positional argument (#77).
+
 ### Security
 
 - `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
@@ -34,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).
@@ -48,6 +54,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
+  message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
+  extension class `NativeEncoderCore` do not change (#79).
+- `DataEncoder` throws `InvalidDataException` for an invalid or incomplete Kanji byte pair. It
+  skipped the pair, so the data did not match the character count (#78).
+- `QRCodeConfig` throws `InvalidConfigurationException` for a version outside 0-40, and when
+  `version` and `size` differ (#77).
+- A fixed version is no longer ignored by the FFI encoder, the `scanmeqr` extension or a custom
+  encoder. `QRCode` uses the PHP `Encoder` for such a code (#77).
+- `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
+  0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
+  negative version (#76).
 - `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
   no longer reports this as a failed download (#183).
 - `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
