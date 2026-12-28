@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Composer plugin asks for the extension file names that releases publish (`-php8.4.so`, not
   `-php84.so`), so it can download the prebuilt extension. A checksum pinned in
   `extra.scanmephp.checksums` must use the same name (#281).
+- This changelog lists the `invert` fix for SVG and the ASCII bottom margin fix under 0.5.0,
+  the first release that contains them (#149).
 
 ## [0.5.3] - 2026-12-28
 
@@ -358,6 +360,10 @@ callers observe:
 
 ### Fixed
 
+- `SvgRenderer` swaps the drawn modules when `invert` is enabled. This fix was incomplete: the
+  colours were swapped too, so the image did not change. Version 0.5.3 completes it (#32).
+- `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` draw the bottom margin
+  (quiet zone), which was missing (#35).
 - `bin/gh-branch` is executable directly again — it was missing its PHP
   shebang, so running it as documented failed (#190, #191)
 - `FastEncoder` produced a sub-optimal (still valid, but different from the
@@ -419,7 +425,6 @@ callers observe:
 ### Fixed
 
 - `PngRenderer` now correctly respects `invert` option (#32)
-- `SvgRenderer` now correctly inverts module pattern when `invert` option is enabled (#32)
 
 ## [0.4.10] - 2026-03-17
 
