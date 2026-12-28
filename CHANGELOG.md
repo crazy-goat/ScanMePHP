@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tests check the colour of every module with and without `invert` in both HTML renderers and
+  in the SVG `Rounded` and `Dot` styles, and decode an inverted PNG with zxing-cpp (#122).
 - Tests decode the rendered PNG codes with zxing-cpp (all error correction levels, versions 1,
   10, 25 and 40, four kinds of payload). CI installs the decoder and requires it; locally run
   `composer decoders:install` (#121).

@@ -298,6 +298,92 @@ class RendererTest extends TestCase
         $this->assertLessThan($size - 7, $x);
     }
 
+    /** @return iterable<string, array{class-string<RendererInterface>, string, bool, string, string}> */
+    public static function htmlPolarityProvider(): iterable
+    {
+        foreach ([HtmlDivRenderer::class => 'div', HtmlTableRenderer::class => 'td'] as $renderer => $tag) {
+            foreach (self::svgPolarityProvider() as $name => [$invert, $foreground, $background]) {
+                yield $tag . ' ' . $name => [$renderer, $tag, $invert, $foreground, $background];
+            }
+        }
+    }
+
+    /** @param class-string<RendererInterface> $renderer */
+    #[DataProvider('htmlPolarityProvider')]
+    public function testHtmlPaintsEveryModuleInThePolarityOfInvert(
+        string $renderer,
+        string $tag,
+        bool $invert,
+        string $foreground,
+        string $background,
+    ): void {
+        [$matrix] = $this->matrices();
+        $size = $matrix->getSize();
+        $html = (new $renderer())->render($matrix, new RenderOptions(margin: 2, invert: $invert));
+
+        $expected = [];
+        for ($y = -2; $y < $size + 2; $y++) {
+            for ($x = -2; $x < $size + 2; $x++) {
+                $expected[] = $matrix->get($x, $y) ? $foreground : $background;
+            }
+        }
+        preg_match_all(sprintf('/background:(#[0-9A-F]{6})"><\/%s>/', $tag), $html, $cells);
+        $this->assertSame($expected, $cells[1]);
+        // the outer element shows around and between the cells
+        $this->assertMatchesRegularExpression(sprintf('/^<[^>]*background:%s[;"]/', $background), $html);
+    }
+
+    /** @return iterable<string, array{ModuleStyle, bool, string, string}> */
+    public static function svgStylePolarityProvider(): iterable
+    {
+        foreach ([ModuleStyle::Rounded, ModuleStyle::Dot] as $style) {
+            foreach (self::svgPolarityProvider() as $name => [$invert, $foreground, $background]) {
+                yield $style->name . ' ' . $name => [$style, $invert, $foreground, $background];
+            }
+        }
+    }
+
+    #[DataProvider('svgStylePolarityProvider')]
+    public function testSvgRoundedAndDotPaintTheDarkModulesInThePolarityOfInvert(
+        ModuleStyle $style,
+        bool $invert,
+        string $foreground,
+        string $background,
+    ): void {
+        [$matrix] = $this->matrices();
+        $size = $matrix->getSize();
+        $total = ($size + 8) * 10;
+        $svg = (new SvgRenderer(10))->render(
+            $matrix,
+            new RenderOptions(margin: 4, moduleStyle: $style, invert: $invert)
+        );
+
+        $this->assertStringContainsString(
+            sprintf('<rect width="%d" height="%d" fill="%s"/>', $total, $total, $background),
+            $svg
+        );
+
+        // Rects start at the module's corner, circles at its centre: both divide down to it.
+        preg_match_all('/<(?:rect x|circle cx)="(\d+)" c?y="(\d+)"[^>]* fill="(#[0-9A-F]{6})"/', $svg, $elements, PREG_SET_ORDER);
+        $drawn = [];
+        foreach ($elements as [, $px, $py, $fill]) {
+            $this->assertSame($foreground, $fill);
+            $drawn[] = (intdiv((int) $px, 10) - 4) . ',' . (intdiv((int) $py, 10) - 4);
+        }
+
+        $dark = [];
+        for ($y = 0; $y < $size; $y++) {
+            for ($x = 0; $x < $size; $x++) {
+                if ($matrix->get($x, $y)) {
+                    $dark[] = "$x,$y";
+                }
+            }
+        }
+        sort($drawn);
+        sort($dark);
+        $this->assertSame($dark, $drawn);
+    }
+
     public function testPngPixelsMatchMatrixAtEveryCompressionLevel(): void
     {
         [$matrix] = $this->matrices();
