@@ -55,7 +55,7 @@ final readonly class Ean13Generator implements GeneratorInterface
             return false;
         }
 
-        if (preg_match('/^\d{12,13}$/', $data) !== 1) {
+        if (preg_match('/^\d{12,13}$/D', $data) !== 1) {
             return false;
         }
 

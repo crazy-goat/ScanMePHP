@@ -113,7 +113,7 @@ final class Patterns
      */
     public static function normalise(string $data, int $payloadLength, string $symbology): string
     {
-        if (preg_match('/^\d{' . $payloadLength . ',' . ($payloadLength + 1) . '}$/', $data) !== 1) {
+        if (preg_match('/^\d{' . $payloadLength . ',' . ($payloadLength + 1) . '}$/D', $data) !== 1) {
             throw new \InvalidArgumentException(sprintf(
                 '%s needs %d or %d digits, got: %s',
                 $symbology,
@@ -142,7 +142,7 @@ final class Patterns
     /** Whether $data is $payloadLength digits, or one more with a right check digit. */
     public static function accepts(string $data, int $payloadLength): bool
     {
-        if (preg_match('/^\d{' . $payloadLength . ',' . ($payloadLength + 1) . '}$/', $data) !== 1) {
+        if (preg_match('/^\d{' . $payloadLength . ',' . ($payloadLength + 1) . '}$/D', $data) !== 1) {
             return false;
         }
 
@@ -225,7 +225,7 @@ final class Patterns
      */
     public static function addOnDigits(string $data, int $length, string $symbology): string
     {
-        if (preg_match('/^\d{' . $length . '}$/', $data) !== 1) {
+        if (preg_match('/^\d{' . $length . '}$/D', $data) !== 1) {
             throw new \InvalidArgumentException(sprintf(
                 '%s needs exactly %d digits and has no check digit, got: %s',
                 $symbology,

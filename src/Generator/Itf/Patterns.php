@@ -66,7 +66,7 @@ final class Patterns
     /** Whether $data is an even number of digits, which is all ITF carries. */
     public static function isEncodable(string $data): bool
     {
-        return preg_match('/^(?:\d\d)+$/', $data) === 1;
+        return preg_match('/^(?:\d\d)+$/D', $data) === 1;
     }
 
     /**

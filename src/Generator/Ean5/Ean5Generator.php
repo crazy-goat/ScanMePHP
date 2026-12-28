@@ -54,7 +54,7 @@ final readonly class Ean5Generator implements GeneratorInterface
             return false;
         }
 
-        return preg_match('/^\d{' . Backend\PhpBackend::DIGITS . '}$/', $data) === 1;
+        return preg_match('/^\d{' . Backend\PhpBackend::DIGITS . '}$/D', $data) === 1;
     }
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol

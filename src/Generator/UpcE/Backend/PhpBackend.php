@@ -114,11 +114,11 @@ final class PhpBackend implements BackendInterface
      */
     public static function normalise(string $data): string
     {
-        if (preg_match('/^\d{11,12}$/', $data) === 1) {
+        if (preg_match('/^\d{11,12}$/D', $data) === 1) {
             return self::compress(Patterns::normalise($data, 11, 'UPC-A'));
         }
 
-        if (preg_match('/^[01]\d{6,7}$/', $data) !== 1) {
+        if (preg_match('/^[01]\d{6,7}$/D', $data) !== 1) {
             throw new \InvalidArgumentException(
                 'UPC-E needs 7 or 8 digits starting with number system 0 or 1, or the 11 or 12 '
                 . 'digits of the UPC-A it stands for, got: ' . $data

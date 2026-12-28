@@ -71,10 +71,11 @@ final readonly class Scanme
      * Encode without rendering, for callers that want the modules themselves —
      * a custom renderer, an image pipeline, an assertion in a test.
      *
-     * @throws UnsupportedDataException
+     * @throws UnsupportedDataException when the symbology cannot encode the data; without generator
+     *         options also when the data is over the capacity of the symbology
      * @throws UnsupportedOptionsException
-     * @throws Exception\DataTooLargeException when the data is longer than the symbology reads, or
-     *         does not fit a pinned version or size
+     * @throws Exception\DataTooLargeException when the data is over the input length limit, or, with
+     *         generator options, does not fit the pinned version or size or the largest symbol
      */
     public function generate(string $data, string|Symbology $generator, OptionsInterface ...$options): Symbol
     {

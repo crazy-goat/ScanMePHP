@@ -55,7 +55,7 @@ final readonly class UpcEGenerator implements GeneratorInterface
             return false;
         }
 
-        if (preg_match('/^\d{7,8}$|^\d{11,12}$/', $data) !== 1) {
+        if (preg_match('/^\d{7,8}$|^\d{11,12}$/D', $data) !== 1) {
             return false;
         }
 

@@ -831,6 +831,7 @@ number is worse than a compile error.
 
 ### Fixed
 
+- The digits-only symbologies (EAN, UPC, ITF) refuse data with a trailing newline.
 - Very long input is refused before any encoding work, with a `DataTooLargeException`. Before,
   200000 bytes stopped PHP in the `aztec` generator and took up to 55 seconds in others (#362).
   Each generator has a limit that is not below its capacity; a linear symbology takes at most

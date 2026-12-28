@@ -57,7 +57,7 @@ final readonly class ItfGenerator implements GeneratorInterface
             return false;
         }
 
-        if (preg_match('/^\d+$/', $data) !== 1) {
+        if (preg_match('/^\d+$/D', $data) !== 1) {
             return false;
         }
 

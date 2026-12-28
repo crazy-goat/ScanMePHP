@@ -1447,9 +1447,9 @@ The classes are in `CrazyGoat\ScanMePHP\Exception`. They have no common base cla
 | Exception | When |
 |---|---|
 | `UnknownGeneratorException`, `UnknownRendererException` | No generator or renderer has this name. |
-| `UnsupportedDataException` | The symbology cannot encode the data. |
+| `UnsupportedDataException` | The symbology cannot encode the data. Also when the data is over the largest capacity of the symbology and you give no generator options. |
 | `InvalidDataException` | A direct encoder gets empty data, or the forced mode cannot encode the data. |
-| `DataTooLargeException` | The data is longer than the symbology reads at all, or does not fit in the pinned version or size. |
+| `DataTooLargeException` | You give generator options, and the data does not fit in the pinned version or size, or in the largest symbol. Also when the data is over the input length limit of the symbology. |
 | `IncompatibleRendererException` | The renderer cannot draw this symbol, for example its module shape or its text. |
 | `UnsupportedOptionsException` | No component takes an option bag, or two bags take the same slot. |
 | `InvalidConfigurationException` | A version or a module size is out of range, or the output would be too large (see below). |
