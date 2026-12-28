@@ -386,6 +386,10 @@ ScanMePHP ships with 8 renderers. Each implements `RendererInterface` and can be
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 | `HtmlTableRenderer` | HTML `<table>` | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
 
+The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `moduleSize` is less than 1.
+`PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
+(`(modules + 2 × margin) × moduleSize`).
+
 The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
 left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
 
