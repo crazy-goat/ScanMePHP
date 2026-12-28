@@ -153,17 +153,20 @@ During `composer install` or `composer update`, the plugin will:
 
 | Platform | PHP 8.4 |
 |----------|---------|
-| Linux (glibc) | `php-ext-linux-glibc-x86_64-php84.so` |
-| Linux (musl/Alpine) | `php-ext-linux-musl-x86_64-php84.so` |
-| macOS Intel | `php-ext-macos-x86_64-php84.so` |
-| macOS Apple Silicon | `php-ext-macos-arm64-php84.so` |
+| Linux (glibc) | `php-ext-linux-glibc-x86_64-php8.4.so` |
+| Linux (musl/Alpine) | `php-ext-linux-musl-x86_64-php8.4.so` |
+| macOS Intel | `php-ext-macos-x86_64-php8.4.so` |
+| macOS Apple Silicon | `php-ext-macos-arm64-php8.4.so` |
 
 > **Note:** Binaries are built for specific PHP versions due to ABI compatibility. Make sure to download the binary matching your PHP version (check with `php -v`).
 
-2. Copy to your PHP extensions directory:
+2. Copy the file to your PHP extensions directory and rename it to `scanmeqr.so`. Use the name of
+   the file that you downloaded:
    ```bash
-   cp php-ext-linux-glibc-x86_64.so $(php-config --extension-dir)/
+   cp php-ext-linux-glibc-x86_64-php8.4.so "$(php-config --extension-dir)/scanmeqr.so"
    ```
+   PHP loads the file by the name in step 3, so the rename is necessary. If you cannot write to the
+   directory, run the command with `sudo`.
 
 3. Add to your `php.ini`:
    ```ini
@@ -1416,7 +1419,8 @@ The `ffi` backend can run only when the `ffi` extension is loaded and it finds t
 order:
 
 1. `vendor/crazy-goat/scanmephp/ffi-binaries/<platform name>`, where the platform name is one
-   from the [FFI Library Binaries](#ffi-library-binaries) table
+   from the table in
+   [Manual Binary Installation](#manual-binary-installation)
 2. `clib/build/libscanme_qr.so` (Linux) or `clib/build/libscanme_qr.dylib` (macOS), inside the
    ScanMePHP package directory (`vendor/crazy-goat/scanmephp/` in a Composer project)
 
@@ -1437,37 +1441,6 @@ When Composer updates or reinstalls ScanMePHP from a release archive (the defaul
 the whole `vendor/crazy-goat/scanmephp/` directory. A library that you copied or built there is
 removed, so you must copy or build it again. For a permanent setup, keep the library outside
 `vendor/` and pass its path to `FfiEncoder`, as shown above.
-
-### Prebuilt Binaries
-
-Prebuilt binaries are available from [GitHub Releases](https://github.com/crazy-goat/ScanMePHP/releases). Download the appropriate binary for your platform:
-
-#### PHP Extension Binaries (Recommended)
-
-| Platform | Binary | Download |
-|----------|--------|----------|
-| Linux (glibc) | `php-ext-linux-glibc-x86_64.so` | [Latest Release](https://github.com/crazy-goat/ScanMePHP/releases/latest) |
-| Linux (musl/Alpine) | `php-ext-linux-musl-x86_64.so` | [Latest Release](https://github.com/crazy-goat/ScanMePHP/releases/latest) |
-| macOS Intel | `php-ext-macos-x86_64.so` | [Latest Release](https://github.com/crazy-goat/ScanMePHP/releases/latest) |
-| macOS Apple Silicon | `php-ext-macos-arm64.so` | [Latest Release](https://github.com/crazy-goat/ScanMePHP/releases/latest) |
-
-#### FFI Library Binaries
-
-| Platform | Binary | Download |
-|----------|--------|----------|
-| Linux (glibc) | `libscanme_qr-linux-glibc-x86_64.so` | [Latest Release](https://github.com/crazy-goat/ScanMePHP/releases/latest) |
-| Linux (musl/Alpine) | `libscanme_qr-linux-musl-x86_64.so` | [Latest Release](https://github.com/crazy-goat/ScanMePHP/releases/latest) |
-| macOS Intel | `libscanme_qr-macos-x86_64.dylib` | [Latest Release](https://github.com/crazy-goat/ScanMePHP/releases/latest) |
-| macOS Apple Silicon | `libscanme_qr-macos-arm64.dylib` | [Latest Release](https://github.com/crazy-goat/ScanMePHP/releases/latest) |
-
-> **Windows:** no prebuilt binaries are published. ScanMePHP still works —
-> it falls back to the pure-PHP encoder, which needs no extension and no FFI.
-> For native speed on Windows, build `clib/` from source with MSVC and point
-> `FfiEncoder` at the resulting `scanme_qr.dll`.
-
-Put an FFI library binary in `vendor/crazy-goat/scanmephp/ffi-binaries/`, or pass its path to
-`FfiEncoder` (see [FFI library search paths](#ffi-library-search-paths)). A file in `vendor/`
-does not [survive a ScanMePHP update](#composer-updates-remove-manual-files).
 
 ## Requirements
 

@@ -863,6 +863,9 @@ number is worse than a compile error.
   library is installed or removed. If the library is removed after the first lookup, the `ffi`
   backend still reports itself as available, and encoding with it fails with "Native library not
   found" until the restart (#102).
+- The README steps for a manual extension install now copy the downloaded file to
+  `scanmeqr.so`, so PHP can load it, and show the asset names that releases publish
+  (`-php8.4.so`). The outdated second table of prebuilt binaries is removed (#144).
 - The README now names the two places where the FFI library is searched for, with the
   platform-specific file names. It no longer says that a library in the project root or project
   directory is found. It also says that a Composer update removes files copied or built inside
