@@ -57,7 +57,8 @@ and cannot be verified.
 
 With `COMPOSER_DISABLE_NETWORK` set, the plugin downloads nothing and prints one line. It still
 removes a binary that cannot be verified. Before each download it prints the full URL and the target
-path. v0.5.3 and older do none of this.
+path. v0.5.3 and older detect the platform (with a shell on Linux) and create the directories also
+without a pin, ignore `COMPOSER_DISABLE_NETWORK`, and do not print the URL.
 
 - **What and where from:** the `scanmeqr` PHP extension, or else the FFI library (needs
   `ext-ffi`), from `https://github.com/crazy-goat/ScanMePHP/releases/download/v<version>/`.
