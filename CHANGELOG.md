@@ -10,6 +10,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- `ImagickRenderer` writes PNG, JPEG, WebP, GIF, PDF, TIFF and AVIF through the optional
+  `ext-imagick`, with colours and labels (also with your own font file). A PDF holds a raster
+  image, not vector paths. Images are limited to 10000 pixels per side. When ImageMagick cannot
+  write the image, `render()` throws a `RenderException` (#8).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
+
+### Changed
+
+- `SvgRenderer` draws the label in the foreground colour, or in the background colour with
+  `invert`. Before, it was always `#000000` (#53, #87).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
+  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
+  error. A colour with a trailing newline is now refused too (#274).
+- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
+  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
+- `PngRenderer` draws `foregroundColor` and `backgroundColor`. Colours other than black and white
+  give a 1-bit palette PNG. It throws `RenderException` for a colour that is not `#RRGGBB`. The
+  output with the default colours does not change (#88).
 
 ### Deprecated
 
@@ -30,18 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
-### Changed
-
-- `SvgRenderer` draws the label in the foreground colour, or in the background colour with
-  `invert`. Before, it was always `#000000` (#53, #87).
-- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
-  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
-  error. A colour with a trailing newline is now refused too (#274).
-- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
-  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
-
-### Fixed
-
 - `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
   With a label, the SVG is now two modules taller. The output without a label does not change (#86).
 
@@ -58,12 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `ImagickRenderer` writes PNG, JPEG, WebP, GIF, PDF, TIFF and AVIF through the optional
-  `ext-imagick`, with colours and labels (also with your own font file). A PDF holds a raster
-  image, not vector paths. Images are limited to 10000 pixels per side. When ImageMagick cannot
-  write the image, `render()` throws a `RenderException` (#8).
-- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
-  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).

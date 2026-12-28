@@ -12,6 +12,8 @@ use CrazyGoat\ScanMePHP\RenderOptions;
 
 class PngRenderer implements RendererInterface
 {
+    use ValidatesColor;
+
     /** Widest (and tallest) image in pixels that is rendered. */
     private const MAX_IMAGE_SIZE = 20000;
 
@@ -59,21 +61,30 @@ class PngRenderer implements RendererInterface
             throw InvalidConfigurationException::imageTooLarge(self::MAX_IMAGE_SIZE);
         }
         $bytesPerRow = intdiv($totalPixels + 7, 8);
-        $invert = $options->invert;
+
+        // Default black and white stays a grayscale image. Any other pair of
+        // colours is a palette image: index 0 = foreground, 1 = background.
+        $foreground = strtoupper($this->validColor($options->getEffectiveForegroundColor()));
+        $background = strtoupper($this->validColor($options->getEffectiveBackgroundColor()));
+        $whiteOnBlack = $foreground === '#FFFFFF' && $background === '#000000';
+        $palette = $whiteOnBlack || ($foreground === '#000000' && $background === '#FFFFFF')
+            ? null
+            : (string) hex2bin(substr($foreground, 1) . substr($background, 1));
 
         // Each module row becomes one real scanline (filter 0 = None) followed
         // by $mod - 1 scanlines using filter 2 = Up with all-zero bytes, which
         // PNG decodes as "same as the row above". Pixels are first written as
-        // text ('0' = black, '1' = white — 1-bit grayscale), then packed.
-        $dark = str_repeat($invert ? '1' : '0', $mod);
-        $light = str_repeat($invert ? '0' : '1', $mod);
+        // text ('0' = black, '1' = white in grayscale, or the palette index),
+        // then packed.
+        $dark = str_repeat($whiteOnBlack ? '1' : '0', $mod);
+        $light = str_repeat($whiteOnBlack ? '0' : '1', $mod);
         $pixels = ['0' => $light, '1' => $dark];
         $side = str_repeat($light, $margin);
-        $padding = str_repeat('1', $bytesPerRow * 8 - $totalPixels); // spare bits stay white
+        $padding = str_repeat('1', $bytesPerRow * 8 - $totalPixels); // spare bits are never shown
 
         $scanlines = $this->scanlines($matrix, $margin, $pixels, $side, $light, $padding, $bytesPerRow);
 
-        return $this->encoder->encodeChunks($scanlines, $totalPixels, $totalPixels, $this->compressionLevel);
+        return $this->encoder->encodeChunks($scanlines, $totalPixels, $totalPixels, $this->compressionLevel, $palette);
     }
 
     /**

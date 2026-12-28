@@ -343,7 +343,7 @@ ScanMePHP ships with 9 renderers. Each implements `RendererInterface` and can be
 | `HalfBlocksRenderer` | ASCII `▀▄█` compact | `sideMargin` (int, default: 0) |
 | `SimpleRenderer` | ASCII `●` dots | `sideMargin` (int, default: 0) |
 | `SvgRenderer` | SVG XML | `moduleSize` (int, default: 10) |
-| `PngRenderer` | PNG image (1-bit) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
+| `PngRenderer` | PNG image (1-bit, two colours) | `moduleSize` (int, default: 10), `compressionLevel` (int 0–9, default: 1) |
 | `GdRenderer` | PNG, JPEG, WebP, GIF, AVIF (needs `ext-gd`) | `format` (`GdFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: GD default) |
 | `ImagickRenderer` | PNG, JPEG, WebP, GIF, PDF, TIFF, AVIF (needs `ext-imagick`) | `format` (`ImagickFormat`, default: `Png`), `moduleSize` (int, default: 10), `quality` (int 0–100, default: ImageMagick default), `font` (string, default: ImageMagick default font) |
 | `HtmlDivRenderer` | HTML `<div>` grid | `moduleSize` (int, default: 10), `fullHtml` (bool, default: false) |
@@ -353,9 +353,9 @@ The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `modu
 `PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
 (`(modules + 2 × margin) × moduleSize`).
 
-The SVG and HTML renderers accept `foregroundColor` and `backgroundColor` only as `#RRGGBB` (six hex
+The SVG, PNG and HTML renderers accept `foregroundColor` and `backgroundColor` only as `#RRGGBB` (six hex
 digits, upper or lower case). For any other value, for example `red` or `#FFF`, `render()` throws
-`RenderException`. The PNG and ASCII renderers do not use these two options and do not check them.
+`RenderException`. The ASCII renderers do not use these two options and do not check them.
 
 ### ASCII — FullBlocksRenderer (default)
 
@@ -427,7 +427,7 @@ In SVG output the label is one line, centred below the quiet zone. The image is 
 
 **Examples:** [qrcode.png](examples/generated-assets/qrcode.png) | [qrcode_small.png](examples/generated-assets/qrcode_small.png) | [qrcode_large.png](examples/generated-assets/qrcode_large.png) | [qrcode_high_ecc.png](examples/generated-assets/qrcode_high_ecc.png)
 
-Generates valid PNG files in pure PHP — no GD, no Imagick, no external libraries. Black and white only, 1-bit monochrome. Ideal for email attachments, API responses, and print. Repeated pixel rows are stored with the PNG *Up* filter, so the default zlib level 1 already gives ~2 KB files in ~0.1 ms; pass `compressionLevel: 6` for the smallest output.
+Generates valid PNG files in pure PHP — no GD, no Imagick, no external libraries. 1 bit per pixel: black and white by default, or `foregroundColor` and `backgroundColor` as a two-colour palette. Ideal for email attachments, API responses, and print. Repeated pixel rows are stored with the PNG *Up* filter, so the default zlib level 1 already gives ~2 KB files in ~0.1 ms; pass `compressionLevel: 6` for the smallest output.
 
 > **Note:** Labels are not supported in PNG output (no font engine). Passing a `label` will throw a `RenderException`.
 

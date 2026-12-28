@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Renderer;
 
 /**
- * Minimal PNG encoder for 1-bit monochrome images.
+ * Minimal PNG encoder for 1-bit images.
  *
  * Builds a valid PNG file from a boolean pixel grid:
  *   PNG Signature (8B) + IHDR (25B) + IDAT (variable) + IEND (12B)
  *
- * Uses color type 0 (grayscale), bit depth 1.
+ * Uses color type 0 (grayscale) or, with a palette, 3 (indexed); bit depth 1.
  * Each scanline: filter byte (0x00 = None) + packed pixel bits (MSB first).
  * In 1-bit grayscale: 0 = black, 1 = white.
  */
@@ -40,11 +40,11 @@ final class PngEncoder
      * Layout: width(4B) + height(4B) + bitDepth(1B) + colorType(1B)
      *       + compression(1B) + filter(1B) + interlace(1B)
      */
-    private function buildIhdrChunk(int $width, int $height): string
+    private function buildIhdrChunk(int $width, int $height, bool $indexed): string
     {
         $data = pack('NN', $width, $height)  // width, height as 4-byte big-endian unsigned
             . "\x01"   // bit depth: 1
-            . "\x00"   // color type: 0 (grayscale)
+            . ($indexed ? "\x03" : "\x00")   // color type: 3 (indexed) or 0 (grayscale)
             . "\x00"   // compression method: 0 (deflate)
             . "\x00"   // filter method: 0 (adaptive, only option)
             . "\x00";  // interlace method: 0 (no interlace)
@@ -98,12 +98,15 @@ final class PngEncoder
      *
      * @param iterable<string> $chunks Together height × (1 + ceil(width/8)) bytes
      * @param int $compressionLevel zlib level 0–9 (-1 = zlib default)
+     * @param string|null $palette Two RGB triples (6 bytes) for pixel values 0
+     *        and 1; null writes a grayscale image
      */
     public function encodeChunks(
         iterable $chunks,
         int $width,
         int $height,
         int $compressionLevel = self::DEFAULT_COMPRESSION_LEVEL,
+        ?string $palette = null,
     ): string {
         $context = deflate_init(ZLIB_ENCODING_DEFLATE, ['level' => $compressionLevel]);
         if ($context === false) {
@@ -131,7 +134,8 @@ final class PngEncoder
         $compressed .= $this->deflate($context, '', ZLIB_FINISH);
 
         return self::PNG_SIGNATURE
-            . $this->buildIhdrChunk($width, $height)
+            . $this->buildIhdrChunk($width, $height, $palette !== null)
+            . ($palette === null ? '' : $this->buildChunk('PLTE', $palette))
             . $this->buildChunk('IDAT', $compressed)
             . $this->buildIendChunk();
     }
