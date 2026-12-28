@@ -203,11 +203,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README and `BENCHMARK.md` use the real class name `NativeEncoder`, state one speed range and
   no longer claim that 32-bit PHP works (#153).
 - The ASCII renderers no longer need `ext-mbstring`, which `composer.json` did not require (#345).
+- `NativeEncoder::encode()` with the `scanmeqr` extension throws `InvalidDataException` for empty
+  data, as the other encoders do. It threw a plain `\Exception` (#156).
 - `new QRCode()` no longer throws `RuntimeException` ("Unsupported architecture" or "Unsupported
   OS") without the `scanmeqr` extension on a system or processor that has no prebuilt binaries, for
   example riscv64 or FreeBSD. It uses a library in `clib/build`, or else the PHP encoder (#350).
-- `NativeEncoder::encode()` with the `scanmeqr` extension throws `InvalidDataException` for empty
-  data, as the other encoders do. It threw a plain `\Exception` (#156).
 
 ### Security
 
