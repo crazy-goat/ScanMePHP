@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Encoding\Mode;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\Exception\FileWriteException;
 use CrazyGoat\ScanMePHP\Exception\InvalidDataException;
 
@@ -140,12 +141,18 @@ class QRCode
         return $this->ensureMatrix();
     }
 
+    /**
+     * False means that the data does not fit or is invalid. Any other failure, for example a
+     * broken native backend, is not an answer about the data, so it is not caught.
+     *
+     * @throws \Throwable when the encoder fails for another reason, such as \FFI\Exception
+     */
     public function validate(): bool
     {
         try {
             $this->ensureMatrix();
             return true;
-        } catch (\Exception) {
+        } catch (DataTooLargeException | InvalidDataException) {
             return false;
         }
     }
