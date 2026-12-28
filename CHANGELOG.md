@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
   classes does not change (#41).
 - The tests no longer call `imagedestroy()`, which PHP 8.5 deprecates (#249).
+- PHPUnit runs in strict mode: a deprecation, warning, notice, risky test or test output fails the
+  run. A skipped test does not (#131).
 
 ### Added
 
