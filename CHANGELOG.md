@@ -7,32 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-28
-
-- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
-  does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
-  Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
-- `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
-  other users can write to the file, or to its directory without the sticky bit. The next place or
-  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
-  `new FfiEncoder($path)` is unchanged (#67).
-
-- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
-  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
-  data (#51).
-- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
-  `cmake` commands to run by hand (#49).
-- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
-  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
-  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
-
-### Deprecated
-
-- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
-  scripts. It will be removed in 2.0.0 (#175).
-- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
-  removed in 2.0.0 (#49).
-
 ### Changed
 
 - `SvgRenderer` draws the label in the foreground colour, or in the background colour with
@@ -42,9 +16,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   error. A colour with a trailing newline is now refused too (#274).
 - `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
   pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
+
+### Fixed
+
+- `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
+  With a label, the SVG is now two modules taller. The output without a label does not change (#86).
+
+### Security
+
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
+  does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
+  Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
+- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
+  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
+  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
+
+## [0.6.0] - 2026-12-28
+
 ### Added
 
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
@@ -58,17 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the skip message says how to build it (#125).
 - A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
   library (#178).
-
-### Fixed
-
-- `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
-  With a label, the SVG is now two modules taller. The output without a label does not change (#86).
-- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
-  no longer reports this as a failed download (#183).
-- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
-  read (#175).
-- When `BinaryDownloader` cannot create a file in the target directory, the exception message
-  now names that directory (#123).
 
 ### Changed
 
