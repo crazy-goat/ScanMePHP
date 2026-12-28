@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
   directory that is not writable, a pinned checksum passed to `download()` and
   `downloadForCurrentPlatform()` (#123).
+- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
+  patterns, format and version information, mode indicators, data analysis and hand-counted
+  mask penalties (#124).
 - With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
   library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
   the skip message says how to build it (#125).
