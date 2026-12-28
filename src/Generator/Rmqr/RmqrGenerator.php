@@ -31,6 +31,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final readonly class RmqrGenerator implements GeneratorInterface
 {
+    /** Not below the largest capacity, in bytes of input; see GeneratorCapabilities::$maxDataBytes. */
+    private const int MAX_DATA_BYTES = 512;
+
     private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
@@ -51,11 +54,16 @@ final readonly class RmqrGenerator implements GeneratorInterface
             errorCorrectionLevels: ['M', 'H'],
             providesText: false,
             optionsClass: RmqrOptions::class,
+            maxDataBytes: self::MAX_DATA_BYTES,
         );
     }
 
     public function canEncode(string $data, ?GeneratorOptionsInterface $options = null): bool
     {
+        if (\strlen($data) > self::MAX_DATA_BYTES) {
+            return false;
+        }
+
         $options = $options instanceof RmqrOptions ? $options : new RmqrOptions();
 
         // Exact rather than a byte-length bound, as Micro QR's is: thirty-two
@@ -66,6 +74,8 @@ final readonly class RmqrGenerator implements GeneratorInterface
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol
     {
+        $this->getCapabilities()->refuseTooLongData($data);
+
         return $this->selector->require($this->getCapabilities()->title)->encode($data, $options);
     }
 

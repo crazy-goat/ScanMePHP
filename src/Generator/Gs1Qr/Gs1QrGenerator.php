@@ -42,6 +42,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final class Gs1QrGenerator implements GeneratorInterface
 {
+    /** Not below the largest capacity, in bytes of input; see GeneratorCapabilities::$maxDataBytes. */
+    private const int MAX_DATA_BYTES = 16384;
+
     private readonly BackendSelector $selector;
 
     private ?Encoder $encoder = null;
@@ -63,11 +66,16 @@ final class Gs1QrGenerator implements GeneratorInterface
             errorCorrectionLevels: ['L', 'M', 'Q', 'H'],
             providesText: false,
             optionsClass: QrOptions::class,
+            maxDataBytes: self::MAX_DATA_BYTES,
         );
     }
 
     public function canEncode(string $data, ?GeneratorOptionsInterface $options = null): bool
     {
+        if (\strlen($data) > self::MAX_DATA_BYTES) {
+            return false;
+        }
+
         if (!ElementString::isParsable($data)) {
             return false;
         }
@@ -91,6 +99,8 @@ final class Gs1QrGenerator implements GeneratorInterface
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol
     {
+        $this->getCapabilities()->refuseTooLongData($data);
+
         return $this->selector->require($this->getCapabilities()->title)->encode($data, $options);
     }
 

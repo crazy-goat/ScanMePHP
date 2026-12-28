@@ -18,6 +18,9 @@ use CrazyGoat\ScanMePHP\Symbology;
 
 final readonly class QrGenerator implements GeneratorInterface
 {
+    /** Not below the largest capacity, in bytes of input; see GeneratorCapabilities::$maxDataBytes. */
+    private const int MAX_DATA_BYTES = 7089;
+
     /**
      * Longest byte-mode payload a version 40 symbol holds, per error
      * correction level, indexed by ErrorCorrectionLevel::value.
@@ -49,6 +52,7 @@ final readonly class QrGenerator implements GeneratorInterface
             errorCorrectionLevels: ['L', 'M', 'Q', 'H'],
             providesText: false,
             optionsClass: QrOptions::class,
+            maxDataBytes: self::MAX_DATA_BYTES,
         );
     }
 
@@ -69,6 +73,8 @@ final readonly class QrGenerator implements GeneratorInterface
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol
     {
+        $this->getCapabilities()->refuseTooLongData($data);
+
         return $this->resolveBackend($options)->encode($data, $options);
     }
 

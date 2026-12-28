@@ -30,6 +30,8 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final readonly class Code93Generator implements GeneratorInterface
 {
+    private const int MAX_DATA_BYTES = GeneratorCapabilities::MAX_LINEAR_DATA_BYTES;
+
     private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
@@ -48,16 +50,23 @@ final readonly class Code93Generator implements GeneratorInterface
             dataDescription: 'any ASCII (byte values 0 to 127)',
             errorCorrectionLevels: [],
             providesText: true,
+            maxDataBytes: self::MAX_DATA_BYTES,
         );
     }
 
     public function canEncode(string $data, ?GeneratorOptionsInterface $options = null): bool
     {
+        if (\strlen($data) > self::MAX_DATA_BYTES) {
+            return false;
+        }
+
         return $data !== '' && Charset::isEncodable($data);
     }
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol
     {
+        $this->getCapabilities()->refuseTooLongData($data);
+
         return $this->selector->require($this->getCapabilities()->title)->encode($data, $options);
     }
 

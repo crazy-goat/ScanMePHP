@@ -72,7 +72,8 @@ final readonly class Scanme
      *
      * @throws UnsupportedDataException
      * @throws UnsupportedOptionsException
-     * @throws Exception\DataTooLargeException when the data does not fit a pinned version or size
+     * @throws Exception\DataTooLargeException when the data is longer than the symbology reads, or
+     *         does not fit a pinned version or size
      */
     public function generate(string $data, string|Symbology $generator, OptionsInterface ...$options): Symbol
     {
@@ -220,6 +221,8 @@ final readonly class Scanme
                 $options::class
             );
         }
+
+        $capabilities->refuseTooLongData($data);
 
         if (!$generator->canEncode($data, $options)) {
             throw UnsupportedDataException::forSymbology($capabilities->title, $capabilities->dataDescription);

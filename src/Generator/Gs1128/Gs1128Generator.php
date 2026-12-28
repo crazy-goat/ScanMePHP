@@ -38,6 +38,8 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final readonly class Gs1128Generator implements GeneratorInterface
 {
+    private const int MAX_DATA_BYTES = GeneratorCapabilities::MAX_LINEAR_DATA_BYTES;
+
     private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
@@ -56,16 +58,23 @@ final readonly class Gs1128Generator implements GeneratorInterface
             dataDescription: 'GS1 element strings, as (AI)data — e.g. (01)09501101020917(10)LOT0001',
             errorCorrectionLevels: [],
             providesText: true,
+            maxDataBytes: self::MAX_DATA_BYTES,
         );
     }
 
     public function canEncode(string $data, ?GeneratorOptionsInterface $options = null): bool
     {
+        if (\strlen($data) > self::MAX_DATA_BYTES) {
+            return false;
+        }
+
         return ElementString::isParsable($data);
     }
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol
     {
+        $this->getCapabilities()->refuseTooLongData($data);
+
         return $this->selector->require($this->getCapabilities()->title)->encode($data, $options);
     }
 

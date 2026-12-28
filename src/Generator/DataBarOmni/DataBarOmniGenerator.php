@@ -29,6 +29,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final readonly class DataBarOmniGenerator implements GeneratorInterface
 {
+    /** Well above the longest input of a fixed-length symbology. */
+    private const int MAX_DATA_BYTES = 128;
+
     private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
@@ -48,11 +51,16 @@ final readonly class DataBarOmniGenerator implements GeneratorInterface
             errorCorrectionLevels: [],
             providesText: true,
             optionsClass: DataBarOmniOptions::class,
+            maxDataBytes: self::MAX_DATA_BYTES,
         );
     }
 
     public function canEncode(string $data, ?GeneratorOptionsInterface $options = null): bool
     {
+        if (\strlen($data) > self::MAX_DATA_BYTES) {
+            return false;
+        }
+
         if (str_starts_with($data, '(01)')) {
             $data = substr($data, 4);
         }
@@ -62,6 +70,8 @@ final readonly class DataBarOmniGenerator implements GeneratorInterface
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol
     {
+        $this->getCapabilities()->refuseTooLongData($data);
+
         return $this->selector->require($this->getCapabilities()->title)->encode($data, $options);
     }
 

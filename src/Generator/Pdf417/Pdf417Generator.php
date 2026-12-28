@@ -26,6 +26,9 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final readonly class Pdf417Generator implements GeneratorInterface
 {
+    /** Not below the largest capacity, in bytes of input; see GeneratorCapabilities::$maxDataBytes. */
+    private const int MAX_DATA_BYTES = 2800;
+
     private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
@@ -45,11 +48,16 @@ final readonly class Pdf417Generator implements GeneratorInterface
             errorCorrectionLevels: ['0', '1', '2', '3', '4', '5', '6', '7', '8'],
             providesText: false,
             optionsClass: Pdf417Options::class,
+            maxDataBytes: self::MAX_DATA_BYTES,
         );
     }
 
     public function canEncode(string $data, ?GeneratorOptionsInterface $options = null): bool
     {
+        if (\strlen($data) > self::MAX_DATA_BYTES) {
+            return false;
+        }
+
         if ($data === '') {
             return false;
         }
@@ -59,6 +67,8 @@ final readonly class Pdf417Generator implements GeneratorInterface
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol
     {
+        $this->getCapabilities()->refuseTooLongData($data);
+
         return $this->selector->require($this->getCapabilities()->title)->encode($data, $options);
     }
 

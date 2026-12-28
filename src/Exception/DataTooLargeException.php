@@ -20,6 +20,16 @@ class DataTooLargeException extends Exception
         ));
     }
 
+    public static function inputTooLong(int $dataLength, int $maximum, string $symbology): self
+    {
+        return new self(sprintf(
+            'Data of %d bytes is too long for %s: the limit is %d bytes',
+            $dataLength,
+            $symbology,
+            $maximum
+        ));
+    }
+
     /**
      * Symbology-neutral variant, for the codeword-counting symbologies whose
      * capacity is a symbol size rather than a version plus a correction level.

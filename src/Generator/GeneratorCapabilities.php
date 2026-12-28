@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Generator;
 
 use CrazyGoat\ScanMePHP\Dimension;
+use CrazyGoat\ScanMePHP\Exception\DataTooLargeException;
 use CrazyGoat\ScanMePHP\ModuleShape;
 
 /**
@@ -19,6 +20,13 @@ use CrazyGoat\ScanMePHP\ModuleShape;
 final readonly class GeneratorCapabilities
 {
     /**
+     * Input limit of the linear symbologies, which have no capacity of their
+     * own. No renderer draws more than 100000 modules, and no linear symbology
+     * here puts this many bytes into that width.
+     */
+    public const int MAX_LINEAR_DATA_BYTES = 40000;
+
+    /**
      * @param string $name Canonical registration name, e.g. 'qrcode'
      * @param list<string> $aliases Additional names resolving to this generator
      * @param string $title Human-readable symbology name, e.g. 'QR Code'
@@ -30,6 +38,9 @@ final readonly class GeneratorCapabilities
      *        human-readable interpretation a renderer is expected to print
      * @param class-string|null $optionsClass The GeneratorOptionsInterface
      *        implementation this generator accepts, if it takes options
+     * @param int|null $maxDataBytes Longest input this generator reads at all.
+     *        It is checked before any encoding work and is never below what a
+     *        symbol can hold, so it is not the capacity. Null means no limit.
      */
     public function __construct(
         public string $name,
@@ -41,9 +52,24 @@ final readonly class GeneratorCapabilities
         public array $errorCorrectionLevels = [],
         public bool $providesText = false,
         public ?string $optionsClass = null,
+        public ?int $maxDataBytes = null,
     ) {
         if ($this->name === '') {
             throw new \InvalidArgumentException('A generator must declare a non-empty name');
+        }
+    }
+
+    /** Whether the input is short enough to be worth reading; see $maxDataBytes. */
+    public function accepts(string $data): bool
+    {
+        return $this->maxDataBytes === null || \strlen($data) <= $this->maxDataBytes;
+    }
+
+    /** @throws DataTooLargeException when the input is longer than $maxDataBytes */
+    public function refuseTooLongData(string $data): void
+    {
+        if (!$this->accepts($data)) {
+            throw DataTooLargeException::inputTooLong(\strlen($data), (int) $this->maxDataBytes, $this->title);
         }
     }
 

@@ -29,6 +29,8 @@ use CrazyGoat\ScanMePHP\Symbology;
  */
 final readonly class CodabarGenerator implements GeneratorInterface
 {
+    private const int MAX_DATA_BYTES = GeneratorCapabilities::MAX_LINEAR_DATA_BYTES;
+
     private BackendSelector $selector;
 
     public function __construct(?BackendSelector $selector = null)
@@ -48,16 +50,23 @@ final readonly class CodabarGenerator implements GeneratorInterface
             errorCorrectionLevels: [],
             providesText: true,
             optionsClass: CodabarOptions::class,
+            maxDataBytes: self::MAX_DATA_BYTES,
         );
     }
 
     public function canEncode(string $data, ?GeneratorOptionsInterface $options = null): bool
     {
+        if (\strlen($data) > self::MAX_DATA_BYTES) {
+            return false;
+        }
+
         return Patterns::isEncodable($data);
     }
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol
     {
+        $this->getCapabilities()->refuseTooLongData($data);
+
         return $this->selector->require($this->getCapabilities()->title)->encode($data, $options);
     }
 
