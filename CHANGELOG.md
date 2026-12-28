@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- README section "Security and Supply Chain" and a `SECURITY.md`: what the Composer plugin
+  downloads and when, how it is verified, the known limits and how to opt out (#145).
 - Tests decode the rendered PNG codes with zxing-cpp (all error correction levels, versions 1,
   10, 25 and 40, four kinds of payload). CI installs the decoder and requires it; locally run
   `composer decoders:install` (#121).
