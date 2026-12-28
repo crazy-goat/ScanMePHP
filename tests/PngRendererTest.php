@@ -64,8 +64,6 @@ class PngRendererTest extends TestCase
         $height = imagesy($image);
         $this->assertGreaterThan(0, $width);
         $this->assertEquals($width, $height, 'QR code image should be square');
-
-        imagedestroy($image);
     }
 
     public function testCustomModuleSize(): void
@@ -90,9 +88,6 @@ class PngRendererTest extends TestCase
 
         // moduleSize 20 should produce image 4x larger than moduleSize 5
         $this->assertEquals(imagesx($image5) * 4, imagesx($image20));
-
-        imagedestroy($image5);
-        imagedestroy($image20);
     }
 
     public function testLabelThrowsRenderException(): void
@@ -170,9 +165,6 @@ class PngRendererTest extends TestCase
 
         // margin=4 adds 8 modules (4 each side), so 8 pixels more at moduleSize=1
         $this->assertEquals(imagesx($image0) + 8, imagesx($image4));
-
-        imagedestroy($image0);
-        imagedestroy($image4);
     }
 
     public function testDifferentErrorCorrectionLevels(): void
@@ -227,8 +219,6 @@ class PngRendererTest extends TestCase
                 }
             }
         }
-
-        imagedestroy($image);
     }
 
     public function testInvertProducesDifferentOutputThanNormal(): void
@@ -282,8 +272,5 @@ class PngRendererTest extends TestCase
                 );
             }
         }
-
-        imagedestroy($image);
-        imagedestroy($imageInverted);
     }
 }
