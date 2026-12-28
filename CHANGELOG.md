@@ -10,10 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
-- A test fails when a struct or a function in `src/ffi/scanme_qr.h`, which `FFI::cdef()` reads,
-  does not match `clib/include/scanme_qr.h` (#250).
-- `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
-  job installs clang-tidy 23.1.8 (#247).
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
   and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
 - Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
@@ -27,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Golden file tests for the SVG, HTML and ASCII renderers, and a CRC and zlib test for
   `PngEncoder` (#135).
 - Tests for `RenderOptions` and `QRCodeConfig::toRenderOptions()` (#138).
+- A test fails when a struct or a function in `src/ffi/scanme_qr.h`, which `FFI::cdef()` reads,
+  does not match `clib/include/scanme_qr.h` (#250).
+- `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
+  job installs clang-tidy 23.1.8 (#247).
 
 ### Changed
 
@@ -34,9 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
   below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
   An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
-- The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
-- `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
-  printed `N/A` for FFI and measured nothing (#119).
 - The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
   matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
   peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
@@ -56,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The tests no longer call `imagedestroy()`, which PHP 8.5 deprecates (#249).
 - PHPUnit runs in strict mode: a deprecation, warning, notice, risky test or test output fails the
   run. A skipped test does not (#131).
+- The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
+- `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
+  printed `N/A` for FFI and measured nothing (#119).
 
 ### Deprecated
 
@@ -83,9 +83,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
-- The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
-  `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
-  entry point rejects empty data like the other entry points (#97).
 - The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
   `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
 - On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
@@ -102,6 +99,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   margin without an error (#90).
 - `PngRenderer` and `PngEncoder` throw `RenderException` when zlib cannot compress the image
   data. Version 0.6.0 threw `\RuntimeException` (#89).
+- The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
+  `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
+  entry point rejects empty data like the other entry points (#97).
 
 ### Security
 
