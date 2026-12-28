@@ -72,16 +72,21 @@ jobs:
     strategy:
       matrix:
         # The containers: the oldest Ubuntu LTS with standard support, and for each PHP
-        # version an Alpine whose own community repository has its -dev package.
+        # version an Alpine whose own community repository has its -dev package. No Alpine has
+        # one for PHP 8.6, so its musl files come from the official NTS php image.
         include:
           - { variant: glibc, arch: x86_64, php-version: '8.4', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-latest }
           - { variant: glibc, arch: arm64, php-version: '8.4', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-24.04-arm }
           - { variant: glibc, arch: x86_64, php-version: '8.5', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-latest }
           - { variant: glibc, arch: arm64, php-version: '8.5', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-24.04-arm }
+          - { variant: glibc, arch: x86_64, php-version: '8.6', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-latest }
+          - { variant: glibc, arch: arm64, php-version: '8.6', container: 'ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f', runner: ubuntu-24.04-arm }
           - { variant: musl, arch: x86_64, php-version: '8.4', container: 'alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab', runner: ubuntu-latest }
           - { variant: musl, arch: arm64, php-version: '8.4', container: 'alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab', runner: ubuntu-24.04-arm }
           - { variant: musl, arch: x86_64, php-version: '8.5', container: 'alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2', runner: ubuntu-latest }
           - { variant: musl, arch: arm64, php-version: '8.5', container: 'alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2', runner: ubuntu-24.04-arm }
+          - { variant: musl, arch: x86_64, php-version: '8.6', container: 'php:8.6-nts-alpine3.24@sha256:7e89cfe7d78be050e7867afd3d2339f9eec05468a7d56dcde13d1fb78fe21e00', runner: ubuntu-latest }
+          - { variant: musl, arch: arm64, php-version: '8.6', container: 'php:8.6-nts-alpine3.24@sha256:7e89cfe7d78be050e7867afd3d2339f9eec05468a7d56dcde13d1fb78fe21e00', runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

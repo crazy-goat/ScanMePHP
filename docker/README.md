@@ -27,6 +27,10 @@ docker/test.sh vendor/bin/phpunit     # run one command
 SCANMEPHP_PHP=8.5 docker/test.sh      # use another PHP version
 ```
 
+The image has a non-thread-safe (NTS) PHP, as CI has. For PHP 8.6, the default tags of the official
+`php` image are thread-safe (ZTS). Thus `docker/test.sh` uses the `nts` tag for PHP 8.6. If you
+build the image with `docker build`, add `--build-arg PHP_VARIANT=nts`. The build stops on a ZTS PHP.
+
 ## Files in your checkout
 
 The repository is mounted at `/app`. Thus the files that the container writes stay in your checkout.

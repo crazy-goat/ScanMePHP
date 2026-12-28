@@ -41,6 +41,8 @@ class PlatformDetectorTest extends TestCase
         yield 'BSD' => ['operatingSystemFrom', 'BSD', null];
         yield 'x86_64' => ['architectureFrom', 'x86_64', 'x86_64'];
         yield 'amd64' => ['architectureFrom', 'amd64', 'x86_64'];
+        yield 'AMD64, as Windows says it' => ['architectureFrom', 'AMD64', 'x86_64'];
+        yield 'ARM64, as Windows says it' => ['architectureFrom', 'ARM64', 'arm64'];
         yield 'aarch64' => ['architectureFrom', 'aarch64', 'arm64'];
         yield 'arm64' => ['architectureFrom', 'arm64', 'arm64'];
         yield 'i686' => ['architectureFrom', 'i686', null];

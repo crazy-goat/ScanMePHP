@@ -83,7 +83,7 @@ neither the extension nor an FFI binary present it falls back to the pure-PHP en
 installation is an optimisation and never a requirement.
 
 PIE 1.4.0 or newer downloads a prebuilt binary from the release of this repository when there is
-one for your PHP: Linux x86_64 and arm64, glibc and musl (Alpine), PHP 8.4 and 8.5, non-thread-safe
+one for your PHP: Linux x86_64 and arm64, glibc and musl (Alpine), PHP 8.4, 8.5 and 8.6, non-thread-safe
 (NTS) and non-debug only. The glibc binaries are built on Ubuntu 22.04 LTS and need glibc 2.34 or
 newer; the musl binaries are built on Alpine.
 

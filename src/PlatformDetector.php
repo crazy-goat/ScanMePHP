@@ -30,12 +30,16 @@ class PlatformDetector
         'libscanme_qr-linux-musl-x86_64.so',
         'php-ext-linux-glibc-arm64-php8.4.so',
         'php-ext-linux-glibc-arm64-php8.5.so',
+        'php-ext-linux-glibc-arm64-php8.6.so',
         'php-ext-linux-glibc-x86_64-php8.4.so',
         'php-ext-linux-glibc-x86_64-php8.5.so',
+        'php-ext-linux-glibc-x86_64-php8.6.so',
         'php-ext-linux-musl-arm64-php8.4.so',
         'php-ext-linux-musl-arm64-php8.5.so',
+        'php-ext-linux-musl-arm64-php8.6.so',
         'php-ext-linux-musl-x86_64-php8.4.so',
         'php-ext-linux-musl-x86_64-php8.5.so',
+        'php-ext-linux-musl-x86_64-php8.6.so',
     ];
 
     private static ?string $linuxVariant = null;
@@ -62,7 +66,8 @@ class PlatformDetector
 
     private static function architectureFrom(string $arch): string
     {
-        return match ($arch) {
+        // Windows says "AMD64" and "ARM64"
+        return match (strtolower($arch)) {
             'x86_64', 'amd64' => 'x86_64',
             'aarch64', 'arm64' => 'arm64',
             default => throw new \RuntimeException('Unsupported architecture: ' . $arch),
