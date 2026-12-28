@@ -11,8 +11,7 @@
     "license": "MIT",
     "authors": [
         {
-            "name": "Crazy Goat",
-            "email": "crazy@goat.com"
+            "name": "Crazy Goat"
         }
     ],
     "require": {
