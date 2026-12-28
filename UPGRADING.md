@@ -179,7 +179,7 @@ $qr->getBackendSelector()->force('portable');  // pin one
 
 Nothing to do here, but worth knowing they exist now:
 
-- **Six more symbologies** — Code 128, EAN-13, EAN-8, UPC-A, UPC-E, Data Matrix
+- **Thirty more symbologies** beside QR — the [README](README.md) lists all of them
 - **`Symbology` and `Format` enums**, accepted anywhere a name is
 - **`generatorsFor($data)`** — which symbologies accept this payload
 - **`describeGenerators()`** — what is installed and what each one requires
@@ -188,7 +188,7 @@ Nothing to do here, but worth knowing they exist now:
 
 ### Getting help
 
-The seven files in [`examples/`](examples/) are each runnable and cover the API
-end to end; `01_quickstart.php` is the two-minute version. If an old call has no
+The [README](README.md) covers the API, and the [gallery](examples/index.md)
+shows every symbology. If an old call has no
 obvious replacement here, please open an issue — a missing row in this table is
 a bug in the upgrade path.

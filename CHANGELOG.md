@@ -869,6 +869,9 @@ number is worse than a compile error.
 - The `native` QR backend is available when `scanmeqr` is loaded. It checked for the global class
   `NativeEncoderCore`, but the extension registers it in the `CrazyGoat\ScanMePHP` namespace, so QR
   codes never used the extension (#282).
+- The README, `UPGRADING.md` and `ROADMAP.md` no longer name example files and classes that do
+  not exist, and they state the correct number of symbologies. The README lists all of them and
+  points to the gallery in `examples/index.md` (#284).
 - The README now names the two places where the FFI library is searched for, with the
   platform-specific file names. It no longer says that a library in the project root or project
   directory is found. It also says that a Composer update removes files copied or built inside

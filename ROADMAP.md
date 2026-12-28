@@ -43,7 +43,7 @@ tag now waits for the tiers below it as well.
   makes it fast enough for QR — and Aztec needs five fields, GF(16) for the
   mode message and GF(64) through GF(4096) by layer count. Widening the tuned
   class would have cost QR's hot path for no gain, so Aztec has its own plain
-  `Encoding\Aztec\ReedSolomonGf2m`.
+  `Encoding\ReedSolomonGf2m`.
 
   And the spiral was not the hard part. The hard part was that the symbol size
   turns out to be a *preference* rather than a fact, exactly as a QR mask is:

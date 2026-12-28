@@ -2,7 +2,7 @@
 
 **A universal barcode library for PHP — with optional native C++ acceleration for QR.**
 
-Twenty-one symbologies, seven output formats, one call. No dependencies, no GD, no
+Thirty-one symbologies, seven output formats, one call. No dependencies, no GD, no
 Imagick, no extensions required — then go **7–9× faster** on QR with a single
 C++ library if you generate them in volume.
 
@@ -19,7 +19,7 @@ echo $scanme->render('5901234123457', 'ean13', 'png');
 
 ## Why ScanMePHP?
 
-**📇 Twenty-one symbologies, one API**
+**📇 Thirty-one symbologies, one API**
 
 | Symbology | Accepts | Notes |
 | --- | --- | --- |
@@ -38,6 +38,22 @@ echo $scanme->render('5901234123457', 'ean13', 'png');
 | `itf14` | 13 digits, or 14 with a check digit | the GTIN-14 on a shipping case, bearer bar included |
 | `ean2` | exactly 2 digits | add-on: a periodical's issue number |
 | `ean5` | exactly 5 digits | add-on: a book's list price |
+| `micro-qr` | up to 35 digits, 21 alphanumeric characters or 15 bytes | M1–M4 |
+| `rmqr` | up to 361 digits, 219 alphanumeric characters or 150 bytes | rectangular Micro QR, error correction M or H |
+| `gs1-qr` | GS1 element strings | QR with the GS1 mode indicator |
+| `gs1-128` | GS1 element strings | Code 128 bars with FNC1 separators |
+| `gs1-data-matrix` | GS1 element strings | Data Matrix with FNC1 separators |
+| `aztec` | any byte string, up to roughly 1900 bytes | needs no quiet zone |
+| `pdf417` | any byte string, up to roughly 1100 bytes | stacked linear rows |
+| `maxicode` | any byte string, up to 93 codewords | hexagonal modules |
+| `databar-omni` | 13 digits, or 14 with a check digit | GS1 DataBar Omnidirectional |
+| `databar-limited` | 13 digits starting 0 or 1, or 14 with a check digit | a narrower DataBar |
+| `databar-expanded` | GS1 element strings, up to 22 symbol characters | one row |
+| `databar-expanded-stacked` | GS1 element strings, up to 22 symbol characters | several rows |
+| `rm4scc` | 1 to 50 digits and capital letters | four-state postal code |
+| `kix` | 1 to 18 digits and capital letters | four-state postal code |
+| `intelligent-mail` | 20 tracking digits, then 0, 5, 9 or 11 routing digits | four-state postal code |
+| `australia-post` | an 8-digit sorting code, optionally with customer information | four-state postal code |
 
 Adding your own is a first-class path, not a fork: implement one interface,
 register it, and it resolves by name and alias like everything else.
@@ -1315,9 +1331,6 @@ of the symbology that produced it. A generator implements four as well
 (`getCapabilities`, `canEncode`, `generate`, `getActiveBackend`) and owns its
 own backend selection; there is no base class to inherit.
 
-`examples/07_extending.php` builds all three — a renderer, a symbology and a
-backend — end to end.
-
 ## Performance
 
 QR ships four interchangeable encoding backends producing identical modules.
@@ -1340,7 +1353,7 @@ $qr->getBackendSelector()->force('portable'); // pin one, for a benchmark or a t
 | `bitset` | v1–v27 | 64-bit PHP | baseline (bitset fast path) |
 | `portable` | v1–v40 | PHP 8.4+, 32- or 64-bit | baseline — same fast path for v1–v27, scalar pipeline for v28–v40 |
 
-The other twenty symbologies are pure PHP throughout and encode in single-digit
+The other thirty symbologies are pure PHP throughout and encode in single-digit
 microseconds; for them the renderer is the cost that matters.
 
 ### Capacity (Byte Mode)
@@ -1468,26 +1481,17 @@ Both run on every pull request, on PHP 8.4.
 
 ## Examples
 
-Seven runnable examples live in [`examples/`](examples/), each printing what it
-is doing:
-
-| File | What it covers |
-| --- | --- |
-| `01_quickstart.php` | The one call this library is built around |
-| `02_symbologies.php` | Every symbology, its payload rules, and how the family relates |
-| `03_output_formats.php` | Every output format and what each is good for |
-| `04_options.php` | Generator options change the symbol; render options change the picture |
-| `05_files_and_web.php` | Files, data URIs, and serving a symbol over HTTP |
-| `06_compatibility.php` | What happens when a symbology and a renderer do not fit |
-| `07_extending.php` | Your own renderer, symbology and encoding backend |
+The [gallery](examples/index.md) shows every symbology, each drawn by every
+renderer that can draw it. It is committed, so you can read it without running
+anything. To regenerate it after a change, run:
 
 ```bash
-php examples/01_quickstart.php
+php examples/gallery.php
 ```
 
-Generated files are written to `examples/generated-assets/`, which is
-regenerated rather than committed. `tests/ExamplesTest.php` runs all seven on
-every CI build — an example that nothing executes is a claim, not a fact.
+The script writes `examples/index.md`, `examples/codes/` and `examples/assets/`.
+`tests/ExamplesTest.php` runs it on every CI build and fails when the committed
+files differ from the new ones. See [`examples/README.md`](examples/README.md).
 
 ## License
 
