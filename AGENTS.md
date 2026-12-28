@@ -52,7 +52,8 @@ cmake --build clib/build -j && (cd clib/build && ctest --output-on-failure)
 
 # PHP extension (php-ext/), built with phpize
 (cd php-ext && phpize && ./configure && make -j && make test TESTS=tests NO_INTERACTION=1)
-php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
+# SCANME_REQUIRE_EXTENSION=1 (CI) fails instead of skipping when the extension did not load
+SCANME_REQUIRE_EXTENSION=1 php -d extension=php-ext/modules/scanmeqr.so vendor/bin/phpunit
 
 # Assemble and build the qrcode-ext (PIE) mirror in build/ext-mirror
 bash bin/build-ext-mirror.sh

@@ -866,6 +866,9 @@ number is worse than a compile error.
 - The README steps for a manual extension install now copy the downloaded file to
   `scanmeqr.so`, so PHP can load it, and show the asset names that releases publish
   (`-php8.4.so`). The outdated second table of prebuilt binaries is removed (#144).
+- The `native` QR backend is available when `scanmeqr` is loaded. It checked for the global class
+  `NativeEncoderCore`, but the extension registers it in the `CrazyGoat\ScanMePHP` namespace, so QR
+  codes never used the extension (#282).
 - The README now names the two places where the FFI library is searched for, with the
   platform-specific file names. It no longer says that a library in the project root or project
   directory is found. It also says that a Composer update removes files copied or built inside

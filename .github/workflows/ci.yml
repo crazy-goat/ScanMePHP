@@ -165,9 +165,12 @@ jobs:
         SCANME_REQUIRE_DECODER: '1'
       run: composer run-script test
 
+    # SCANME_REQUIRE_EXTENSION: an extension that does not load, or a native backend
+    # that does not see it, fails the agreement tests instead of skipping them.
     - name: Run test suite with the extension loaded
       env:
         SCANME_REQUIRE_DECODER: '1'
+        SCANME_REQUIRE_EXTENSION: '1'
       run: php -d extension="$GITHUB_WORKSPACE/php-ext/modules/scanmeqr.so" vendor/bin/phpunit
 
   windows-path:

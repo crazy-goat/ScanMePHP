@@ -9,6 +9,7 @@ use CrazyGoat\ScanMePHP\Generator\Qr\QrBackendInterface;
 use CrazyGoat\ScanMePHP\Generator\Qr\QrOptions;
 use CrazyGoat\ScanMePHP\Generator\Qr\QrSymbols;
 use CrazyGoat\ScanMePHP\NativeEncoder;
+use CrazyGoat\ScanMePHP\NativeEncoderCore;
 use CrazyGoat\ScanMePHP\Options\GeneratorOptionsInterface;
 use CrazyGoat\ScanMePHP\Symbol;
 
@@ -26,7 +27,7 @@ final class NativeBackend implements QrBackendInterface
 
     public function isAvailable(): bool
     {
-        return \extension_loaded('scanmeqr') && class_exists('NativeEncoderCore');
+        return \extension_loaded('scanmeqr') && class_exists(NativeEncoderCore::class);
     }
 
     public function getPriority(): int

@@ -95,10 +95,15 @@ final class QrBackendAgreementTest extends TestCase
         string $payload,
         ErrorCorrectionLevel $level
     ): void {
-        $backend = new NativeBackend();
-        if (!$backend->isAvailable()) {
+        // SCANME_REQUIRE_EXTENSION (CI sets it) and a loaded extension both
+        // turn an unavailable backend into a failure: skipping is how a wrong
+        // class name in isAvailable() went unnoticed.
+        if (!\extension_loaded('scanmeqr') && getenv('SCANME_REQUIRE_EXTENSION') !== '1') {
             $this->markTestSkipped('The scanmeqr extension is not loaded');
         }
+
+        $backend = new NativeBackend();
+        $this->assertTrue($backend->isAvailable(), 'scanmeqr is missing or does not register NativeEncoderCore');
 
         $this->assertSame(
             (new Encoder())->encode($payload, $level)->toModuleString(),
