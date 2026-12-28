@@ -60,6 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   output with the default colours does not change (#88).
 - `QRCode` calls the renderer once per instance and keeps the output. `render()`,
   `getDataUri()`, `toBase64()`, `saveToFile()` and `(string)` use the same output (#113).
+- The tests no longer call `imagedestroy()`, which PHP 8.5 deprecates (#249).
+- PHPUnit runs in strict mode: a deprecation, warning, notice, risky test or test output fails the
+  run. A skipped test does not (#131).
 
 ### Deprecated
 
