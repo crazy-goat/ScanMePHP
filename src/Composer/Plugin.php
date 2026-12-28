@@ -326,7 +326,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $version = PHP_VERSION;
         // Extract major.minor version (e.g., 8.1 from 8.1.27)
         if (preg_match('/^(\d+\.\d+)/', $version, $matches)) {
-            return str_replace('.', '', $matches[1]); // Return "81" for "8.1"
+            return $matches[1]; // Keeps the dot ("8.4"), as in the release asset names
         }
         throw new \RuntimeException('Could not determine PHP version');
     }

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Composer plugin asks for the extension file names that releases publish (`-php8.4.so`, not
+  `-php84.so`), so it can download the prebuilt extension. A checksum pinned in
+  `extra.scanmephp.checksums` must use the same name (#281).
+
 ## [0.5.3] - 2026-12-28
 
 ### Added
