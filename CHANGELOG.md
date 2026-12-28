@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
+- The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
+  `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
+  entry point rejects empty data like the other entry points (#97).
 
 ### Security
 

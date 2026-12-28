@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <memory>
 
 namespace scanme {
 
@@ -63,6 +64,16 @@ static int find_version(size_t len, int ecl) {
             return v;
     }
     return -1;
+}
+
+// The input check of every encoding entry point. Returns the version for the input.
+static int require_version(const char* data, size_t len, int ecl) {
+    if (data == nullptr || len == 0)
+        throw std::invalid_argument("empty data");
+    const int version = find_version(len, ecl);
+    if (version < 0)
+        throw std::invalid_argument("data too large");
+    return version;
 }
 
 // Direct byte packing — eliminates intermediate bit array.
@@ -155,12 +166,8 @@ static int interleave(const uint8_t* data_cw, int data_len, int version, int ecl
 }
 
 QRMatrix build_unmasked_matrix(const char* data, size_t len, ECL ecl) {
-    if (len == 0)
-        throw std::invalid_argument("empty data");
     int ecl_idx = static_cast<int>(ecl);
-    int version = find_version(len, ecl_idx);
-    if (version < 0)
-        throw std::invalid_argument("data too large");
+    int version = require_version(data, len, ecl_idx);
 
     int capacity = total_data_codewords(version, ecl_idx);
     uint8_t data_cw[DATA_CW_SIZE];
@@ -181,13 +188,8 @@ QRMatrix build_unmasked_matrix(const char* data, size_t len, ECL ecl) {
 }
 
 int encode_into(QRMatrix& m, const char* data, size_t len, ECL ecl) {
-    if (len == 0)
-        throw std::invalid_argument("empty data");
-
     int ecl_idx = static_cast<int>(ecl);
-    int version = find_version(len, ecl_idx);
-    if (version < 0)
-        throw std::invalid_argument("data too large");
+    int version = require_version(data, len, ecl_idx);
 
     int capacity = total_data_codewords(version, ecl_idx);
     uint8_t data_cw[DATA_CW_SIZE];
@@ -250,13 +252,8 @@ EncodeResult encode_timed(const char* data, size_t len, ECL ecl, EncodeStages& s
     auto us = [](clk::time_point a, clk::time_point b) {
         return std::chrono::duration<double, std::micro>(b - a).count();
     };
-    if (len == 0)
-        throw std::invalid_argument("empty data");
-
     int ecl_idx = static_cast<int>(ecl);
-    int version = find_version(len, ecl_idx);
-    if (version < 0)
-        throw std::invalid_argument("data too large");
+    int version = require_version(data, len, ecl_idx);
 
     int capacity = total_data_codewords(version, ecl_idx);
     uint8_t data_cw[DATA_CW_SIZE];
@@ -295,9 +292,7 @@ EncodeResult encode_timed(const char* data, size_t len, ECL ecl, EncodeStages& s
 
 EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalties_out[8]) {
     int ecl_idx = static_cast<int>(ecl);
-    int version = find_version(len, ecl_idx);
-    if (version < 0)
-        throw std::runtime_error("data too large");
+    int version = require_version(data, len, ecl_idx);
 
     int capacity = total_data_codewords(version, ecl_idx);
     uint8_t data_cw[DATA_CW_SIZE];
@@ -331,6 +326,8 @@ extern "C" {
 static bool is_valid_ecl(int ecl) { return ecl >= 0 && ecl <= 3; }
 
 int scanme_qr_encode(const char* data, size_t len, int ecl, scanme_qr_result_t* out) {
+    if (out == nullptr)
+        return -1;
     out->modules = nullptr;
     out->size = 0;
     out->version = 0;
@@ -365,12 +362,13 @@ scanme_qr_matrix_t* scanme_qr_encode_matrix(const char* data, size_t len, int ec
         scanme::QRMatrix m(1);
         int version = scanme::encode_into(m, data, len, static_cast<scanme::ECL>(ecl));
         int sz = m.size;
-        scanme_qr_matrix_t* m_out = new scanme_qr_matrix_t;
+        // Owned here until the second allocation has succeeded.
+        auto m_out = std::make_unique<scanme_qr_matrix_t>();
         m_out->version = version;
         m_out->size = sz;
         m_out->data = new uint8_t[static_cast<size_t>(sz * sz) + 8];
         scanme::matrix_to_bytes(m, m_out->data);
-        return m_out;
+        return m_out.release();
     } catch (...) {
         return nullptr;
     }
