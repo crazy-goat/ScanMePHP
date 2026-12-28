@@ -136,6 +136,22 @@ class QrReferenceTest extends TestCase
         $this->assertSame($size + 4, $encoder->encode(str_repeat('a', $bytes + 1), $level)->getSize());
     }
 
+    /** The C++ core has its own capacity table. */
+    #[DataProvider('capacityProvider')]
+    public function testFfiEncoderCapacityMatchesIso(int $version, string $ecl, int $bytes): void
+    {
+        $encoder = new FfiEncoder($this->requireFfiLibrary());
+        $level = $this->eclFromString($ecl);
+        $size = 17 + 4 * $version;
+
+        $this->assertSame($size, $encoder->encode(str_repeat('a', $bytes), $level)->getSize());
+
+        if ($version === 40) {
+            $this->expectException(\RuntimeException::class);
+        }
+        $this->assertSame($size + 4, $encoder->encode(str_repeat('a', $bytes + 1), $level)->getSize());
+    }
+
     #[DataProvider('csvFixtureProvider')]
     public function testEncoderMatchesReference(string $url, string $ecl, int $version, int $size, string $expectedBits): void
     {

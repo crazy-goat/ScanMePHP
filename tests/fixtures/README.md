@@ -25,7 +25,8 @@ random binary with NUL) rotate over the levels. The payload column is base64
 ## qr_capacities.csv
 
 The byte mode capacity of every version and level (ISO/IEC 18004 Table 7), taken
-from qrcodegen. It drives the `getMinimumVersion()` test and the `FastEncoder` capacity test.
+from qrcodegen. It drives the `getMinimumVersion()` test and the `FastEncoder` and `FfiEncoder`
+capacity tests.
 
 The same script writes both files; the generated payloads use a fixed seed.
 
