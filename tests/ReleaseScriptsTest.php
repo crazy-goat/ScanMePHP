@@ -21,6 +21,14 @@ class ReleaseScriptsTest extends TestCase
         'php-ext-linux-musl-x86_64-php8.4.so',
         'php-ext-macos-arm64-php8.4.so',
         'php-ext-macos-x86_64-php8.4.so',
+        'php_scanmeqr-v1.2.3_php8.4-arm64-linux-glibc-nts.zip',
+        'php_scanmeqr-v1.2.3_php8.5-arm64-linux-glibc-nts.zip',
+        'php_scanmeqr-v1.2.3_php8.4-x86_64-linux-glibc-nts.zip',
+        'php_scanmeqr-v1.2.3_php8.5-x86_64-linux-glibc-nts.zip',
+        'php_scanmeqr-v1.2.3_php8.4-arm64-linux-musl-nts.zip',
+        'php_scanmeqr-v1.2.3_php8.5-arm64-linux-musl-nts.zip',
+        'php_scanmeqr-v1.2.3_php8.4-x86_64-linux-musl-nts.zip',
+        'php_scanmeqr-v1.2.3_php8.5-x86_64-linux-musl-nts.zip',
     ];
 
     private string $dir;
@@ -80,7 +88,9 @@ SH);
         $this->assertSame(0, $code, $output);
         $files = array_values(array_diff((array) scandir($this->dir . '/out'), ['.', '..']));
         sort($files);
-        $this->assertSame(self::ASSETS, $files);
+        $expected = self::ASSETS;
+        sort($expected);
+        $this->assertSame($expected, $files);
     }
 
     public function testPinningFailsWhenAnAssetIsMissing(): void
@@ -124,8 +134,85 @@ SH);
                 'mkdir -p .github/workflows && echo two > .github/workflows/release-build.yml && ' . $commit,
                 'changed since',
             ],
+            'a changed binary build script' => [
+                'v1.2.3',
+                'echo two > bin/build-ext-binary.sh && ' . $commit,
+                'changed since',
+            ],
             'a failed run' => ['v1.2.3', 'sed -i.bak s/success/failure/ ../fake/run.json', 'not a successful'],
         ];
+    }
+
+    #[DataProvider('mirrorReleases')]
+    public function testTheMirrorIsTaggedOnlyWithEveryZip(string $breakIt, bool $published): void
+    {
+        $this->assertSame(0, $this->pin()[0]);
+        $this->prepareMirror();
+        $this->sh($breakIt);
+
+        [$code, $output] = $this->sh('bash bin/build-ext-mirror.sh --push v1.2.3');
+
+        $this->assertSame($published, $code === 0, $output);
+        $tags = trim($this->sh('git -C ../fake/mirror.git tag')[1]);
+        $this->assertSame($published ? 'v1.2.3' : '', $tags, $output);
+        $this->assertSame($published, is_file($this->dir . '/fake/released'), $output);
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function mirrorReleases(): array
+    {
+        return [
+            'complete' => ['true', true],
+            'a missing zip' => ['mv ../fake/assets/php_scanmeqr-v1.2.3_php8.5-arm64-linux-musl-nts.zip ../moved', false],
+            'another zip' => ['echo x > ../fake/assets/php_scanmeqr-v1.2.3_php8.4-x86_64-linux-glibc-nts.zip', false],
+        ];
+    }
+
+    /** A committed checkout with fake sources and build tools, a bare mirror and a ScanMePHP release */
+    private function prepareMirror(): void
+    {
+        $files = [
+            'php-ext/config.m4', 'php-ext/scanme_qr.c', 'php-ext/native_encoder.c', 'php-ext/native_encoder.h',
+            'php-ext/tests/001.phpt', 'clib/src/encoder.cpp', 'clib/src/mask_kernel_avx512.cpp',
+            'clib/src/encoder.hpp', 'clib/src/simd/kernel.hpp', 'clib/include/scanme_qr.h', 'LICENSE',
+        ];
+        foreach ([...$files, 'php-ext/composer.json', 'php-ext/php_scanme_qr.h', 'bin/build-ext-mirror.sh'] as $file) {
+            if (!is_dir(\dirname($this->dir . '/repo/' . $file))) {
+                mkdir(\dirname($this->dir . '/repo/' . $file), 0777, true);
+            }
+        }
+        foreach ($files as $file) {
+            file_put_contents($this->dir . '/repo/' . $file, "x\n");
+        }
+        file_put_contents($this->dir . '/repo/php-ext/composer.json', '{}');
+        file_put_contents($this->dir . '/repo/php-ext/php_scanme_qr.h', "#define PHP_SCANME_QR_VERSION \"1.2.3\"\n");
+        copy(__DIR__ . '/../bin/build-ext-mirror.sh', $this->dir . '/repo/bin/build-ext-mirror.sh');
+
+        mkdir($this->dir . '/fake/assets');
+        foreach (self::ASSETS as $asset) {
+            file_put_contents($this->dir . '/fake/assets/' . $asset, 'binary ' . $asset);
+        }
+        $tools = [
+            'phpize' => 'printf "#!/bin/sh\n" > configure; chmod +x configure',
+            'make' => 'exit 0',
+            'gh' => <<<'SH'
+                case "$1 $2" in
+                    "repo clone") git clone -q "$FAKE/mirror.git" "$4" ;;
+                    "release download") cp "$FAKE/assets/$7" "$9/" ;;
+                    "release view") exit 1 ;;
+                    "release create") touch "$FAKE/released" ;;
+                    *) exit 1 ;;
+                esac
+                SH,
+        ];
+        foreach ($tools as $name => $body) {
+            file_put_contents($this->dir . '/fake/bin/' . $name, "#!/usr/bin/env bash\n" . $body . "\n");
+            chmod($this->dir . '/fake/bin/' . $name, 0755);
+        }
+        file_put_contents($this->dir . '/home/.gitconfig', "[user]\nname = t\nemail = t@t\n");
+        $this->sh('git init -q --bare ../fake/mirror.git && git add -A && git commit -qm release');
     }
 
     private function writeRun(string $sha): void

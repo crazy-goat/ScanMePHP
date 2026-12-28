@@ -318,7 +318,7 @@ class PluginTest extends TestCase
             $this->assertSame(1, preg_match('/cp scanmeqr\.so "([^"]+)"/', $block[1], $template));
 
             if ($os === 'linux') {
-                preg_match_all('/- variant: (\S+)/', $block[1], $matches);
+                preg_match_all('/\{ variant: (\w+), arch: x86_64,/', $block[1], $matches);
                 $platforms = array_map(fn (string $variant): array => [$variant, 'x86_64'], $matches[1]);
             } else {
                 $this->assertSame(1, preg_match('/arch: \[([^\]]+)\]/', $block[1], $matches));
