@@ -721,6 +721,9 @@ Without `ext-ffi` or the [built library](#building-the-c-library-optional) they 
 With `SCANME_REQUIRE_FFI=1` (CI) they fail.
 If `clib/build/` exists but `QRCode` cannot use the library in it, the suite fails (not on Windows).
 
+The `NativeEncoder` tests are skipped without the `scanmeqr` extension. With
+`SCANME_REQUIRE_EXTENSION=1` (CI) they fail.
+
 ## Examples
 
 See the `examples/` directory. Run any example:

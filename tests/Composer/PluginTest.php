@@ -18,6 +18,7 @@ use Composer\Util\Platform;
 use CrazyGoat\ScanMePHP\BinaryDownloader;
 use CrazyGoat\ScanMePHP\ChecksumManager;
 use CrazyGoat\ScanMePHP\Composer\Plugin;
+use CrazyGoat\ScanMePHP\Exception\DownloadException;
 use CrazyGoat\ScanMePHP\PlatformDetector;
 use PHPUnit\Framework\TestCase;
 
@@ -38,6 +39,46 @@ class PluginTest extends TestCase
         if (is_dir($this->tempDir)) {
             $this->recursiveDelete($this->tempDir);
         }
+    }
+
+    public function testActivateWritesNothing(): void
+    {
+        $io = $this->createMock(IOInterface::class);
+        $io->expects($this->never())->method('write');
+
+        (new Plugin())->activate($this->createStub(Composer::class), $io);
+    }
+
+    public function testSubscribedEventsAreThePackageInstallAndUpdateHandlers(): void
+    {
+        $this->assertSame([
+            PackageEvents::POST_PACKAGE_INSTALL => 'onPackageInstall',
+            PackageEvents::POST_PACKAGE_UPDATE => 'onPackageUpdate',
+        ], Plugin::getSubscribedEvents());
+    }
+
+    public function testDownloadWithAChecksumMismatchIsReportedAndDoesNotFailTheInstall(): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            $this->markTestSkipped('scanmeqr extension loaded; the plugin skips binary installation entirely');
+        }
+
+        $binaryName = $this->extensionBinaryName();
+        $binaryDir = $this->installPath . '/ext-binaries';
+        $extDownloader = new FailingStubBinaryDownloader(
+            $binaryDir,
+            DownloadException::checksumMismatch($binaryName)
+        );
+        $plugin = new StubDownloaderPlugin($this->downloadFactory($extDownloader));
+
+        // Returns normally: an exception here would abort composer install.
+        $output = implode("\n", $this->runPackageInstall($this->pinnedComposerJson(), $plugin));
+
+        $this->assertSame(1, $extDownloader->downloadCalls);
+        $this->assertStringContainsString('Checksum verification failed for: ' . $binaryName, $output);
+        $this->assertStringNotContainsString('downloaded successfully', $output);
+        $this->assertStringNotContainsString('extension=', $output);
+        $this->assertFileDoesNotExist($binaryDir . '/' . $binaryName);
     }
 
     public function testPackageInstallRefusesBinaryDownloadWithoutChecksums(): void
@@ -760,7 +801,7 @@ final class FailingStubBinaryDownloader extends BinaryDownloader
 {
     public int $downloadCalls = 0;
 
-    public function __construct(string $downloadPath)
+    public function __construct(string $downloadPath, private readonly ?\Exception $failure = null)
     {
         parent::__construct('crazy-goat/scanmephp', '0.4.6', $downloadPath);
     }
@@ -768,7 +809,7 @@ final class FailingStubBinaryDownloader extends BinaryDownloader
     public function download(string $binaryName, ?string $expectedChecksum = null): string
     {
         $this->downloadCalls++;
-        throw new \RuntimeException('stub: simulated download failure');
+        throw $this->failure ?? new \RuntimeException('stub: simulated download failure');
     }
 }
 
