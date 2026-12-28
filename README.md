@@ -390,6 +390,10 @@ The SVG, PNG and HTML renderers throw `InvalidConfigurationException` when `modu
 `PngRenderer` also throws it from `render()` when the image would be wider than 20000 pixels
 (`(modules + 2 × margin) × moduleSize`).
 
+The SVG and HTML renderers accept `foregroundColor` and `backgroundColor` only as `#RRGGBB` (six hex
+digits, upper or lower case). For any other value, for example `red` or `#FFF`, `render()` throws
+`RenderException`. The PNG and ASCII renderers do not use these two options and do not check them.
+
 The ASCII renderers draw the `margin` quiet zone on all four sides. Set `sideMargin` to use another
 left and right width, for example `new FullBlocksRenderer(sideMargin: 0)` for no side columns.
 

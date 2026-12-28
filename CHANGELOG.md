@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI retries the download of the build tools and stops that step after 5 minutes (#179).
 - `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
   pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
+  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
+  error. A colour with a trailing newline is now refused too (#274).
 
 ### Deprecated
 
