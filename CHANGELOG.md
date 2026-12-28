@@ -574,6 +574,7 @@ No GitHub release was published for this tag.
   - `HtmlDivRenderer` & `HtmlTableRenderer`: Eliminated sprintf() in tight loops
   - `FullBlocksRenderer`, `HalfBlocksRenderer`, `SimpleRenderer`: Direct output instead of array buffering
   - `PngRenderer` + `PngEncoder`: Streaming scanline generation (major memory reduction)
+- **Encoder performance improved 7–8× (5–58 ms → 0.7–7.7 ms)**
 - Removed `docs/` directory from repository tracking and added to `.gitignore`
 
 ### Fixed
