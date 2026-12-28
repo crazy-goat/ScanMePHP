@@ -9,6 +9,7 @@ Benchmark comparing four encoder implementations across QR versions 1–40.
 
 ## Environment
 
+- Measured in August 2026
 - PHP 8.5 (64-bit, NTS), `opcache.jit=tracing`, Apple M-series (arm64, NEON mask kernel)
 - `bench/benchmark_all.php 500` — 500 iterations per test, warmup + gc_collect_cycles()
 - All times in milliseconds (lower is better)

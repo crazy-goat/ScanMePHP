@@ -2,7 +2,7 @@
 
 **The fastest pure PHP QR code generator with optional native C++ acceleration.**
 
-Generate QR codes in PHP without dependencies — then go **100× faster** with a single C++ library. Zero bloat, maximum speed, production-ready.
+Generate QR codes in PHP without dependencies — then go **6–8× faster** with a single C++ library. Zero bloat, maximum speed, production-ready.
 
 QR encoding algorithms are based on [Nayuki's QR Code generator](https://www.nayuki.io/page/qr-code-generator-library).
 
@@ -11,7 +11,7 @@ QR encoding algorithms are based on [Nayuki's QR Code generator](https://www.nay
 **🚀 Blazing Fast — 3-Tier Performance**
 - **Fast pure PHP**: bitwise mask selection and packed Reed–Solomon — a v10 code in ~60 µs with the JIT, no extensions needed
 - **Native C++ via FFI / extension**: another 6–8× (a v10 code in ~8–9 µs); SIMD mask selection with runtime AVX2/AVX-512 dispatch on x86-64, NEON on arm64
-- **64-bit Optimized**: 2× faster with int-pair bit packing (no extensions needed)
+- **64-bit Optimized**: int-pair bit packing (no extensions needed)
 - **Portable Fallback**: Works on any PHP 8.4+, 32-bit or 64-bit
 
 Auto-selects the fastest encoder available — no configuration needed.
@@ -90,8 +90,8 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 When you install or update the package via Composer, the library will automatically:
 
 1. Detect your platform (Linux glibc/musl, macOS Intel/ARM)
-2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option** (190–360× faster)
-3. Fall back to FFI library if extension is not available — **90–130× faster**
+2. Try to download and install the PHP extension (`scanmeqr`) — **fastest option**
+3. Fall back to FFI library if extension is not available
 4. Use pure PHP encoder as final fallback — works everywhere
 
 If no binary matches your platform — arm64 Linux, an unusual PHP build — the extension can be
@@ -572,7 +572,7 @@ Maximum data length in bytes (Byte mode) at different QR versions:
 
 ### Benchmark Results
 
-Measured on PHP 8.5 (`opcache.jit=tracing`) / Apple M-series, 500 iterations per case, median latency:
+Measured in August 2026 on PHP 8.5 (`opcache.jit=tracing`) / Apple M-series, 500 iterations per case, median latency:
 
 | Test case | Encoder | FastEncoder | FfiEncoder | NativeEncoderExt | Speedup (Encoder/Ext) |
 |---|---|---|---|---|---|
