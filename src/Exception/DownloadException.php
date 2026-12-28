@@ -11,6 +11,11 @@ class DownloadException extends \RuntimeException
         return new self(sprintf('Invalid version format: %s', $version));
     }
 
+    public static function directoryNotCreated(string $path): self
+    {
+        return new self(sprintf('Failed to create the download directory %s', $path));
+    }
+
     public static function downloadFailed(string $url, string $error): self
     {
         return new self(sprintf('Failed to download %s: %s', $url, $error));

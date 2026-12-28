@@ -211,11 +211,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             return false;
         }
 
-        // Create binary directory
-        if (!is_dir($binaryPath)) {
-            mkdir($binaryPath, 0755, true);
-        }
-
         // Download binary
         $this->io->write('📥 Downloading extension binary...');
 
@@ -312,11 +307,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->writeMissingChecksum($version, $binaryName, $checksumManager, 'FFI library');
             $this->io->write('   The pure PHP encoder will be used instead.');
             return;
-        }
-
-        // Create binary directory
-        if (!is_dir($binaryPath)) {
-            mkdir($binaryPath, 0755, true);
         }
 
         // Download binary

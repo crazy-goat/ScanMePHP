@@ -29,8 +29,9 @@ class BinaryDownloader
             $versionWithTag
         );
 
-        if (!is_dir($downloadPath)) {
-            mkdir($downloadPath, 0755, true);
+        // is_dir() again: another process can create the directory between the check and mkdir()
+        if (!is_dir($downloadPath) && !@mkdir($downloadPath, 0755, true) && !is_dir($downloadPath)) {
+            throw DownloadException::directoryNotCreated($downloadPath);
         }
     }
 

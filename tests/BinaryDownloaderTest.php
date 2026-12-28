@@ -66,6 +66,17 @@ class BinaryDownloaderTest extends TestCase
         );
     }
 
+    public function testAnUncreatableDownloadDirectoryIsReportedByName(): void
+    {
+        // A file where a parent directory belongs stops mkdir() for every user, root included
+        file_put_contents($this->tempDir . '/file', '');
+
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('Failed to create the download directory ' . $this->tempDir . '/file/binaries');
+
+        new BinaryDownloader('crazy-goat/scanmephp', '0.4.4', $this->tempDir . '/file/binaries');
+    }
+
     public function testDownloadThrowsChecksumMissingWhenNotConfigured(): void
     {
         $rootDir = sys_get_temp_dir() . '/scanme_checksum_missing_' . uniqid();

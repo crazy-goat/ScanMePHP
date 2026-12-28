@@ -54,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names an old release (#280).
 - Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
   disabled (#94).
+- `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
+  directory. The Composer plugin reports it and goes on. A directory that another process creates at
+  the same time is no error (#93).
 
 ### Security
 
