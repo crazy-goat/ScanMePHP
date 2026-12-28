@@ -52,6 +52,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Composer plugin: a SHA-256 pinned for the installed version in `extra.scanmephp.checksums` is the
+  opt-in for native binaries. Without one, the plugin starts no shell, creates no directory, opens no
+  connection and prints one line. It still removes a binary that cannot be verified. Before a
+  download it prints the URL and the target path (#66).
+- Composer plugin: nothing is downloaded when `COMPOSER_DISABLE_NETWORK` is set (#66).
 - README and `BENCHMARK.md` say that the v27 limit applies only to the own fast path of
   `FastEncoder`: `FastEncoder::encode()` passes larger data to `Encoder`, up to v40 (#148).
 - The extension allocates the `data` array of `encodeRaw()` once, so the method is about 1.5 to

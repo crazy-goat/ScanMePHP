@@ -10,6 +10,7 @@ use Composer\Installer\PackageEvent;
 use Composer\Installer\PackageEvents;
 use Composer\IO\IOInterface;
 use Composer\Plugin\PluginInterface;
+use Composer\Util\Platform;
 use CrazyGoat\ScanMePHP\BinaryDownloader;
 use CrazyGoat\ScanMePHP\ChecksumManager;
 use CrazyGoat\ScanMePHP\Exception\DownloadException;
@@ -20,6 +21,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     private const PACKAGE_NAME = 'crazy-goat/scanmephp';
     private const FFI_BINARY_DIR = 'ffi-binaries';
     private const EXT_BINARY_DIR = 'ext-binaries';
+    private const OPT_IN_URL = 'https://github.com/crazy-goat/ScanMePHP#checksum-verification';
 
     private Composer $composer;
     private IOInterface $io;
@@ -72,17 +74,39 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     private function installBinaries(\Composer\Package\PackageInterface $package): void
     {
-        $this->io->write('ScanMePHP Binary Installer (Plugin)');
-        $this->io->write('====================================');
-        $this->io->write('');
-
         // Get installation path
         $installManager = $this->composer->getInstallationManager();
         $installPath = $installManager->getInstallPath($package);
 
         // Get version - skip download for dev versions
         $version = ltrim($package->getPrettyVersion(), 'v');
-        if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+        $isRelease = preg_match('/^\d+\.\d+\.\d+$/', $version) === 1;
+
+        // Checksums are pinned by the root project's composer.json (extra.scanmephp.checksums)
+        $checksumManager = new ChecksumManager($this->getProjectRoot());
+
+        if ($isRelease) {
+            // Same reading of the variable as Composer's HttpDownloader
+            $skipReason = match (true) {
+                !$checksumManager->hasPinForVersion($version) => 'ScanMePHP: native binaries are off, '
+                    . 'no SHA-256 checksum is pinned for ' . $version . '. To enable them: ' . self::OPT_IN_URL,
+                (bool) Platform::getEnv('COMPOSER_DISABLE_NETWORK') => 'ScanMePHP: COMPOSER_DISABLE_NETWORK '
+                    . 'is set, no native binary is downloaded.',
+                default => null,
+            };
+
+            if ($skipReason !== null) {
+                $this->removeUnverifiedBinaries($installPath, $version, $checksumManager);
+                $this->io->write($skipReason);
+                return;
+            }
+        }
+
+        $this->io->write('ScanMePHP Binary Installer (Plugin)');
+        $this->io->write('====================================');
+        $this->io->write('');
+
+        if (!$isRelease) {
             $this->io->write('⚠️  Development version detected (' . $version . '). Skipping binary download.');
             $this->io->write('   Run "composer require crazy-goat/scanmephp:^0.4.6" for stable release.');
             return;
@@ -107,9 +131,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   Skipping binary download.');
             return;
         }
-
-        // Checksums are pinned by the root project's composer.json (extra.scanmephp.checksums)
-        $checksumManager = new ChecksumManager($this->getProjectRoot());
 
         // Try to install PHP extension first (preferred for performance)
         $extInstalled = $this->installExtensionBinary($installPath, $os, $variant, $arch, $version, $checksumManager);
@@ -167,6 +188,14 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   Re-downloading the verified binary.');
         }
 
+        // A pin for another binary of this version does not allow this download
+        if (!$checksumManager->hasChecksum($version, $binaryName)) {
+            $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
+            $this->io->write('   Verified native extension install is disabled until a checksum is configured.');
+            $this->io->write('   The pure PHP encoder will be used instead.');
+            return false;
+        }
+
         // Create binary directory
         if (!is_dir($binaryPath)) {
             mkdir($binaryPath, 0755, true);
@@ -176,7 +205,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->io->write('📥 Downloading extension binary...');
 
         try {
-            $this->createDownloader($binaryPath, $version, $checksumManager)->download($binaryName);
+            $downloader = $this->createDownloader($binaryPath, $version, $checksumManager);
+            $this->io->write('   From: ' . $downloader->getDownloadUrl($binaryName));
+            $this->io->write('   To:   ' . $targetFile);
+            $downloader->download($binaryName);
             $this->io->write('✓ Extension binary downloaded successfully to: ' . $targetFile);
             $this->io->write('');
             $this->io->write('📝 To enable the extension, add to your php.ini:');
@@ -186,16 +218,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   cp ' . $targetFile . ' $(php-config --extension-dir)/');
             $this->io->write('');
             return true;
-        } catch (DownloadException $e) {
-            if ($e->getMessage() === DownloadException::checksumMissing($binaryName)->getMessage()) {
-                $this->io->write('⛔ ' . $e->getMessage());
-                $this->io->write('   Verified native extension install is disabled until a checksum is configured.');
-                $this->io->write('   The pure PHP encoder will be used instead.');
-            } else {
-                $this->io->write('⚠️  Extension download failed: ' . $e->getMessage());
-                $this->io->write('   Falling back to FFI encoder.');
-            }
-            return false;
         } catch (\Exception $e) {
             $this->io->write('⚠️  Extension download failed: ' . $e->getMessage());
             $this->io->write('   Falling back to FFI encoder.');
@@ -245,6 +267,14 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $this->io->write('   Re-downloading the verified library.');
         }
 
+        // A pin for another binary of this version does not allow this download
+        if (!$checksumManager->hasChecksum($version, $binaryName)) {
+            $this->io->write('⛔ ' . DownloadException::checksumMissing($binaryName)->getMessage());
+            $this->io->write('   Verified native FFI library install is disabled until a checksum is configured.');
+            $this->io->write('   The pure PHP encoder will be used instead.');
+            return;
+        }
+
         // Create binary directory
         if (!is_dir($binaryPath)) {
             mkdir($binaryPath, 0755, true);
@@ -254,22 +284,68 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->io->write('📥 Downloading FFI library...');
 
         try {
-            $this->createDownloader($binaryPath, $version, $checksumManager)->download($binaryName);
+            $downloader = $this->createDownloader($binaryPath, $version, $checksumManager);
+            $this->io->write('   From: ' . $downloader->getDownloadUrl($binaryName));
+            $this->io->write('   To:   ' . $targetFile);
+            $downloader->download($binaryName);
             $this->io->write('✓ FFI library downloaded successfully to: ' . $targetFile);
             $this->io->write('');
             $this->io->write('🎉 FFI library is ready to use!');
-        } catch (DownloadException $e) {
-            if ($e->getMessage() === DownloadException::checksumMissing($binaryName)->getMessage()) {
-                $this->io->write('⛔ ' . $e->getMessage());
-                $this->io->write('   Verified native FFI library install is disabled until a checksum is configured.');
-                $this->io->write('   The pure PHP encoder will be used instead.');
-            } else {
-                $this->io->write('⚠️  FFI library download failed: ' . $e->getMessage());
-                $this->io->write('   The pure PHP encoder will be used instead.');
-            }
         } catch (\Exception $e) {
             $this->io->write('⚠️  FFI library download failed: ' . $e->getMessage());
             $this->io->write('   The pure PHP encoder will be used instead.');
+        }
+    }
+
+    /**
+     * For a run that downloads nothing: remove what installExtensionBinary() and installFfiBinary()
+     * would remove. It takes both Linux variants, because detecting the libc starts a shell.
+     */
+    private function removeUnverifiedBinaries(string $installPath, string $version, ChecksumManager $checksumManager): void
+    {
+        if (extension_loaded('scanmeqr')) {
+            return;
+        }
+
+        try {
+            $os = PlatformDetector::getOperatingSystem();
+            $arch = PlatformDetector::getArchitecture();
+        } catch (\RuntimeException) {
+            return;
+        }
+
+        $variants = $os === 'linux' ? ['glibc', 'musl'] : [null];
+        $phpVersion = $this->getPhpVersion();
+        $extVerified = false;
+
+        foreach ($variants as $variant) {
+            $binaryName = $this->getExtensionBinaryName($os, $variant, $arch, $phpVersion);
+            $file = rtrim($installPath, '/') . '/' . self::EXT_BINARY_DIR . '/' . $binaryName;
+            if (!is_file($file)) {
+                continue;
+            }
+            if ($checksumManager->existingBinaryIsValid($version, $binaryName, $file)) {
+                $extVerified = true;
+                continue;
+            }
+            $this->io->write('⚠️  Existing extension binary '
+                . $this->verificationFailure($version, $binaryName, $checksumManager) . '.');
+            $this->removeUnverifiedBinary($file);
+        }
+
+        if ($extVerified || !extension_loaded('ffi')) {
+            return;
+        }
+
+        foreach ($variants as $variant) {
+            $binaryName = PlatformDetector::getBinaryName($os, $variant, $arch);
+            $file = rtrim($installPath, '/') . '/' . self::FFI_BINARY_DIR . '/' . $binaryName;
+            if (!is_file($file) || $checksumManager->existingBinaryIsValid($version, $binaryName, $file)) {
+                continue;
+            }
+            $this->io->write('⚠️  Existing FFI library '
+                . $this->verificationFailure($version, $binaryName, $checksumManager) . '.');
+            $this->removeUnverifiedBinary($file);
         }
     }
 
