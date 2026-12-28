@@ -325,10 +325,10 @@ Prebuilt FFI library binaries are available for:
 | macOS Intel | `libscanme_qr-macos-x86_64.dylib` |
 | macOS Apple Silicon | `libscanme_qr-macos-arm64.dylib` |
 
-> **Windows:** no prebuilt binaries are published. ScanMePHP still works —
-> it falls back to the pure-PHP encoder, which needs no extension and no FFI.
-> For native speed on Windows, build `clib/` from source with MSVC and point
-> `FfiEncoder` at the resulting `scanme_qr.dll`.
+> **Windows:** only the pure-PHP path (no extension, no FFI) is expected to work, and CI does not
+> run the test suite on Windows, so it is not tested. No prebuilt binaries are published. You can
+> build `clib/` with MSVC and point `FfiEncoder` at the resulting `scanme_qr.dll`, but that is
+> not tested either.
 
 ## Quick Start
 
@@ -372,8 +372,8 @@ $matrix = (new Encoder())->encode(
 ```
 
 Data that the mode cannot encode throws `InvalidDataException`. `FfiEncoder` encodes only Byte
-mode and throws `InvalidConfigurationException` for another mode. `FastEncoder` and
-`NativeEncoder` have no mode argument.
+mode and throws `InvalidConfigurationException` for another mode. For a fixed version it uses the
+PHP `Encoder`. `FastEncoder` and `NativeEncoder` have no mode argument.
 
 ## Renderers
 
@@ -843,7 +843,8 @@ removed, so you must copy or build it again. For a permanent setup, keep the lib
 
 ## Requirements
 
-- PHP >= 8.4 (64-bit)
+- PHP >= 8.4, 64-bit (CI tests 8.4 and 8.5 on Linux)
+- On Windows only the pure-PHP path is expected to work, and it is not tested
 - No extensions required (`GdRenderer` needs `ext-gd`, `ImagickRenderer` needs `ext-imagick`)
 - No external dependencies
 - Optional: C++20 compiler + CMake for native FFI encoder
@@ -866,6 +867,7 @@ Without the decoder these tests are skipped. With `SCANME_REQUIRE_DECODER=1` (CI
 The FFI tests look for the native library [in the same places as `QRCode`](#ffi-library-search-paths).
 Without `ext-ffi` or the [built library](#building-the-c-library-optional) they are skipped.
 With `SCANME_REQUIRE_FFI=1` (CI) they fail.
+On macOS a separate CI workflow runs them on pushes to `main` and once a week, not on pull requests.
 If `clib/build/` exists but `QRCode` cannot use the library in it, the suite fails (not on Windows).
 
 The `NativeEncoder` tests are skipped without the `scanmeqr` extension. With

@@ -75,7 +75,12 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: ['8.4']
+        php-version: ['8.4', '8.5']
+        # One version measures the coverage: the figure hardly depends on the runtime.
+        include:
+          - php-version: '8.4'
+            coverage: pcov
+            phpunit-args: --coverage-clover=clover.xml
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +89,7 @@ jobs:
       uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
       with:
         php-version: ${{ matrix.php-version }}
-        coverage: none
+        coverage: ${{ matrix.coverage || 'none' }}
         extensions: ffi, gd, imagick
 
     # Ghostscript rasterizes the PDF in the ImagickRenderer tests.
@@ -169,7 +174,13 @@ jobs:
       env:
         SCANME_REQUIRE_DECODER: '1'
         SCANME_REQUIRE_FFI: '1'
-      run: composer run-script test
+      run: vendor/bin/phpunit ${{ matrix.phpunit-args }}
+
+    # The minimum is a little below the value measured when it was set (91.86%). Raise it when
+    # the coverage grows.
+    - name: Check line coverage
+      if: matrix.coverage == 'pcov'
+      run: php bin/check-coverage.php clover.xml 90
 
     # SCANME_REQUIRE_EXTENSION: PHP only warns when an extension does not load, so without this
     # the extension tests would be skipped and the step would pass.

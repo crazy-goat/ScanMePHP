@@ -169,8 +169,14 @@ examples/             # Usage examples
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`:
 `changes` (skips the heavy jobs for documentation-only changes), `docs`, `lint`
-(`bin/lint.sh`), `test` on PHP 8.4 (C++ tests, extension build, PHPUnit) and `windows-path`.
-The required check is `ci-ok`. `release-build.yml` builds the binaries when it is run by hand. The
+(`bin/lint.sh`), `test` on PHP 8.4 and 8.5 (C++ tests, extension build, PHPUnit) and
+`windows-path` (only the build-tool detection on Windows). The PHP 8.4 `test` job also fails when the
+line coverage of `src/` is below the minimum in `ci.yml` (`bin/check-coverage.php`).
+The required check is `ci-ok`. `macos.yml` builds the library and runs PHPUnit on macOS on
+pushes to `main`, weekly and on demand; it fails when an FFI test is skipped and is not a part of
+`ci-ok`.
+
+`release-build.yml` builds the binaries when it is run by hand. The
 release branch commits their SHA-256 values to `checksums.json` (`bin/pin-checksums.sh`). A pushed
 `v*` tag builds nothing: it verifies those files (`bin/verify-release.sh`) and creates the GitHub
 Release.

@@ -130,7 +130,7 @@ final class MatrixTest extends TestCase
         $arguments = $method === 'applyXorMask' ? [array_fill(0, $matrix->getSize(), -1)] : [];
 
         try {
-            $matrix->$method(...$arguments);
+            $matrix->{$method}(...$arguments);
             $this->fail("$method() must throw for version $version");
         } catch (\LengthException $e) {
             $this->assertStringContainsString((string) $matrix->getSize(), $e->getMessage());

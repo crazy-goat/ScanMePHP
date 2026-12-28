@@ -91,6 +91,16 @@ final class ReedSolomonTest extends TestCase
         $this->assertSame($expected, $reedSolomon->encodeWithInterleaving(range(0, 61), 5, 2));
     }
 
+    public function testFactorTablesAreSharedByAllInstances(): void
+    {
+        (new ReedSolomon())->encode([1, 2, 3], 7);
+
+        $cache = (new \ReflectionProperty(ReedSolomon::class, 'factorTableCache'))->getValue();
+
+        $this->assertIsArray($cache);
+        $this->assertArrayHasKey(7, $cache);
+    }
+
     private function multiply(int $a, int $b): int
     {
         $product = 0;
