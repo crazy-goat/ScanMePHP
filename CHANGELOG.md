@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `QRCode` calls the renderer once per instance and keeps the output. `render()`,
   `getDataUri()`, `toBase64()`, `saveToFile()` and `(string)` use the same output (#113).
 
+### Changed
+
+- The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
+  `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
+  below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
+  An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
+
 ### Deprecated
 
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
