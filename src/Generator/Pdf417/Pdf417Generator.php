@@ -44,7 +44,7 @@ final readonly class Pdf417Generator implements GeneratorInterface
             dimension: Dimension::Matrix,
             moduleShape: ModuleShape::Square,
             aliases: ['pdf-417'],
-            dataDescription: 'any byte string, up to roughly 1850 characters of text or 1100 bytes of binary',
+            dataDescription: 'any byte string, up to roughly 2700 digits, 1850 characters of text or 1100 bytes of binary',
             errorCorrectionLevels: ['0', '1', '2', '3', '4', '5', '6', '7', '8'],
             providesText: false,
             optionsClass: Pdf417Options::class,
@@ -62,7 +62,14 @@ final readonly class Pdf417Generator implements GeneratorInterface
             return false;
         }
 
-        return (new Pdf417Encoder())->canEncode($data);
+        $options = $options instanceof Pdf417Options ? $options : new Pdf417Options();
+
+        return (new Pdf417Encoder())->canEncode(
+            $data,
+            $options->errorCorrectionLevel,
+            $options->columns,
+            $options->rows,
+        );
     }
 
     public function generate(string $data, ?GeneratorOptionsInterface $options = null): Symbol

@@ -44,7 +44,7 @@ echo $scanme->render('5901234123457', 'ean13', 'png');
 | `gs1-128` | GS1 element strings | Code 128 bars with FNC1 separators |
 | `gs1-data-matrix` | GS1 element strings | Data Matrix with FNC1 separators |
 | `aztec` | any byte string, up to roughly 1900 bytes | needs no quiet zone |
-| `pdf417` | any byte string, up to roughly 1100 bytes | stacked linear rows |
+| `pdf417` | any byte string, up to 2710 digits, 1850 text characters or 1108 bytes | stacked linear rows |
 | `maxicode` | any byte string, up to 93 codewords | hexagonal modules |
 | `databar-omni` | 13 digits, or 14 with a check digit | GS1 DataBar Omnidirectional |
 | `databar-limited` | 13 digits starting 0 or 1, or 14 with a check digit | a narrower DataBar |

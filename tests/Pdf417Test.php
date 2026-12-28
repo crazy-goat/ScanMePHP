@@ -257,4 +257,45 @@ class Pdf417Test extends TestCase
         $this->assertContains($columns - 1, $seen, 'the column count');
         $this->assertContains($level * 3 + ($rows - 1) % 3, $seen, 'the level');
     }
+
+    /** @return iterable<string, array{string, int, int|null}> character, largest length, level */
+    public static function capacityProvider(): iterable
+    {
+        yield 'digits' => ['1', 2710, 0];
+        yield 'text' => ['A', 1850, 0];
+        yield 'bytes' => ["\x80", 1108, 0];
+        yield 'digits, recommended level' => ['1', 2528, null];
+        yield 'text, recommended level' => ['A', 1726, null];
+        yield 'bytes, recommended level' => ["\x80", 1034, null];
+    }
+
+    /** canEncode() and generate() agree at the capacity and one past it (#364). */
+    #[\PHPUnit\Framework\Attributes\DataProvider('capacityProvider')]
+    public function testCanEncodeAgreesWithGenerateAtTheCapacity(string $character, int $largest, ?int $level): void
+    {
+        $generator = new \CrazyGoat\ScanMePHP\Generator\Pdf417\Pdf417Generator();
+        $options = new \CrazyGoat\ScanMePHP\Generator\Pdf417\Pdf417Options(errorCorrectionLevel: $level);
+        $data = str_repeat($character, $largest);
+
+        self::assertTrue($generator->canEncode($data, $options));
+        $symbol = $generator->generate($data, $options);
+        self::assertLessThanOrEqual(
+            928,
+            $symbol->getMetadataValue('rows') * $symbol->getMetadataValue('columns')
+        );
+
+        self::assertFalse($generator->canEncode($data . $character, $options));
+        $this->expectException(\CrazyGoat\ScanMePHP\Exception\DataTooLargeException::class);
+        $generator->generate($data . $character, $options);
+    }
+
+    public function testAShapeOfMoreThan928CodewordsIsRefused(): void
+    {
+        $generator = new \CrazyGoat\ScanMePHP\Generator\Pdf417\Pdf417Generator();
+        $options = new \CrazyGoat\ScanMePHP\Generator\Pdf417\Pdf417Options(columns: 30, rows: 90);
+
+        self::assertFalse($generator->canEncode('abc', $options));
+        $this->expectException(\CrazyGoat\ScanMePHP\Exception\DataTooLargeException::class);
+        $generator->generate('abc', $options);
+    }
 }

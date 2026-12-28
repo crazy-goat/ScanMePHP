@@ -54,14 +54,6 @@ class DataLimitTest extends TestCase
         }
     }
 
-    public function testTheLimitAllowsTheDigitCapacityOfPdf417(): void
-    {
-        $generator = Defaults::registry()->getGenerator('pdf417');
-        $symbol = $generator->generate(str_repeat('1', 2710), new Pdf417Options(errorCorrectionLevel: 0, columns: 29));
-
-        self::assertSame('pdf417', $symbol->getMetadataValue('symbology'));
-    }
-
     /**
      * The most data that the symbology holds, or for a linear symbology the most
      * that a renderer can draw.
@@ -78,8 +70,7 @@ class DataLimitTest extends TestCase
         yield 'maxicode' => ['maxicode', str_repeat('1', 138), new MaxiCodeOptions(mode: Mode::Standard)];
         yield 'aztec' => ['aztec', str_repeat('1', 3832), new AztecOptions(errorCorrectionPercent: 0)];
         yield 'data-matrix' => ['data-matrix', str_repeat('1', 3116), null];
-        // canEncode() stops at 1108 bytes; the test below covers the direct call.
-        yield 'pdf417' => ['pdf417', str_repeat('1', 1108), new Pdf417Options(errorCorrectionLevel: 0)];
+        yield 'pdf417' => ['pdf417', str_repeat('1', 2710), new Pdf417Options(errorCorrectionLevel: 0)];
         yield 'gs1-data-matrix' => ['gs1-data-matrix', str_repeat('(10)1', 519), null];
         yield 'gs1-qr' => ['gs1-qr', str_repeat('(10)1', 738), new QrOptions(errorCorrection: $low)];
         yield 'databar-expanded' => ['databar-expanded', '(01)09501101530003(10)' . str_repeat('1', 20), null];

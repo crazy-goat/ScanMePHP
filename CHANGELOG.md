@@ -837,6 +837,9 @@ number is worse than a compile error.
   40000 bytes. `GeneratorCapabilities::$maxDataBytes` shows the limit.
 - A pinned QR version that is too small for the data throws `DataTooLargeException` for every
   version, not only for versions 28 to 40.
+- `pdf417` takes data up to the capacity of the symbol: 2710 digits, 1850 text characters or 1108
+  bytes. `canEncode()` and `generate()` agree, more than six columns are chosen when the data needs
+  them, and a shape of more than 928 codewords is refused (#364).
 - The label rules of 0.7.0 apply to the human-readable text of a symbol too.
 - `GdRenderer` and `ImagickRenderer` refuse a symbol with hexagonal modules in a direct
   `render()` call.

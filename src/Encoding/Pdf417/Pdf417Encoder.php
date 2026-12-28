@@ -57,20 +57,9 @@ final readonly class Pdf417Encoder
     public function encode(string $data, ?int $level = null, ?int $columns = null, ?int $rows = null): array
     {
         $codewords = $this->highLevel->encode($data);
-        $level ??= Specs::recommendedLevel(\count($codewords) + 1);
+        [$level, $columns, $rowsNeeded] = $this->shape(\count($codewords), $level, $columns, $rows);
         $checkWords = Specs::checkCodewords($level);
-        $columns ??= $this->chooseColumns(\count($codewords) + 1 + $checkWords);
-
         $needed = \count($codewords) + 1 + $checkWords;
-        $rowsNeeded = max(Specs::MIN_ROWS, $rows ?? Specs::MIN_ROWS, (int) ceil($needed / $columns));
-
-        if ($rowsNeeded > Specs::MAX_ROWS || $needed > Specs::MAX_CODEWORDS) {
-            throw DataTooLargeException::forSymbolSize(
-                $needed,
-                min(Specs::MAX_CODEWORDS, Specs::MAX_ROWS * $columns),
-                sprintf('%d columns at error correction level %d', $columns, $level),
-            );
-        }
 
         $pads = $rowsNeeded * $columns - $needed;
         $region = [$rowsNeeded * $columns - $checkWords, ...$codewords, ...array_fill(0, $pads, HighLevelEncoder::LATCH_TEXT)];
@@ -86,22 +75,60 @@ final readonly class Pdf417Encoder
         ];
     }
 
-    /** Whether $data fits at all, which for PDF417 is only ever about length. */
-    public function canEncode(string $data): bool
+    /** Whether encode() takes $data with the same level, columns and rows. */
+    public function canEncode(string $data, ?int $level = null, ?int $columns = null, ?int $rows = null): bool
     {
-        return \strlen($data) <= self::MAX_PAYLOAD_ESTIMATE;
+        if (\strlen($data) > self::MAX_PAYLOAD_BYTES) {
+            return false;
+        }
+
+        try {
+            $this->shape(\count($this->highLevel->encode($data)), $level, $columns, $rows);
+        } catch (DataTooLargeException) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
-     * The widest payload worth attempting, as a cheap pre-check.
-     *
-     * Byte compaction is the worst case at five codewords per six bytes, and
-     * the data region holds at most 928 codewords less the length descriptor
-     * and the smallest error correction, so no payload past this can fit under
-     * any encoding. A payload under it may still fail, which is why the
-     * encoder throws rather than this returning a promise.
+     * No payload past this fits: digits are the densest compaction, and 924 of the 928
+     * codewords hold at most 2710 of them.
      */
-    private const int MAX_PAYLOAD_ESTIMATE = 1108;
+    private const int MAX_PAYLOAD_BYTES = 2710;
+
+    /**
+     * @param int $dataWords Codewords of the payload, without the length descriptor
+     * @return array{int, int, int} error correction level, columns and rows
+     * @throws DataTooLargeException when the symbol cannot have so many codewords
+     */
+    private function shape(int $dataWords, ?int $level, ?int $columns, ?int $rows): array
+    {
+        $level ??= Specs::recommendedLevel($dataWords + 1);
+        $needed = $dataWords + 1 + Specs::checkCodewords($level);
+        $columns ??= $this->chooseColumns($needed, $rows);
+        $rowsNeeded = $this->rowsFor($needed, $columns, $rows);
+
+        if (!$this->isValidShape($rowsNeeded, $columns)) {
+            throw DataTooLargeException::forSymbolSize(
+                $needed,
+                min(Specs::MAX_CODEWORDS, Specs::MAX_ROWS * $columns),
+                sprintf('%d columns at error correction level %d', $columns, $level),
+            );
+        }
+
+        return [$level, $columns, $rowsNeeded];
+    }
+
+    private function rowsFor(int $needed, int $columns, ?int $rows): int
+    {
+        return max(Specs::MIN_ROWS, $rows ?? Specs::MIN_ROWS, (int) ceil($needed / $columns));
+    }
+
+    private function isValidShape(int $rows, int $columns): bool
+    {
+        return $rows <= Specs::MAX_ROWS && $rows * $columns <= Specs::MAX_CODEWORDS;
+    }
 
     /**
      * The column count for a symbol nobody has specified a shape for.
@@ -112,11 +139,21 @@ final readonly class Pdf417Encoder
      * of the symbol, and narrow enough to stay printable on a label. A symbol
      * with one data column spends four fifths of its area on structure.
      *
-     * The choice only narrows for data too small to fill six columns, so that a
-     * short payload does not come out as one very wide row.
+     * The choice narrows for data too small to fill six columns, so that a short
+     * payload does not come out as one very wide row, and widens for data that
+     * six columns cannot hold.
      */
-    private function chooseColumns(int $codewords): int
+    private function chooseColumns(int $codewords, ?int $rows): int
     {
-        return max(1, min(self::DEFAULT_COLUMNS, (int) ceil($codewords / Specs::MIN_ROWS)));
+        $columns = max(1, min(self::DEFAULT_COLUMNS, (int) ceil($codewords / Specs::MIN_ROWS)));
+
+        while (
+            $columns < Specs::MAX_COLUMNS
+            && !$this->isValidShape($this->rowsFor($codewords, $columns, $rows), $columns)
+        ) {
+            $columns++;
+        }
+
+        return $columns;
     }
 }

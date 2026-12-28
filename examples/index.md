@@ -27,7 +27,7 @@ supports — regenerate it with `php examples/gallery.php`.
 | [Data Matrix](codes/data-matrix.md) | `data-matrix` | `ScanMePHP` | any byte string, up to 1556 bytes of ASCII or 778 digit pairs |
 | [GS1 Data Matrix](codes/gs1-data-matrix.md) | `gs1-data-matrix` | `(01)09501101020917(10)LOT0001` | GS1 element strings, as (AI)data — e.g. (01)09501101020917(10)LOT0001 |
 | [Aztec Code](codes/aztec.md) | `aztec` | `BOARDING-4471` | any byte string, up to roughly 3000 characters of text or 1900 bytes of binary |
-| [PDF417](codes/pdf417.md) | `pdf417` | `SHIP TO: 123 Main St.` | any byte string, up to roughly 1850 characters of text or 1100 bytes of binary |
+| [PDF417](codes/pdf417.md) | `pdf417` | `SHIP TO: 123 Main St.` | any byte string, up to roughly 2700 digits, 1850 characters of text or 1100 bytes of binary |
 | [MaxiCode](codes/maxicode.md) | `maxicode` | `SHIP TO 123 MAIN ST` | any byte string, up to 93 codewords — about 93 characters of upper case text or 138 digits, and 84 codewords in the two structured modes |
 | [GS1 DataBar Omnidirectional](codes/databar-omni.md) | `databar-omni` | `01234567890128` | 13 digits, or 14 with a correct check digit, optionally prefixed (01) |
 | [GS1 DataBar Limited](codes/databar-limited.md) | `databar-limited` | `01234567890128` | 13 digits starting 0 or 1, or 14 with a correct check digit, optionally prefixed (01) |
