@@ -25,7 +25,8 @@
         "rector/rector": "^2"
     },
     "suggest": {
-        "ext-gd": "Needed by GdRenderer (PNG, JPEG, WebP, GIF, AVIF output)"
+        "ext-gd": "Needed by GdRenderer (PNG, JPEG, WebP, GIF, AVIF output)",
+        "ext-imagick": "Needed by ImagickRenderer (PNG, JPEG, WebP, GIF, PDF, TIFF, AVIF output)"
     },
     "autoload": {
         "psr-4": {

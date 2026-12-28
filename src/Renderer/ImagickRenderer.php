@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CrazyGoat\ScanMePHP\Renderer;
+
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+use CrazyGoat\ScanMePHP\Exception\RenderException;
+use CrazyGoat\ScanMePHP\Matrix;
+use CrazyGoat\ScanMePHP\RendererInterface;
+use CrazyGoat\ScanMePHP\RenderOptions;
+
+/**
+ * Raster output through ext-imagick: several formats, colours and labels.
+ * Modules are always square. A PDF holds the raster image, not vector paths.
+ */
+class ImagickRenderer implements RendererInterface
+{
+    /** Widest (and tallest) image in pixels that is rendered. */
+    private const MAX_IMAGE_SIZE = 20000;
+
+    /** The WebP format cannot store a larger side. */
+    private const MAX_WEBP_SIZE = 16383;
+
+    private const FONT_SIZE = 15;
+
+    /** Blank pixels around the label. */
+    private const LABEL_PADDING = 2;
+
+    /**
+     * @param int $moduleSize Pixels per module
+     * @param int|null $quality 0-100 for JPEG, WebP and AVIF, null for the ImageMagick default.
+     *        The other formats ignore it.
+     * @param string|null $font Path of a font file for the label, null for the ImageMagick default
+     */
+    public function __construct(
+        private readonly ImagickFormat $format = ImagickFormat::Png,
+        private readonly int $moduleSize = 10,
+        private readonly ?int $quality = null,
+        private readonly ?string $font = null,
+    ) {
+        if ($this->moduleSize <= 0) {
+            throw InvalidConfigurationException::invalidModuleSize($this->moduleSize);
+        }
+        if ($this->quality !== null && ($this->quality < 0 || $this->quality > 100)) {
+            throw new \InvalidArgumentException('Imagick quality must be between 0 and 100, got ' . $this->quality);
+        }
+    }
+
+    public function getContentType(): string
+    {
+        return $this->format->contentType();
+    }
+
+    public function render(Matrix $matrix, RenderOptions $options): string
+    {
+        $this->assertFormatSupported();
+
+        $label = $options->label ?? '';
+        // A line break or another control character would break the one-line layout.
+        if (preg_match('/^\P{Cc}*$/Du', $label) !== 1) {
+            throw RenderException::unsupportedOperation(
+                'Imagick renderer draws only one line of valid UTF-8 text as a label'
+            );
+        }
+
+        $foreground = $this->color($options->getEffectiveForegroundColor());
+        $background = $this->color($options->getEffectiveBackgroundColor());
+
+        $size = $matrix->getSize();
+        $symbolPixels = ($size + 2 * $options->margin) * $this->moduleSize; // a float on integer overflow
+        $this->assertSize($symbolPixels, $symbolPixels);
+
+        try {
+            return $this->draw($matrix, $options->margin, $label, $symbolPixels, $foreground, $background);
+        } catch (\ImagickException | \ImagickDrawException | \ImagickPixelException $e) {
+            throw RenderException::renderingFailed(sprintf(
+                'ImageMagick could not write the %s image%s: %s',
+                $this->format->name,
+                $label !== '' && $this->font === null ? ' (for a label it needs a default font or a font file)' : '',
+                $e->getMessage()
+            ));
+        }
+    }
+
+    private function draw(
+        Matrix $matrix,
+        int $margin,
+        string $label,
+        int $symbolPixels,
+        string $foreground,
+        string $background
+    ): string {
+        $size = $matrix->getSize();
+        $mod = $this->moduleSize;
+        $image = new \Imagick();
+
+        // A label wider than the symbol widens the image instead of being clipped.
+        $width = $symbolPixels;
+        $height = $symbolPixels;
+        $text = null;
+        $labelWidth = 0;
+        $ascender = 0;
+        if ($label !== '') {
+            $text = $this->textStyle($foreground);
+            // Font metrics need an image; this one is replaced by the canvas below.
+            $image->newImage(1, 1, $background);
+            $metrics = $image->queryFontMetrics($text, $label, false);
+            $image->clear();
+            $labelWidth = (int) ceil($metrics['textWidth']);
+            $ascender = (int) ceil($metrics['ascender']);
+            $width = max($width, $labelWidth + 2 * self::LABEL_PADDING);
+            $height += (int) ceil($metrics['textHeight']) + 2 * self::LABEL_PADDING;
+            $this->assertSize($width, $height);
+        }
+
+        $image->newImage($width, $height, $background);
+
+        $modules = new \ImagickDraw();
+        $modules->setFillColor($foreground);
+        $modules->setStrokeAntialias(false);
+        // One rectangle per run of dark modules; rows are joined with "\n" so a
+        // run never crosses a row.
+        preg_match_all(
+            '/1+/',
+            implode("\n", str_split($matrix->toModuleString(), $size)),
+            $runs,
+            PREG_OFFSET_CAPTURE
+        );
+        $left = intdiv($width - $symbolPixels, 2) + $margin * $mod;
+        $top = $margin * $mod;
+        foreach ($runs[0] as [$run, $offset]) {
+            $x = $left + ($offset % ($size + 1)) * $mod;
+            $y = $top + intdiv($offset, $size + 1) * $mod;
+            $modules->rectangle($x, $y, $x + \strlen($run) * $mod - 1, $y + $mod - 1);
+        }
+        $image->drawImage($modules);
+
+        if ($text instanceof \ImagickDraw) {
+            $image->annotateImage(
+                $text,
+                intdiv($width - $labelWidth, 2),
+                $symbolPixels + self::LABEL_PADDING + $ascender,
+                0,
+                $label
+            );
+        }
+
+        $image->setImageFormat(strtoupper($this->format->name));
+        $image->setImageDepth(8); // Q16 builds would write 16 bits per channel
+        if ($this->format === ImagickFormat::Pdf || $this->format === ImagickFormat::Tiff) {
+            $image->setImageCompression(\Imagick::COMPRESSION_ZIP); // lossless
+            $image->setCompression(\Imagick::COMPRESSION_ZIP); // the TIFF writer reads this one
+        }
+        if ($this->quality !== null && \in_array(
+            $this->format,
+            [ImagickFormat::Jpeg, ImagickFormat::Webp, ImagickFormat::Avif],
+            true
+        )) {
+            $image->setImageCompressionQuality($this->quality);
+        }
+        $data = $image->getImageBlob();
+        $image->clear();
+
+        return $data;
+    }
+
+    private function textStyle(string $color): \ImagickDraw
+    {
+        $text = new \ImagickDraw();
+        if ($this->font !== null) {
+            $path = realpath($this->font);
+            if ($path === false || !is_file($path) || !is_readable($path)) {
+                throw RenderException::renderingFailed(sprintf('font file "%s" not found', $this->font));
+            }
+            $text->setFont($path);
+        }
+        $text->setFontSize(self::FONT_SIZE);
+        $text->setFillColor($color);
+
+        return $text;
+    }
+
+    private function assertFormatSupported(): void
+    {
+        if (!\extension_loaded('imagick')) {
+            throw RenderException::renderingFailed('ImagickRenderer requires ext-imagick');
+        }
+        if (\Imagick::queryFormats(strtoupper($this->format->name)) === []) {
+            throw RenderException::renderingFailed(
+                sprintf('the installed ImageMagick has no %s support', $this->format->name)
+            );
+        }
+    }
+
+    private function assertSize(int|float $width, int|float $height): void
+    {
+        $maxSize = $this->format === ImagickFormat::Webp ? self::MAX_WEBP_SIZE : self::MAX_IMAGE_SIZE;
+        if ($width > $maxSize || $height > $maxSize) {
+            throw InvalidConfigurationException::imageTooLarge($maxSize);
+        }
+    }
+
+    private function color(string $color): string
+    {
+        if (preg_match('/^#[0-9A-Fa-f]{6}$/D', $color) !== 1) {
+            throw RenderException::renderingFailed(sprintf('invalid color "%s", expected #RRGGBB', $color));
+        }
+
+        return $color;
+    }
+}

@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
+- `ImagickRenderer` writes PNG, JPEG, WebP, GIF, PDF, TIFF and AVIF through the optional
+  `ext-imagick`, with colours and labels (also with your own font file). A PDF holds a raster
+  image, not vector paths (#8).
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
   and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
 - Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target

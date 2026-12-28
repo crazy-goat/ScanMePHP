@@ -122,9 +122,10 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 
 ### Zero Dependencies Principle
 - **NO external runtime dependencies** (except PHPUnit for dev)
-- **NO PHP extensions required** (except ext-gd: for dev/testing, and optional at runtime for `GdRenderer`)
+- **NO PHP extensions required** (except ext-gd: for dev/testing, and optional at runtime for `GdRenderer`; ext-imagick: optional at runtime for `ImagickRenderer`)
 - Implement everything in pure PHP
-- The PNG, SVG, HTML and ASCII renderers are pure PHP implementations; only `GdRenderer` uses ext-gd
+- The PNG, SVG, HTML and ASCII renderers are pure PHP implementations; only `GdRenderer` uses ext-gd and only `ImagickRenderer` uses ext-imagick
+- The `ImagickRenderer` tests are skipped without ext-imagick; its PDF tests also need Ghostscript (`gs`)
 
 ### Architecture Patterns
 - Renderers implement `RendererInterface`
