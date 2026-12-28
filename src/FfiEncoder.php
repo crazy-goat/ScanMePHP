@@ -124,7 +124,7 @@ class FfiEncoder implements EncoderInterface
      */
     private static function isLoadable(string $libraryPath): bool
     {
-        if (!self::isAvailable($libraryPath)) {
+        if (!self::isAvailable($libraryPath) || self::isWritableByOtherUsers($libraryPath)) {
             return false;
         }
 
@@ -135,6 +135,38 @@ class FfiEncoder implements EncoderInterface
         }
 
         return true;
+    }
+
+    /**
+     * A library that any user can replace must not be picked up on its own (#67).
+     * Checks the file and its directory, and for a symlink the directory of the
+     * target too. The sticky bit stops other users from replacing a file in a
+     * directory. An explicit new FfiEncoder($path) does not come here.
+     */
+    private static function isWritableByOtherUsers(string $libraryPath): bool
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            return false;
+        }
+
+        $target = realpath($libraryPath);
+        $paths = [$libraryPath, dirname($libraryPath), dirname($target === false ? $libraryPath : $target)];
+
+        foreach (array_unique($paths) as $path) {
+            $mode = (int) @fileperms($path);
+            if (($mode & 0002) !== 0 && (!is_dir($path) || ($mode & 01000) === 0)) {
+                error_log(sprintf(
+                    'ScanMePHP: FFI library %s is not used, because other users can write to %s (mode %04o)',
+                    $libraryPath,
+                    $path,
+                    $mode & 07777
+                ));
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function load(string $libraryPath): FFI
