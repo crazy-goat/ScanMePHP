@@ -30,6 +30,10 @@ class QRCodeConfig
         public readonly bool $invert = false,
         int $version = 0,
     ) {
+        if ($margin < 0) {
+            throw InvalidConfigurationException::invalidMargin($margin);
+        }
+
         foreach ([$version, $size] as $value) {
             if ($value < 0 || $value > 40) {
                 throw InvalidConfigurationException::invalidVersion($value);

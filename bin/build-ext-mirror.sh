@@ -2,7 +2,8 @@
 # Assembles crazy-goat/qrcode-ext — the PIE package — out of php-ext/ and clib/.
 #
 #   bash bin/build-ext-mirror.sh                 assemble into build/ext-mirror and stop
-#   bash bin/build-ext-mirror.sh --push v0.5.1   ... and publish it as that tag
+#   bash bin/build-ext-mirror.sh --push v0.5.1   ... and publish it as that tag, with a GitHub
+#                                                release that holds the PIE zips (needs gh and jq)
 #
 # Why a second repository: PIE requires an extension's Composer package name to differ from any
 # regular package's, and Packagist reads composer.json only at a repository root. ScanMePHP's
@@ -81,9 +82,19 @@ in turn detects the extension and routes \`NativeEncoder\` through it automatica
 neither the extension nor an FFI binary present it falls back to the pure-PHP encoder, so
 installation is an optimisation and never a requirement.
 
-Building needs a C++20 compiler (GCC 10+ / Clang 12+) and takes a few seconds. There is nothing
-else to install: the C++ core is compiled into the extension rather than linked against a
-separate shared library.
+PIE 1.4.0 or newer downloads a prebuilt binary from the release of this repository when there is
+one for your PHP: Linux x86_64 and arm64, glibc and musl (Alpine), PHP 8.4 and 8.5, non-thread-safe
+(NTS) and non-debug only. The glibc binaries are built on Ubuntu 22.04 LTS and need glibc 2.34 or
+newer; the musl binaries are built on Alpine.
+
+On every other system PIE compiles the extension. This needs a C++20 compiler (GCC 10+ / Clang 12+)
+and takes a few seconds. The C++ core is compiled into the extension, so there is no separate shared
+library to install.
+
+PIE chooses a binary by libc, not by distribution. On a system with glibc older than 2.34 (for
+example Debian 11 or RHEL 8) the prebuilt binary does not load. Compile there with
+\`pie install ${REPO} --suppress-download-url-method=pre-packaged-binary\` (PIE 1.5.0 or newer).
+PIE 1.3.8 to 1.3.13 always compiles. PIE 1.3.7 and older cannot install this version: update PIE.
 
 ## What you get
 
@@ -91,10 +102,6 @@ The encoder runs about 10× faster than the pure-PHP path. On x86-64 the mask-pe
 built three times over — a portable kernel plus AVX2 and AVX-512 variants — and the right one
 is chosen at load time from the CPU's own feature bits, so one binary stays correct on any
 machine that can run it. arm64 gets the portable kernel, which the compiler vectorises to NEON.
-
-Prebuilt binaries for the common platforms are attached to every
-[ScanMePHP release](https://github.com/crazy-goat/ScanMePHP/releases) if you would rather not
-compile at all.
 
 MIT.
 EOF
@@ -160,6 +167,11 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# Before anything is pushed: a tag without its zips could not be completed later.
+# shellcheck source=bin/release-assets.sh
+. "$ROOT/bin/release-assets.sh"
+(cd "$ROOT" && download_pie_zips "$tag" "$work/zips")
+
 gh repo clone "$REPO" "$work/mirror" -- --quiet
 cd "$work/mirror"
 
@@ -180,8 +192,26 @@ else
     git commit -q -m "Mirror ScanMePHP $tag ($source_commit)"
 fi
 
-git tag -a "$tag" -m "qrcode-ext $tag, generated from ScanMePHP $source_commit"
-git push -q origin main
-git push -q origin "$tag"
+# A second run after a failed release must not move the tag, only complete the release.
+if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+    git diff --quiet "$tag" HEAD || die "$REPO already has $tag with other content"
+else
+    git tag -a "$tag" -m "qrcode-ext $tag, generated from ScanMePHP $source_commit"
+    git push -q origin main
+    git push -q origin "$tag"
+    echo "pushed $REPO $tag"
+fi
 
-echo "pushed $REPO $tag"
+if draft="$(gh release view "$tag" -R "$REPO" --json isDraft --jq .isDraft 2>/dev/null)"; then
+    if [ "$draft" != true ]; then
+        echo "$REPO already has a published release $tag; its assets stay as they are"
+        exit 0
+    fi
+    gh release upload "$tag" -R "$REPO" "$work/zips/"* --clobber
+    gh release edit "$tag" -R "$REPO" --draft=false
+else
+    gh release create "$tag" -R "$REPO" "$work/zips/"* --verify-tag --title "$tag" \
+        --notes "Prebuilt PIE binaries from https://github.com/crazy-goat/ScanMePHP/releases/tag/$tag"
+fi
+
+echo "released $REPO $tag"

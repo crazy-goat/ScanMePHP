@@ -1,0 +1,55 @@
+#!/bin/sh
+# Builds scanmeqr inside an ubuntu or alpine container, runs its tests and writes the PIE zip.
+# Usage: bin/build-ext-binary.sh <php-version> <output-directory>    (NTS, non-debug PHP only)
+# release-build.yml runs it as root in a container; it installs packages and builds in php-ext/.
+set -eu
+
+php="$1"
+mkdir -p "$2"
+out="$(cd "$2" && pwd)"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+export TZ=UTC
+
+if [ -f /etc/alpine-release ]; then
+    libc=musl
+    short="$(echo "$php" | tr -d '.')"
+    apk add --no-cache g++ make linux-headers zip "php$short" "php$short-dev"
+    phpize="phpize$short"
+    php_config="/usr/bin/php-config$short"
+else
+    libc=glibc
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y g++ make zip software-properties-common
+    add-apt-repository -y ppa:ondrej/php
+    apt-get update
+    apt-get install -y "php$php-cli" "php$php-dev"
+    phpize="phpize$php"
+    php_config="/usr/bin/php-config$php"
+fi
+
+case "$(uname -m)" in
+    x86_64) arch=x86_64 ;;
+    aarch64) arch=arm64 ;;
+    *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+version="$(sed -n 's/#define PHP_SCANME_QR_VERSION "\([^"]*\)".*/\1/p' "$root/php-ext/php_scanme_qr.h")"
+[ -n "$version" ] || { echo "cannot read PHP_SCANME_QR_VERSION" >&2; exit 1; }
+
+cd "$root/php-ext"
+"$phpize"
+./configure --with-php-config="$php_config" --with-scanmeqr-clib="$root/clib"
+make -j"$(nproc)"
+
+# The official php:alpine images have no libstdc++, so the musl binary must
+# carry it. libtool drops -static-libstdc++, so link the objects again.
+if [ "$libc" = musl ]; then
+    g++ -shared -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL \
+        -Wl,-soname,scanmeqr.so -o modules/scanmeqr.so .libs/*.o
+fi
+
+make test TESTS=tests NO_INTERACTION=1 REPORT_EXIT_STATUS=1
+
+# The name PIE looks for (PrePackagedBinaryAssetName); {Version} is the tag, with its "v".
+zip -j "$out/php_scanmeqr-v${version}_php$php-$arch-linux-$libc-nts.zip" modules/scanmeqr.so

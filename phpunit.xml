@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.5/phpunit.xsd" bootstrap="vendor/autoload.php" colors="true" cacheDirectory=".phpunit.cache" testdox="true">
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.5/phpunit.xsd" bootstrap="vendor/autoload.php" colors="true" cacheDirectory=".phpunit.cache" testdox="true"
+         failOnWarning="true" failOnRisky="true" failOnDeprecation="true" failOnNotice="true" failOnPhpunitDeprecation="true"
+         displayDetailsOnTestsThatTriggerDeprecations="true" displayDetailsOnTestsThatTriggerWarnings="true"
+         displayDetailsOnTestsThatTriggerNotices="true" displayDetailsOnPhpunitDeprecations="true"
+         beStrictAboutOutputDuringTests="true" beStrictAboutTestsThatDoNotTestAnything="true">
   <testsuites>
     <testsuite name="default">
       <directory>tests</directory>
@@ -10,4 +14,8 @@
       <directory suffix=".php">src</directory>
     </include>
   </source>
+    <php>
+        <!-- The whole suite with its fixtures does not fit in the default 128M -->
+        <ini name="memory_limit" value="512M"/>
+    </php>
 </phpunit>

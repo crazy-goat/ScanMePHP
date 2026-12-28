@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Tests\Composer;
 
 use CrazyGoat\ScanMePHP\Composer\InstallScript;
+use CrazyGoat\ScanMePHP\PlatformDetector;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class InstallScriptTest extends TestCase
@@ -50,10 +52,22 @@ class InstallScriptTest extends TestCase
 
     public function testFailedDownloadPrintsBuildStepsInsteadOfBuilding(): void
     {
-        // Not a release version: the downloader rejects it before it touches the network
-        $output = $this->runInstaller('dev-main');
+        if (PHP_OS_FAMILY === 'Windows' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('Cannot make a directory unwritable');
+        }
 
-        $this->assertStringContainsString('Download failed: Invalid version format: dev-main', $output);
+        // Fails when the temporary file is created, before it touches the network
+        $checksums = [PlatformDetector::getCurrentPlatformBinaryName() => str_repeat('a', 64)];
+        $binaryPath = InstallScript::getBinaryPath($this->tempDir);
+        chmod($binaryPath, 0555);
+
+        try {
+            $output = $this->runInstaller('0.4.4', ['extra' => ['scanmephp' => ['checksums' => ['0.4.4' => $checksums]]]]);
+        } finally {
+            chmod($binaryPath, 0755);
+        }
+
+        $this->assertStringContainsString('Download failed', $output);
         $this->assertStringContainsString('cmake --build', $output);
         $this->assertStringNotContainsString('Attempting to build', $output);
     }
@@ -66,6 +80,61 @@ class InstallScriptTest extends TestCase
         $this->assertStringNotContainsString('Download failed', $output);
         // A local build does not solve a missing checksum
         $this->assertStringNotContainsString('cmake', $output);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function nonReleaseVersions(): iterable
+    {
+        yield 'branch' => ['dev-main'];
+        yield 'branch alias' => ['1.x-dev'];
+        yield 'pre-release' => ['v0.5.0-beta1'];
+    }
+
+    #[DataProvider('nonReleaseVersions')]
+    public function testNonReleaseVersionDownloadsNothing(string $version): void
+    {
+        $output = $this->runInstaller($version);
+
+        $this->assertStringContainsString(
+            sprintf('Not a release version: %s. No binary downloaded.', ltrim($version, 'v')),
+            $output
+        );
+        $this->assertStringNotContainsString('Downloading', $output);
+        $this->assertStringNotContainsString('cmake', $output);
+    }
+
+    public function testUnknownVersionDownloadsNothing(): void
+    {
+        $output = $this->runInstaller(null);
+
+        $this->assertStringContainsString(
+            'Cannot determine package version: package not found in vendor/composer/installed.json. No binary downloaded.',
+            $output
+        );
+        $this->assertStringNotContainsString('Downloading', $output);
+    }
+
+    public function testGitTagOfTheProjectIsIgnored(): void
+    {
+        // The project that installs ScanMePHP has its own tags
+        $git = 'git -C ' . escapeshellarg($this->tempDir) . ' -c user.name=t -c user.email=t@example.com'
+            . ' -c commit.gpgsign=false -c tag.gpgsign=false -c core.hooksPath=/dev/null ';
+        exec($git . 'init -q && ' . $git . 'commit -q --allow-empty -m init && ' . $git . 'tag v2.3.0', $lines, $status);
+        $this->assertSame(0, $status);
+        $this->writeInstalledJson('0.4.4');
+
+        $previous = (string) getcwd();
+        chdir($this->tempDir);
+
+        try {
+            $version = InstallScript::getPackageVersion($this->tempDir);
+        } finally {
+            chdir($previous);
+        }
+
+        $this->assertSame('0.4.4', $version);
     }
 
     public function testUnreadableInstalledJsonIsReportedAsUnknownVersion(): void
@@ -83,14 +152,19 @@ class InstallScriptTest extends TestCase
         InstallScript::getPackageVersion($this->tempDir);
     }
 
-    private function runInstaller(string $version): string
+    /**
+     * @param array<string, mixed> $composerJson
+     */
+    private function runInstaller(?string $version, array $composerJson = []): string
     {
         if (!extension_loaded('ffi')) {
             $this->markTestSkipped('ext-ffi is not loaded');
         }
 
-        file_put_contents($this->tempDir . '/composer.json', '{}');
-        $this->writeInstalledJson($version);
+        file_put_contents($this->tempDir . '/composer.json', json_encode((object) $composerJson));
+        if ($version !== null) {
+            $this->writeInstalledJson($version);
+        }
 
         $previous = (string) getcwd();
         chdir($this->tempDir);

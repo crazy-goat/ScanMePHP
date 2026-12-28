@@ -317,6 +317,27 @@ class ChecksumManagerTest extends TestCase
         }
     }
 
+    public function testMalformedComposerJsonIsNotAPin(): void
+    {
+        $tempDir = $this->createChecksumFixture(null);
+        file_put_contents($tempDir . '/composer.json', '{"extra": {"scanmephp": ');
+
+        try {
+            $manager = new ChecksumManager($tempDir);
+
+            $this->assertFalse($manager->hasChecksum('v0.4.4', 'libscanme_qr-linux-glibc-x86_64.so'));
+        } finally {
+            $this->cleanupFixture($tempDir);
+        }
+    }
+
+    public function testAMissingComposerJsonIsNotAPin(): void
+    {
+        $manager = new ChecksumManager(sys_get_temp_dir() . '/scanme_no_such_project_' . uniqid());
+
+        $this->assertFalse($manager->hasChecksum('v0.4.4', 'libscanme_qr-linux-glibc-x86_64.so'));
+    }
+
     public function testExistingBinaryIsInvalidWhenFileMissing(): void
     {
         $tempDir = $this->createChecksumFixture([

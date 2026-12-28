@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\Matrix;
 use CrazyGoat\ScanMePHP\RendererInterface;
 use CrazyGoat\ScanMePHP\RenderOptions;
 
 class HtmlTableRenderer implements RendererInterface
 {
+    use EscapesLabel;
+    use ValidatesColor;
+
     public function __construct(
         private readonly int $moduleSize = 10,
         private readonly bool $fullHtml = false,
     ) {
+        if ($this->moduleSize < 1) {
+            throw InvalidConfigurationException::invalidModuleSize($this->moduleSize);
+        }
     }
 
     public function getContentType(): string
@@ -29,8 +36,8 @@ class HtmlTableRenderer implements RendererInterface
         $bgColor = $options->getEffectiveBackgroundColor();
         $mod = $this->moduleSize;
         $totalModules = $size + (2 * $margin);
-        $escBg = $this->esc($bgColor);
-        $escFg = $this->esc($fgColor);
+        $escBg = $this->validColor($bgColor);
+        $escFg = $this->validColor($fgColor);
 
         $html = '<table style="border-collapse:collapse;border-spacing:0;background:' . $escBg . '">';
 
@@ -51,7 +58,7 @@ class HtmlTableRenderer implements RendererInterface
         if ($options->label !== null && $options->label !== '') {
             $totalPx = $totalModules * $mod;
             $fontSize = (int) ($mod * 1.5);
-            $html .= '<div style="width:' . $totalPx . 'px;text-align:center;font-family:Arial,sans-serif;font-size:' . $fontSize . 'px;padding:' . (int) ($mod * 0.5) . 'px 0;background:' . $escBg . ';color:' . $escFg . '">' . htmlspecialchars($options->label, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</div>';
+            $html .= '<div style="width:' . $totalPx . 'px;text-align:center;font-family:Arial,sans-serif;font-size:' . $fontSize . 'px;padding:' . (int) ($mod * 0.5) . 'px 0;background:' . $escBg . ';color:' . $escFg . '">' . $this->escapeLabel($options->label, ENT_QUOTES | ENT_HTML5) . '</div>';
         }
 
         if ($this->fullHtml) {
@@ -59,13 +66,5 @@ class HtmlTableRenderer implements RendererInterface
         }
 
         return $html;
-    }
-
-    private function esc(string $color): string
-    {
-        if (preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
-            return $color;
-        }
-        return '#000000';
     }
 }

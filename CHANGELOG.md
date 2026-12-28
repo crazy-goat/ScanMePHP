@@ -7,8 +7,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
+- `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
+  and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
+- Tests for the native paths: the `scanmeqr` extension at empty and maximum input, `NativeEncoder`
+  against `FastEncoder`, and Composer plugin activation, events and a download with a wrong checksum.
+  With `SCANME_REQUIRE_EXTENSION=1` (CI) the extension tests fail instead of being skipped when the
+  extension is not loaded (#127, #128).
+- `ImagickRenderer` writes PNG, JPEG, WebP, GIF, PDF, TIFF and AVIF through the optional
+  `ext-imagick`, with colours and labels (also with your own font file). A PDF holds a raster
+  image, not vector paths. Images are limited to 10000 pixels per side. When ImageMagick cannot
+  write the image, `render()` throws a `RenderException` (#8).
+- Golden file tests for the SVG, HTML and ASCII renderers, and a CRC and zlib test for
+  `PngEncoder` (#135).
+- Tests for `RenderOptions` and `QRCodeConfig::toRenderOptions()` (#138).
+- A test fails when a struct or a function in `src/ffi/scanme_qr.h`, which `FFI::cdef()` reads,
+  does not match `clib/include/scanme_qr.h` (#250).
+- `bin/lint.sh` runs clang-tidy on `clib/` and `php-ext/` (checks in `.clang-tidy`). The CI `lint`
+  job installs clang-tidy 23.1.8 (#247).
+- Composer plugin: `"extra": {"scanmephp": {"native-binaries": true}}` in your `composer.json` turns
+  the download of native binaries on. You copy no checksum: the package ships them in
+  `checksums.json`. Pins in `extra.scanmephp.checksums` still work and win. The first release with a
+  `checksums.json` is the first one where the setting downloads anything (#260, #63).
+- Prebuilt PIE binaries of the `scanmeqr` extension for Linux with glibc (built on Ubuntu 22.04) and
+  musl (Alpine), x86_64 and arm64, PHP 8.4 and 8.5, NTS only. PIE 1.4.0 or newer downloads them for
+  `crazy-goat/qrcode-ext` and compiles on every other system. PIE 1.3.8 to 1.3.13 always compiles;
+  PIE 1.3.7 and older cannot install a release with this setting. The glibc binaries need glibc 2.34
+  or newer (#30).
+- Tests for `FastEncoder` with empty input and with data that fills version 40 (#129).
+- Tests for `Matrix`: size of every version, coordinates of `set()` and `get()`, writes out of range,
+  `getPackedRows()` against `getData()` and a repeated XOR mask (#130).
+- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
+  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
+  of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
+
 ### Changed
 
+- The default output of `FullBlocksRenderer`, `HalfBlocksRenderer` and `SimpleRenderer` now has the
+  `RenderOptions::$margin` quiet zone (default 4) on the left and right too, not only above and
+  below. The `sideMargin` constructor argument is now `?int` with default `null` (use the margin).
+  An explicit value, also `0`, overrides the margin. To get the old output, pass `sideMargin: 0` (#80).
+- The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
+  matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
+  peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
+- CI retries the download of the build tools and stops that step after 5 minutes (#179).
+- `PngRenderer` and `PngEncoder` compress the image row by row with `deflate_add()`, so the raw
+  pixel data is no longer held in memory as a whole. The decoded pixels do not change (#107).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` throw `RenderException` when
+  `foregroundColor` or `backgroundColor` is not `#RRGGBB`. Before, they used `#000000` without an
+  error. A colour with a trailing newline is now refused too (#274).
+- `SvgRenderer` draws the label in the foreground colour, or in the background colour with
+  `invert`. Before, it was always `#000000` (#53, #87).
+- `PngRenderer` draws `foregroundColor` and `backgroundColor`. Colours other than black and white
+  give a 1-bit palette PNG. It throws `RenderException` for a colour that is not `#RRGGBB`. The
+  output with the default colours does not change (#88).
+- `QRCode` calls the renderer once per instance and keeps the output. `render()`,
+  `getDataUri()`, `toBase64()`, `saveToFile()` and `(string)` use the same output (#113).
+- The tests no longer call `imagedestroy()`, which PHP 8.5 deprecates (#249).
+- PHPUnit runs in strict mode: a deprecation, warning, notice, risky test or test output fails the
+  run. A skipped test does not (#131).
+- The `scanmeqr` extension compiles `native_encoder.c` as its own translation unit (#60).
+- `bench/benchmark_encoder.php` exits with an error when the FFI library is not available. It
+  printed `N/A` for FFI and measured nothing (#119).
+- A release publishes the binaries of the build run that `checksums.json` names and does not build
+  again on the tag. It fails when a file, a source directory or `release-build.yml` differs (#260).
+- A refused download without a checksum throws `ChecksumMissingException`, a subclass of
+  `DownloadException` (#184).
+- `PlatformDetector::getExtensionBinaryName()` returns the name of a prebuilt extension. The
+  Composer plugin and the tests use it (#194).
+- `QRCode::validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`.
+  Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
+  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
+  encoder must throw one of these two exceptions for data that it cannot encode (#85).
 - `MatrixBuilder` reads the reserved bitmap once when it places the data, not once per module.
   The output does not change (#111).
 - The PHP mask formulas exist only in `MaskSelector`. `MatrixBuilder` and `FastEncoder` use
@@ -51,67 +123,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `QRCodeConfig`'s `size` parameter and property are deprecated aliases of `version`. They still
   work, also as the fourth positional argument (#77).
+- `InvalidDataException::invalidUrl()`: ScanMePHP does not throw it any more (#54).
 
-### Security
+### Removed
 
-- `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
-  other users can write to the file, or to its directory without the sticky bit. The next place or
-  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
-  `new FfiEncoder($path)` is unchanged (#67).
-
-- The C++ encoder rejects data of 2 GiB or more. Before, the length was cast to `int`, and the
-  encoder wrote past its stack buffers. It also checks the buffer capacity before it copies the
-  data (#51).
-- `Composer\InstallScript` no longer compiles `clib/` when the download fails. It prints the
-  `cmake` commands to run by hand (#49).
-
-### Deprecated
-
-- `Composer\InstallScript`: the Composer plugin replaces it. Remove it from your `composer.json`
-  scripts. It will be removed in 2.0.0 (#175).
-- `Builder`: nothing in ScanMePHP uses it now. Build the FFI library with `cmake`. It will be
-  removed in 2.0.0 (#49).
-
-### Changed
-
-- `QRCode::validate()` returns `false` only for `DataTooLargeException` and `InvalidDataException`.
-  Other exceptions of the encoder now reach the caller. Before, it returned `false` for every
-  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented (#85).
-- The pure-PHP encoders (`Encoder`, `FastEncoder`) keep the modules in a byte string. A returned
-  matrix needs about 1/16 to 1/32 of the memory (version 40: about 32 KB instead of 1 MB), and
-  peak memory of an encode is lower. The results and the `Matrix` API do not change (#109).
-  `\Exception`, and `\Error` such as `FFI\Exception` escaped without being documented. A custom
-  encoder must throw one of these two exceptions for data that it cannot encode (#85).
-- PHPStan now analyses `src/NativeEncoder.php` and `src/FfiEncoder.php`. Stubs in
-  `phpstan/stubs/` declare the extension class and the FFI members. The behaviour of the
-  classes does not change (#41).
-### Added
-
-- Tests for `FastEncoder` with empty input and with data that fills version 40 (#129).
-- Tests for `Matrix`: size of every version, coordinates of `set()` and `get()`, writes out of range,
-  `getPackedRows()` against `getData()` and a repeated XOR mask (#130).
-- `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
-- QR reference tests against qrcodegen for every version (1-40) at every level, with digits,
-  alphanumerics, UTF-8 and binary data, at exact capacity and with padding, and capacity tests
-  of `getMinimumVersion()`, `FastEncoder` and `FfiEncoder` for the byte mode limits (#126).
-- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
-  directory that is not writable, a pinned checksum passed to `download()` and
-  `downloadForCurrentPlatform()` (#123).
-- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
-  patterns, format and version information, mode indicators, data analysis and hand-counted
-  mask penalties (#124).
-- With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
-  library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
-  the skip message says how to build it (#125).
-- A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
-  library (#178).
+- Dead code in `clib/`: the SIMD headers `row3_sse2.hpp`, `row3_avx2.hpp`, `row3_neon.hpp` and
+  `cpuid.hpp`, which nothing included, and the `shr()`/`shl()` helpers, which shifted by 64 for a
+  zero shift. The SIMD mask kernels do not change. Wrong comments about the alignment table are
+  fixed (#98).
 
 ### Fixed
 
-- `DataEncoder::addTerminatorAndPadding()` throws `DataTooLargeException` for more bits than the
-  capacity. It returned too many codewords, and the excess was lost in the matrix (#83).
-- `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
-  17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).
@@ -124,12 +146,87 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Encoder::encode()` throws `InvalidConfigurationException` for a requested version outside
   0 (auto) to 40. It threw `InvalidArgumentException` above 40 and `DataTooLargeException` for a
   negative version (#76).
-- `Composer\InstallScript` says that it refused a download because no checksum is pinned. It
-  no longer reports this as a failed download (#183).
-- `Composer\InstallScript` no longer throws `TypeError` when `installed.json` cannot be
-  read (#175).
-- When `BinaryDownloader` cannot create a file in the target directory, the exception message
-  now names that directory (#123).
+- The Composer plugin finds pinned checksums with a nested or external `vendor-dir` and with the
+  `COMPOSER` variable. It takes them from the root package that Composer loaded (#301).
+- On ZTS and debug PHP builds the plugin no longer downloads the prebuilt extension, which PHP
+  cannot load. It says so and installs the FFI library instead (#294).
+- The plugin's instructions for the extension no longer lead `php.ini` to a file in `vendor/`, which
+  a Composer update removes, or to a file name that PHP does not find. They recommend PIE, then a
+  copy to the extension directory as `scanmeqr.so`. The message for a development version no longer
+  names an old release (#280).
+- `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
+  With a label, the SVG is now two modules taller. The output without a label does not change (#86).
+- `RenderOptions` and `QRCodeConfig` throw `InvalidConfigurationException` for a negative
+  `margin`. Before, `SvgRenderer` gave a clipped image without an error, `PngRenderer`,
+  `HtmlDivRenderer` and `HtmlTableRenderer` threw `ValueError`, and the ASCII renderers drew no
+  margin without an error (#90).
+- `PngRenderer` and `PngEncoder` throw `RenderException` when zlib cannot compress the image
+  data. Version 0.6.0 threw `\RuntimeException` (#89).
+- The C API of `clib/` returns an error for a `NULL` data or result pointer. The process crashed.
+  `scanme_qr_encode_matrix()` no longer leaks memory when an allocation fails. The internal debug
+  entry point rejects empty data like the other entry points (#97).
+- Linux libc detection no longer throws `TypeError` or `Error` when `shell_exec()` fails or is
+  disabled (#94).
+- `BinaryDownloader` throws `DownloadException` with the path when it cannot create the download
+  directory. The Composer plugin reports it and goes on. A directory that another process creates at
+  the same time is no error (#93).
+- A missing FFI header file is reported by its path. `new FfiEncoder()` throws `RuntimeException`.
+  The automatic lookup logs the message and uses the next encoder (#92).
+- Without the PHP curl extension, `BinaryDownloader` throws `DownloadException` with a clear
+  message. Before, an `Error` about an undefined constant or function stopped the Composer plugin
+  (#324).
+- The deprecated `Builder` throws `BuildException` with the path when it cannot create the build
+  directory, not a CMake failure (#189).
+- `DataEncoder::addTerminatorAndPadding()` throws `DataTooLargeException` for more bits than the
+  capacity. It returned too many codewords, and the excess was lost in the matrix (#83).
+- `Matrix` throws `InvalidConfigurationException` for a version outside 1-40. `new Matrix(0)` made a
+  17x17 matrix, and `new Matrix(41)` failed later with `Undefined array key` (#82).
+- `Encoder` honours `$forcedMode` (Numeric, Alphanumeric, Kanji, Byte) in `encode()`,
+  `getMinimumVersion()` and `validateDataFits()`, and in `QRCode::getMinimumVersion()`. Before, it
+  was ignored. Data that does not fit the mode throws `InvalidDataException`. Without a mode the
+  output does not change (#84).
+- `DataAnalyzer` no longer accepts digits with a trailing newline as numeric, or a pair with a
+  byte that is not a Shift JIS trail byte as Kanji (#84).
+- `FfiEncoder` throws `InvalidConfigurationException` for a mode other than Byte. Before, it
+  ignored the mode (#84).
+
+### Security
+
+- `Composer\InstallScript` no longer runs `git describe`. It took the tag of your project as the
+  version of ScanMePHP. It now reads the version only from `vendor/composer/installed.json`. It
+  downloads nothing when the version is unknown or is not a release version (#81, #50).
+- The CI and release workflows pin every GitHub Action to a full commit SHA. Dependabot updates
+  the pins (#68).
+- The development container (`docker/`) no longer runs as root. `docker/test.sh` runs it with your
+  user ID. Delete root-owned `vendor/` or `clib/build/` directories from earlier runs on Linux (#58).
+- The README says when to rebuild or delete a local `clib/build/`, which can be loaded by `QRCode`
+  (#59).
+- `PngRenderer` throws `InvalidConfigurationException` before it allocates memory when the image
+  would be wider than 20000 pixels. `PngRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer`
+  now refuse a `moduleSize` below 1, as `SvgRenderer` already did (#52).
+- `SvgRenderer`, `HtmlDivRenderer` and `HtmlTableRenderer` remove the characters that XML 1.0
+  does not allow from the label. They throw `RenderException` for a label longer than 4096 bytes.
+  Bytes that are not valid UTF-8 become U+FFFD. Before, such a label was empty (#53).
+- Linux libc detection reads `/proc/self/maps` and starts no process. It runs `ldd --version` only
+  when that file cannot be read or names no libc (#61).
+- The Composer plugin and `BinaryDownloader` use one check for a release version, and it rejects a
+  trailing newline. Only such a version becomes part of the download URL (#55).
+
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Tests for the parts of `BinaryDownloader` that had none: a connection timeout, a target
+  directory that is not writable, a pinned checksum passed to `download()` and
+  `downloadForCurrentPlatform()` (#123).
+- Unit tests for `src/Encoding`: published Reed-Solomon and data codeword vectors, function
+  patterns, format and version information, mode indicators, data analysis and hand-counted
+  mask penalties (#124).
+- With `SCANME_REQUIRE_FFI=1` (CI) the FFI tests fail instead of being skipped when the native
+  library is not available. They look for it like `FfiEncoder::resolveLibraryPath()` does, and
+  the skip message says how to build it (#125).
+- A test fails when `clib/build/` exists but `FfiEncoder` does not find or cannot load the built
+  library (#178).
 
 ### Changed
 
