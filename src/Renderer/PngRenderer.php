@@ -12,7 +12,7 @@ use CrazyGoat\ScanMePHP\Renderer\Options\PngOptions;
 use CrazyGoat\ScanMePHP\Symbol;
 
 /**
- * A 1-bit PNG, written here rather than through GD so the library keeps its
+ * A 1-bit PNG (grayscale, or a two-colour palette), written here rather than through GD so the library keeps its
  * zero-extension promise.
  *
  * Text is drawn from BitmapFont: enough to print an EAN-13's digits or a
@@ -22,6 +22,11 @@ use CrazyGoat\ScanMePHP\Symbol;
  */
 final class PngRenderer implements RendererInterface
 {
+    use LimitsSize;
+    use ValidatesColor;
+
+    private const int MAX_PIXELS = 20000;
+
     /** Blank module rows between the symbol and each text line. */
     private const TEXT_GAP = 1;
 
@@ -47,8 +52,8 @@ final class PngRenderer implements RendererInterface
         return new RendererCapabilities(
             moduleShapes: [ModuleShape::Square, ModuleShape::Hexagon],
             text: true,
-            // 1-bit grayscale: a module is on or off, and so is a glyph pixel.
-            color: false,
+            // 1 bit per pixel: a module is one of two colours, and so is a glyph pixel.
+            color: true,
             nonUniformRows: true,
             positionedText: true,
             drawnRegions: true,
@@ -57,6 +62,11 @@ final class PngRenderer implements RendererInterface
         );
     }
 
+    /**
+     * @throws RenderException when a colour is not #RRGGBB, the text has a character the built-in
+     *     font does not have, or the image cannot be compressed
+     * @throws InvalidConfigurationException when a side would be over 20000 pixels
+     */
     public function render(Symbol $symbol, ?RenderOptionsInterface $options = null): string
     {
         $options = $options instanceof PngOptions ? $options : new PngOptions();
@@ -91,13 +101,15 @@ final class PngRenderer implements RendererInterface
 
         $pixelWidth = $canvasWidth * $mod;
         $pixelHeight = $canvasHeight * $mod;
+        // Checked before any string of the image is built.
+        $this->limitPixels($pixelWidth, $pixelHeight, self::MAX_PIXELS);
         $bytesPerRow = intdiv($pixelWidth + 7, 8);
 
         // Pixels are written as text ('0' = black, '1' = white — 1-bit
         // grayscale), then packed. Each module row becomes one real scanline
         // (filter 0 = None) followed by repeats using filter 2 = Up with
         // all-zero bytes, which PNG decodes as "same as the row above".
-        $invert = $options->invert;
+        [$invert, $palette] = $this->colours($options);
         $pixels = [
             '0' => str_repeat($invert ? '0' : '1', $mod),
             '1' => str_repeat($invert ? '1' : '0', $mod),
@@ -110,35 +122,73 @@ final class PngRenderer implements RendererInterface
         // Where the symbol sits once the canvas has grown to fit the text.
         $symbolIndent = -$start;
 
-        $raw = '';
-        foreach ($bands['above'] as $band) {
-            $raw .= $this->band($band, $symbolIndent, $canvasWidth, $mod, $bytesPerRow, $pixels, $padding);
-            $raw .= $this->scanlines($blank, self::TEXT_GAP, $mod, $bytesPerRow, $pixels, $padding);
-        }
+        // A generator, so that the raw image is never in memory as a whole.
+        $scanlines = function () use (
+            $symbol,
+            $layout,
+            $bands,
+            $symbolIndent,
+            $canvasWidth,
+            $mod,
+            $bytesPerRow,
+            $pixels,
+            $padding,
+            $blank
+        ): \Generator {
+            foreach ($bands['above'] as $band) {
+                yield from $this->band($band, $symbolIndent, $canvasWidth, $mod, $bytesPerRow, $pixels, $padding);
+                yield from $this->scanlines($blank, self::TEXT_GAP, $mod, $bytesPerRow, $pixels, $padding);
+            }
 
-        $raw .= $this->scanlines($blank, $layout->quietZone->top, $mod, $bytesPerRow, $pixels, $padding);
+            yield from $this->scanlines($blank, $layout->quietZone->top, $mod, $bytesPerRow, $pixels, $padding);
 
-        $left = str_repeat('0', $symbolIndent + $layout->quietZone->left);
-        foreach ($symbol->rows() as $index => $row) {
-            $moduleRow = str_pad($left . $row, $canvasWidth, '0');
-            $raw .= $this->scanlines(
-                $moduleRow,
-                $layout->rowHeights[$index],
-                $mod,
-                $bytesPerRow,
-                $pixels,
-                $padding
-            );
-        }
+            $left = str_repeat('0', $symbolIndent + $layout->quietZone->left);
+            foreach ($symbol->rows() as $index => $row) {
+                $moduleRow = str_pad($left . $row, $canvasWidth, '0');
+                yield from $this->scanlines(
+                    $moduleRow,
+                    $layout->rowHeights[$index],
+                    $mod,
+                    $bytesPerRow,
+                    $pixels,
+                    $padding
+                );
+            }
 
-        $raw .= $this->scanlines($blank, $layout->quietZone->bottom, $mod, $bytesPerRow, $pixels, $padding);
+            yield from $this->scanlines($blank, $layout->quietZone->bottom, $mod, $bytesPerRow, $pixels, $padding);
 
-        foreach ($bands['below'] as $band) {
-            $raw .= $this->scanlines($blank, self::TEXT_GAP, $mod, $bytesPerRow, $pixels, $padding);
-            $raw .= $this->band($band, $symbolIndent, $canvasWidth, $mod, $bytesPerRow, $pixels, $padding);
-        }
+            foreach ($bands['below'] as $band) {
+                yield from $this->scanlines($blank, self::TEXT_GAP, $mod, $bytesPerRow, $pixels, $padding);
+                yield from $this->band($band, $symbolIndent, $canvasWidth, $mod, $bytesPerRow, $pixels, $padding);
+            }
+        };
 
-        return $this->encoder->encodeScanlines($raw, $pixelWidth, $pixelHeight, $options->compressionLevel);
+        return $this->encoder->encodeChunks(
+            $scanlines(),
+            $pixelWidth,
+            $pixelHeight,
+            $options->compressionLevel,
+            $palette
+        );
+    }
+
+    /**
+     * Black and white stay a grayscale image; other colours need a palette whose first
+     * entry is the dark module.
+     *
+     * @return array{bool, ?string} Whether dark modules are the 1 bits of a grayscale
+     *     image, and the palette
+     */
+    private function colours(PngOptions $options): array
+    {
+        $dark = strtoupper($this->validColor($options->getEffectiveForegroundColor()));
+        $light = strtoupper($this->validColor($options->getEffectiveBackgroundColor()));
+
+        return match ([$dark, $light]) {
+            ['#000000', '#FFFFFF'] => [false, null],
+            ['#FFFFFF', '#000000'] => [true, null],
+            default => [false, (string) hex2bin(substr($dark, 1) . substr($light, 1))],
+        };
     }
 
     /**
@@ -164,7 +214,9 @@ final class PngRenderer implements RendererInterface
             + $layout->quietZone->bottom;
 
         $pixelWidth = $layout->totalWidth * $mod;
+        $this->limitPixels($pixelWidth, $height * $mod, self::MAX_PIXELS);
         $pixelHeight = (int) ceil($height * $mod);
+        [$invert, $palette] = $this->colours($options);
         $bytesPerRow = intdiv($pixelWidth + 7, 8);
 
         $spans = [];
@@ -191,32 +243,41 @@ final class PngRenderer implements RendererInterface
             }
         }
 
-        $rows = array_fill(0, $pixelHeight, str_repeat('0', $pixelWidth));
-        // One run of dark pixels to cut every span out of, rather than a
-        // str_repeat() per span: a full symbol paints several thousand of them.
-        $dark = str_repeat('1', $pixelWidth);
+        $byRow = [];
         foreach ($spans as [$pixelRow, $from, $to]) {
-            $first = max(0, (int) round($from));
-            $last = min($pixelWidth, (int) round($to));
-            if ($last > $first) {
-                $rows[$pixelRow] = substr_replace($rows[$pixelRow], substr($dark, 0, $last - $first), $first, $last - $first);
+            $byRow[$pixelRow][] = [$from, $to];
+        }
+
+        $scanlines = static function () use ($byRow, $pixelWidth, $pixelHeight, $bytesPerRow, $invert): \Generator {
+            $blank = str_repeat('0', $pixelWidth);
+            // One run of dark pixels to cut every span out of, rather than a
+            // str_repeat() per span: a full symbol paints several thousand of them.
+            $dark = str_repeat('1', $pixelWidth);
+            $padding = str_repeat($invert ? '0' : '1', $bytesPerRow * 8 - $pixelWidth);
+
+            for ($pixelRow = 0; $pixelRow < $pixelHeight; $pixelRow++) {
+                $row = $blank;
+                foreach ($byRow[$pixelRow] ?? [] as [$from, $to]) {
+                    $first = max(0, (int) round($from));
+                    $last = min($pixelWidth, (int) round($to));
+                    if ($last > $first) {
+                        $row = substr_replace($row, substr($dark, 0, $last - $first), $first, $last - $first);
+                    }
+                }
+
+                // '1' is dark here and dark is bit 0, so the row is inverted on the way out
+                // unless the image itself is inverted.
+                yield "\x00" . PngEncoder::packBits(($invert ? $row : strtr($row, '01', '10')) . $padding, $bytesPerRow);
             }
-        }
+        };
 
-        $pixels = [
-            '0' => $options->invert ? '1' : '0',
-            '1' => $options->invert ? '0' : '1',
-        ];
-        $padding = str_repeat($options->invert ? '1' : '0', $bytesPerRow * 8 - $pixelWidth);
-
-        $raw = '';
-        foreach ($rows as $pixelRow) {
-            // '1' is dark here and dark is bit 0 in 1-bit grayscale, so the
-            // rows are inverted on the way out rather than on the way in.
-            $raw .= "\x00" . PngEncoder::packBits(strtr(strtr($pixelRow, $pixels), '01', '10') . $padding, $bytesPerRow);
-        }
-
-        return $this->encoder->encodeScanlines($raw, $pixelWidth, $pixelHeight, $options->compressionLevel);
+        return $this->encoder->encodeChunks(
+            $scanlines(),
+            $pixelWidth,
+            $pixelHeight,
+            $options->compressionLevel,
+            $palette
+        );
     }
 
     /**
@@ -284,6 +345,7 @@ final class PngRenderer implements RendererInterface
      *
      * @param list<array{string, int}> $band Text, and the module column to centre it on
      * @param array<int, string> $pixels
+     * @return \Generator<int, string>
      */
     private function band(
         array $band,
@@ -293,7 +355,7 @@ final class PngRenderer implements RendererInterface
         int $bytesPerRow,
         array $pixels,
         string $padding
-    ): string {
+    ): \Generator {
         $rows = array_fill(0, BitmapFont::HEIGHT, str_repeat('0', $canvasWidth));
 
         foreach ($band as [$line, $centre]) {
@@ -304,12 +366,9 @@ final class PngRenderer implements RendererInterface
             }
         }
 
-        $raw = '';
         foreach ($rows as $row) {
-            $raw .= $this->scanlines($row, 1, $mod, $bytesPerRow, $pixels, $padding);
+            yield from $this->scanlines($row, 1, $mod, $bytesPerRow, $pixels, $padding);
         }
-
-        return $raw;
     }
 
     /**
@@ -366,6 +425,7 @@ final class PngRenderer implements RendererInterface
      * repeats for the remaining pixel rows.
      *
      * @param array<int, string> $pixels
+     * @return \Generator<int, string>
      */
     private function scanlines(
         string $moduleRow,
@@ -374,15 +434,18 @@ final class PngRenderer implements RendererInterface
         int $bytesPerRow,
         array $pixels,
         string $padding
-    ): string {
+    ): \Generator {
         $pixelRows = $rowHeight * $moduleSize;
         if ($pixelRows <= 0) {
-            return '';
+            return;
         }
 
-        $bits = strtr($moduleRow, $pixels) . $padding;
+        yield "\x00" . PngEncoder::packBits(strtr($moduleRow, $pixels) . $padding, $bytesPerRow);
 
-        return "\x00" . PngEncoder::packBits($bits, $bytesPerRow)
-            . ($pixelRows > 1 ? str_repeat("\x02" . str_repeat("\0", $bytesPerRow), $pixelRows - 1) : '');
+        // In pieces, because a tall bar is thousands of pixel rows.
+        $repeat = "\x02" . str_repeat("\0", $bytesPerRow);
+        for ($left = $pixelRows - 1; $left > 0; $left -= 64) {
+            yield str_repeat($repeat, min($left, 64));
+        }
     }
 }

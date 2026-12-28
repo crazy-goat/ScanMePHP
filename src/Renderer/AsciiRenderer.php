@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\ModuleShape;
 use CrazyGoat\ScanMePHP\Options\RenderOptionsInterface;
 use CrazyGoat\ScanMePHP\Renderer\Options\AsciiOptions;
@@ -19,6 +20,9 @@ use CrazyGoat\ScanMePHP\TextRegion;
  */
 final class AsciiRenderer implements RendererInterface
 {
+    use EscapesLabel;
+    use LimitsSize;
+
     /** Indexed by top bit | bottom bit << 1, i.e. the digits '0'..'3'. */
     private const HALF_GLYPHS = [' ', '▀', '▄', '█'];
 
@@ -51,11 +55,16 @@ final class AsciiRenderer implements RendererInterface
         );
     }
 
+    /**
+     * @throws InvalidConfigurationException when the output would be over 500 modules per side
+     *     and the symbology does not need that size by itself
+     */
     public function render(Symbol $symbol, ?RenderOptionsInterface $options = null): string
     {
         $options = $options instanceof AsciiOptions ? $options : new AsciiOptions();
         $layout = Layout::of($symbol, $options);
         $invert = $options->invert;
+        $this->limitModules($symbol, $layout, $options->sideMargin);
 
         $rows = $this->expandRows($symbol, $layout);
         $block = $this->style === AsciiStyle::HalfBlocks
@@ -65,7 +74,34 @@ final class AsciiRenderer implements RendererInterface
         $background = $this->backgroundChar($invert);
         $lineHeight = $this->style === AsciiStyle::HalfBlocks ? 2 : 1;
 
-        return $this->assemble($block, $layout, $options, $options->resolveTextLines($symbol), $background, $lineHeight);
+        return $this->assemble($block, $layout, $options, $this->plainTextLines($symbol, $options), $background, $lineHeight);
+    }
+
+    /**
+     * The text lines without characters that could control the terminal. A region with
+     * nothing left is dropped, together with its band when the band is then empty.
+     *
+     * @return array{above: list<list<TextRegion>>, below: list<list<TextRegion>>}
+     */
+    private function plainTextLines(Symbol $symbol, AsciiOptions $options): array
+    {
+        $plain = ['above' => [], 'below' => []];
+        foreach ($options->resolveTextLines($symbol) as $placement => $bands) {
+            foreach ($bands as $band) {
+                $regions = [];
+                foreach ($band as $region) {
+                    $text = $this->plainLabel($region->text);
+                    if ($text !== '') {
+                        $regions[] = new TextRegion($text, $region->placement, $region->x, $region->width);
+                    }
+                }
+                if ($regions !== []) {
+                    $plain[$placement][] = $regions;
+                }
+            }
+        }
+
+        return $plain;
     }
 
     /**
@@ -214,9 +250,13 @@ final class AsciiRenderer implements RendererInterface
         foreach ($regions as $region) {
             $text = ' ' . $region->text . ' ';
             $centre = $layout->columnOffset($region->centre()) + $options->sideMargin;
-            $at = max(0, min($totalWidth - mb_strlen($text), $centre - intdiv(mb_strlen($text), 2)));
+            $characters = $this->characters($text);
+            $length = \count($characters);
+            $at = max(0, min($totalWidth - $length, $centre - intdiv($length, 2)));
 
-            $line = mb_substr($line, 0, $at) . $text . mb_substr($line, $at + mb_strlen($text));
+            $cells = $this->characters($line);
+            array_splice($cells, $at, $length, $characters);
+            $line = implode('', $cells);
         }
 
         return $line;
@@ -224,7 +264,7 @@ final class AsciiRenderer implements RendererInterface
 
     private function centre(string $text, int $width, string $fill): string
     {
-        $length = mb_strlen($text);
+        $length = \count($this->characters($text));
         if ($length >= $width) {
             return $text;
         }
@@ -232,6 +272,16 @@ final class AsciiRenderer implements RendererInterface
         $leftPad = intdiv($width - $length, 2);
 
         return str_repeat($fill, $leftPad) . $text . str_repeat($fill, $width - $length - $leftPad);
+    }
+
+    /**
+     * ext-mbstring is not a requirement of the package.
+     *
+     * @return list<string> The characters of valid UTF-8 text
+     */
+    private function characters(string $text): array
+    {
+        return preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
     private function backgroundChar(bool $invert): string

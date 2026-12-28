@@ -831,6 +831,14 @@ number is worse than a compile error.
 
 ### Fixed
 
+- The renderers have the safety fixes of 0.6.0: a colour that is not `#RRGGBB` throws a
+  `RenderException` in the SVG, HTML and PNG renderers instead of becoming black (#274); PNG uses
+  the configured colours, with a two-colour palette (#88), and no longer builds the whole raw image
+  in memory (#107); too large output throws an `InvalidConfigurationException` (#52); SVG and HTML
+  limit the label to 4096 bytes and remove the characters that XML forbids, also from the text of
+  a symbol (#53); the ASCII formats remove control and bidi control characters (#345, #356) and no
+  longer need `ext-mbstring`.
+
 - The test suite's decoder helper no longer leaves an empty file in the temp
   directory for each decoded symbol. The decoder round trip now also covers
   full QR symbols at versions 1, 10, 25 and 40, at every error correction level (#287).

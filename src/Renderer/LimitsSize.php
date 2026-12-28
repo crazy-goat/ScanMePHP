@@ -5,35 +5,42 @@ declare(strict_types=1);
 namespace CrazyGoat\ScanMePHP\Renderer;
 
 use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+use CrazyGoat\ScanMePHP\Symbol;
 
 /** @internal */
 trait LimitsSize
 {
     /**
-     * Refuses a symbol with more than 500 modules per side, quiet zone included,
-     * for renderers whose output grows with the square of this number.
+     * Refuses output with more than 500 modules per side, quiet zone included,
+     * for renderers whose output grows with the square of this number. A side
+     * that the symbology needs by itself is allowed, so that a wide linear
+     * symbol still renders.
      *
      * @throws InvalidConfigurationException
      */
-    private function limitModules(int $size, int $margin): void
+    private function limitModules(Symbol $symbol, Layout $layout, int $sideMargin = 0): void
     {
-        // $margin can be huge: the sum is then a float, which is still refused.
-        if ($size + 2 * $margin > 500) {
+        $quietZone = $symbol->getQuietZone();
+        // A huge margin makes a sum a float, which is still refused.
+        $maxWidth = max(500, $symbol->getWidth() + $quietZone->left + $quietZone->right);
+        $maxHeight = max(500, array_sum($symbol->getRowHeights()) + $quietZone->top + $quietZone->bottom);
+        $width = $layout->quietZone->left + $layout->width + $layout->quietZone->right + 2 * $sideMargin;
+        $height = $layout->quietZone->top + array_sum($layout->rowHeights) + $layout->quietZone->bottom;
+
+        if ($width > $maxWidth || $height > $maxHeight) {
             throw InvalidConfigurationException::tooManyModules(500);
         }
     }
 
     /**
-     * @return int Width of the image in pixels, quiet zone included
-     * @throws InvalidConfigurationException when it is more than $maxWidth
+     * Both sides are floats after an integer overflow, which is still refused.
+     *
+     * @throws InvalidConfigurationException when a side is more than $maxPixels
      */
-    private function limitWidth(int $size, int $margin, int $moduleSize, int $maxWidth): int
+    private function limitPixels(int|float $width, int|float $height, int $maxPixels): void
     {
-        $width = ($size + 2 * $margin) * $moduleSize; // a float on integer overflow
-        if ($width > $maxWidth) {
-            throw InvalidConfigurationException::imageTooLarge($maxWidth);
+        if ($width > $maxPixels || $height > $maxPixels) {
+            throw InvalidConfigurationException::imageTooLarge($maxPixels);
         }
-
-        return $width;
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+use CrazyGoat\ScanMePHP\Exception\RenderException;
 use CrazyGoat\ScanMePHP\ModuleShape;
 use CrazyGoat\ScanMePHP\Options\RenderOptionsInterface;
 use CrazyGoat\ScanMePHP\Renderer\Options\HtmlOptions;
@@ -19,6 +21,12 @@ use CrazyGoat\ScanMePHP\TextRegion;
  */
 final class HtmlRenderer implements RendererInterface
 {
+    use EscapesLabel;
+    use LimitsSize;
+    use ValidatesColor;
+
+    private const int MAX_PIXELS = 100000;
+
     public function __construct(
         private readonly HtmlMode $mode = HtmlMode::Div,
     ) {
@@ -46,20 +54,33 @@ final class HtmlRenderer implements RendererInterface
         );
     }
 
+    /**
+     * The quiet zone is drawn as a few sized blocks, so only the pixel size is limited.
+     *
+     * @throws RenderException when a colour is not #RRGGBB or the label is longer than 4096 bytes
+     * @throws InvalidConfigurationException when a side would be over 100000 pixels
+     */
     public function render(Symbol $symbol, ?RenderOptionsInterface $options = null): string
     {
         $options = $options instanceof HtmlOptions ? $options : new HtmlOptions();
         $layout = Layout::of($symbol, $options);
         $mod = $options->moduleSize;
 
-        $background = $this->escapeColor($options->getEffectiveBackgroundColor());
-        $foreground = $this->escapeColor($options->getEffectiveForegroundColor());
+        $background = $this->validColor($options->getEffectiveBackgroundColor());
+        $foreground = $this->validColor($options->getEffectiveForegroundColor());
         $table = $this->mode === HtmlMode::Table;
 
         $left = $this->spacer($layout->quietZone->left, $mod, $background);
         $right = $this->spacer($layout->quietZone->right, $mod, $background);
 
+        $this->limitLabel($options->label);
         $lines = $options->resolveTextLines($symbol);
+        // A band of text is two modules high.
+        $this->limitPixels(
+            $layout->totalWidth * $mod,
+            ($layout->totalHeight + 2 * (\count($lines['above']) + \count($lines['below']))) * $mod,
+            self::MAX_PIXELS
+        );
 
         $markup = '';
         foreach ($lines['above'] as $band) {
@@ -103,7 +124,7 @@ final class HtmlRenderer implements RendererInterface
         }
 
         return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'
-            . htmlspecialchars($options->title, ENT_QUOTES | ENT_HTML5, 'UTF-8')
+            . $this->escapeText($options->title, ENT_QUOTES | ENT_HTML5)
             . '</title></head><body style="margin:0;display:flex;justify-content:center;'
             . 'align-items:center;min-height:100vh;background:#f0f0f0">' . $markup . '</body></html>';
     }
@@ -197,14 +218,9 @@ final class HtmlRenderer implements RendererInterface
                 . 'px;transform:translateX(-50%);font-family:Arial,sans-serif;font-size:'
                 . (int) ($mod * 1.5) . 'px;line-height:' . $height . 'px;white-space:nowrap;color:'
                 . $foreground . '">'
-                . htmlspecialchars($region->text, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</span>';
+                . $this->escapeText($region->text, ENT_QUOTES | ENT_HTML5) . '</span>';
         }
 
         return $markup . '</div>';
-    }
-
-    private function escapeColor(string $color): string
-    {
-        return preg_match('/^#[0-9A-Fa-f]{6}$/', $color) === 1 ? $color : '#000000';
     }
 }

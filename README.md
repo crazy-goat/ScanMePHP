@@ -1404,6 +1404,35 @@ return new Response(
 );
 ```
 
+## Errors and exceptions
+
+The classes are in `CrazyGoat\ScanMePHP\Exception`. They have no common base class.
+
+| Exception | When |
+|---|---|
+| `UnknownGeneratorException`, `UnknownRendererException` | No generator or renderer has this name. |
+| `UnsupportedDataException` | The symbology cannot encode the data. |
+| `InvalidDataException` | A direct encoder gets empty data, or the forced mode cannot encode the data. |
+| `DataTooLargeException` | The data does not fit in the symbol, or in the pinned version or size. |
+| `IncompatibleRendererException` | The renderer cannot draw this symbol, for example its module shape or its text. |
+| `UnsupportedOptionsException` | No component takes an option bag, or two bags take the same slot. |
+| `InvalidConfigurationException` | A version or a module size is out of range, or the output would be too large (see below). |
+| `RenderException` | A colour is not `#RRGGBB`, a label cannot be drawn (SVG and HTML: more than 4096 bytes; PNG and GD: a character without a glyph), an extension or image format is missing, or the image cannot be written. |
+| `NoBackendAvailableException` | No encoder backend can do the job, for example a pinned version and mask together. |
+| `FileWriteException` | `toFile()`: the directory is not writable, or the write fails. |
+| `\InvalidArgumentException` | A negative quiet zone or side margin, a bar height below 1, or a compression level or quality out of range. |
+
+The size limits:
+
+- PNG and GD: 20000 pixels per side. GD WebP: 16383. ImageMagick: 10000. SVG and HTML: 100000.
+- ASCII: 500 modules per side, quiet zone and side margin included. A symbol that is wider or
+  taller than that by itself, such as a long Code 128, still renders.
+- A quiet zone or a bar height of more than a million modules is always refused.
+
+The ASCII formats do not check the colours, because they do not use them. They remove control and
+bidirectional control characters from all text. SVG and HTML remove the characters that XML does
+not allow.
+
 ## When a pair does not fit
 
 Renderers are swappable, including ones written outside this library, so the

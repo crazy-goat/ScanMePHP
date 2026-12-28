@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
+use CrazyGoat\ScanMePHP\Exception\RenderException;
 use CrazyGoat\ScanMePHP\ModuleShape;
 use CrazyGoat\ScanMePHP\ModuleStyle;
 use CrazyGoat\ScanMePHP\Options\RenderOptionsInterface;
@@ -15,6 +17,12 @@ use CrazyGoat\ScanMePHP\TextRegion;
 
 final class SvgRenderer implements RendererInterface
 {
+    use EscapesLabel;
+    use LimitsSize;
+    use ValidatesColor;
+
+    private const int MAX_PIXELS = 100000;
+
     /** Font size for text lines, as a multiple of the module size. */
     private const TEXT_SCALE = 1.5;
 
@@ -44,12 +52,17 @@ final class SvgRenderer implements RendererInterface
         );
     }
 
+    /**
+     * @throws RenderException when a colour is not #RRGGBB or the label is longer than 4096 bytes
+     * @throws InvalidConfigurationException when a side would be over 100000 pixels
+     */
     public function render(Symbol $symbol, ?RenderOptionsInterface $options = null): string
     {
         $options = $options instanceof SvgOptions ? $options : new SvgOptions();
         $layout = Layout::of($symbol, $options);
         $mod = $options->moduleSize;
 
+        $this->limitLabel($options->label);
         $lines = $options->resolveTextLines($symbol);
 
         $hexagonal = $symbol->getModuleShape() === ModuleShape::Hexagon;
@@ -66,9 +79,9 @@ final class SvgRenderer implements RendererInterface
         $symbolHeight = $hexagonal
             ? $layout->quietZone->top + HexagonLattice::height($layout->height) + $layout->quietZone->bottom
             : (float) $layout->totalHeight;
-        $canvasHeight = (int) ceil(
-            ($symbolHeight + $aboveRows + (\count($lines['below']) * self::TEXT_ROWS)) * $mod
-        );
+        $pixelHeight = ($symbolHeight + $aboveRows + (\count($lines['below']) * self::TEXT_ROWS)) * $mod;
+        $this->limitPixels($canvasWidth, $pixelHeight, self::MAX_PIXELS);
+        $canvasHeight = (int) ceil($pixelHeight);
 
         $svg = sprintf(
             '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
@@ -80,7 +93,7 @@ final class SvgRenderer implements RendererInterface
             $canvasHeight
         );
 
-        $background = $this->escapeColor($options->getEffectiveBackgroundColor());
+        $background = $this->validColor($options->getEffectiveBackgroundColor());
         $svg .= sprintf(
             '  <rect width="%d" height="%d" fill="%s"/>' . "\n",
             $canvasWidth,
@@ -92,7 +105,7 @@ final class SvgRenderer implements RendererInterface
             ? $this->hexagons($symbol, $layout, $options, $aboveRows)
             : $this->modules($symbol, $layout, $options, $aboveRows);
 
-        $foreground = $this->escapeColor($options->getEffectiveForegroundColor());
+        $foreground = $this->validColor($options->getEffectiveForegroundColor());
 
         $baseline = 0;
         foreach ($lines['above'] as $line) {
@@ -125,7 +138,7 @@ final class SvgRenderer implements RendererInterface
                 ($baseline - 1) * $mod + intdiv($mod, 2),
                 $mod * self::TEXT_SCALE,
                 $colour,
-                htmlspecialchars($region->text, ENT_XML1 | ENT_QUOTES, 'UTF-8')
+                $this->escapeText($region->text, ENT_XML1 | ENT_QUOTES)
             );
         }
 
@@ -147,7 +160,7 @@ final class SvgRenderer implements RendererInterface
     private function hexagons(Symbol $symbol, Layout $layout, SvgOptions $options, int $topOffset): string
     {
         $mod = $options->moduleSize;
-        $color = $this->escapeColor($options->getEffectiveForegroundColor());
+        $color = $this->validColor($options->getEffectiveForegroundColor());
         $outline = '';
         foreach (HexagonLattice::corners(0.0, 0.0) as $index => [$x, $y]) {
             $outline .= ($index === 0 ? 'm' : 'l') . $this->number($x * $mod) . ' ' . $this->number($y * $mod);
@@ -209,7 +222,7 @@ final class SvgRenderer implements RendererInterface
         $width = $layout->width;
         $stride = $width + 1;
         $mod = $options->moduleSize;
-        $color = $this->escapeColor($options->getEffectiveForegroundColor());
+        $color = $this->validColor($options->getEffectiveForegroundColor());
 
         // invert is applied by the colours alone: the effective colours are
         // already swapped, so swapping the drawn set too would cancel it out.
@@ -363,12 +376,5 @@ final class SvgRenderer implements RendererInterface
         }
 
         return $cleared;
-    }
-
-    private function escapeColor(string $color): string
-    {
-        // Only literal hex colours reach the document; anything else would let
-        // an option value inject markup or a url() reference into the SVG.
-        return preg_match('/^#[0-9A-Fa-f]{6}$/', $color) === 1 ? $color : '#000000';
     }
 }

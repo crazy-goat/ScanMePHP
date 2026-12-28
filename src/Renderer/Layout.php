@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Renderer;
 
+use CrazyGoat\ScanMePHP\Exception\InvalidConfigurationException;
 use CrazyGoat\ScanMePHP\QuietZone;
 use CrazyGoat\ScanMePHP\Renderer\Options\AbstractRenderOptions;
 use CrazyGoat\ScanMePHP\Symbol;
@@ -39,9 +40,18 @@ final class Layout
     ) {
     }
 
+    /** No renderer can draw this much, and the sums below stay integers. */
+    private const int MAX_CALLER_MODULES = 1_000_000;
+
+    /**
+     * @throws InvalidConfigurationException when the quiet zone or the bar height is over a million modules
+     */
     public static function of(Symbol $symbol, AbstractRenderOptions $options): self
     {
         $quietZone = $options->resolveQuietZone($symbol);
+        if (max($quietZone->left, $quietZone->right, $quietZone->top, $quietZone->bottom, $options->barHeight ?? 0) > self::MAX_CALLER_MODULES) {
+            throw InvalidConfigurationException::tooManyModules(self::MAX_CALLER_MODULES);
+        }
         $rowHeights = $options->resolveRowHeights($symbol);
 
         $offsets = [];
