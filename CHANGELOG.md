@@ -241,6 +241,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The renderers drew a wrong symbol for it (#242).
 - `Composer\InstallScript` no longer throws `TypeError` when the working directory was removed
   (#242).
+- `Matrix::setData()` and `setRawData()` convert each value to `bool`. `getData()` and
+  `getRawData()` could return ints or strings (#356).
 
 ### Security
 
