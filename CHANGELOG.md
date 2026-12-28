@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `new QRCode()` no longer throws `FFI\Exception` when a native library file exists but FFI
+  cannot use it: `ffi.enable` blocks FFI (also the default `preload` in a web SAPI) or the
+  library cannot be loaded. It uses the next encoder. An `FfiEncoder` that you create yourself
+  still throws. README now says which `ffi.enable` value the library needs (#295).
+
 ## [0.5.3] - 2026-12-28
 
 ### Added

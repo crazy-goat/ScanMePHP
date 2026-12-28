@@ -239,7 +239,8 @@ If the PHP extension is not available, the plugin will download the FFI library 
 
 #### Requirements for Auto-Download
 
-- FFI extension (`extension=ffi` in php.ini)
+- FFI extension (`extension=ffi` in php.ini); to use the library in a web server, also
+  [`ffi.enable=true`](#ffienable)
 - cURL extension for downloading
 - Write permissions to the package directory, `vendor/crazy-goat/scanmephp/`
 
@@ -620,6 +621,19 @@ cmake --build vendor/crazy-goat/scanmephp/clib/build -j
 The build creates `libscanme_qr.so` on Linux and `libscanme_qr.dylib` on macOS. Leave the file
 in `clib/build/`; you do not need to copy it. In a Composer project,
 [a ScanMePHP update removes this build](#composer-updates-remove-manual-files).
+
+#### ffi.enable
+
+The default, `ffi.enable=preload`, allows FFI on the command line, but not in a web SAPI such as
+PHP-FPM or the built-in server (`php -S`). To use the FFI library there, set this in `php.ini`:
+
+```ini
+ffi.enable=true
+```
+
+This setting allows every PHP script on that server to use FFI. If FFI is not allowed, or the
+library cannot be loaded, `QRCode` uses the pure-PHP encoder without an error. An `FfiEncoder`
+that you create yourself throws `FFI\Exception`.
 
 #### FFI library search paths
 
