@@ -16,6 +16,10 @@ class QRCode
     private readonly EncoderInterface $encoder;
 
     /**
+     * @param string $url Must pass filter_var() with FILTER_VALIDATE_URL.
+     * @param EncoderInterface|null $encoder Null picks the fastest available one. A fixed
+     *     QRCodeConfig::$version replaces any encoder other than Encoder with Encoder.
+     *
      * @throws InvalidDataException when $url is empty or is not a URL
      */
     public function __construct(string $url, ?QRCodeConfig $config = null, ?EncoderInterface $encoder = null)
@@ -146,6 +150,8 @@ class QRCode
     }
 
     /**
+     * Sends the Content-Type header and the output, then ends the script.
+     *
      * @throws Exception\DataTooLargeException
      * @throws Exception\RenderException
      */
@@ -167,6 +173,9 @@ class QRCode
         return $this->ensureMatrix();
     }
 
+    /**
+     * Encodes the data, but does not render it. Returns false for any \Exception from the encoder.
+     */
     public function validate(): bool
     {
         try {
@@ -187,6 +196,8 @@ class QRCode
     }
 
     /**
+     * @param Mode|null $forcedMode Ignored: the result is for Byte mode.
+     *
      * @throws Exception\DataTooLargeException
      */
     public static function getMinimumVersion(

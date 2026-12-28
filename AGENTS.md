@@ -111,7 +111,8 @@ applies it). `php-ext/` and `clib/` are the only places these sources are edited
 - Constructor with property promotion preferred
 - Public methods follow
 - Private helper methods last
-- No docblocks unless complex logic requires explanation
+- Public API: add docblocks only for what the signature does not say, and `@throws` on entry points
+- Internal code: no docblocks unless complex logic requires explanation
 
 ### Testing
 - Tests extend `PHPUnit\Framework\TestCase`

@@ -6,7 +6,12 @@ namespace CrazyGoat\ScanMePHP;
 
 interface RendererInterface
 {
+    /** MIME type of the render() output, used in data URIs and HTTP responses. */
     public function getContentType(): string;
 
+    /**
+     * The renderer adds the quiet zone itself: $matrix holds only the symbol. It can ignore
+     * options that its format cannot express.
+     */
     public function render(Matrix $matrix, RenderOptions $options): string;
 }

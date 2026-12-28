@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes does not change (#41).
 ### Added
 
+- Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
 - The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
   fall back to pure PHP (#159).
 - `EncoderInterface` documents its contract: extra optional parameters are not part of it (#156).

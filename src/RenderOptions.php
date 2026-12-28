@@ -6,6 +6,11 @@ namespace CrazyGoat\ScanMePHP;
 
 class RenderOptions
 {
+    /**
+     * The values have the meaning of the QRCodeConfig parameters with the same names.
+     *
+     * @see QRCodeConfig::__construct()
+     */
     public function __construct(
         public readonly int $margin = 4,
         public readonly ?string $label = null,
