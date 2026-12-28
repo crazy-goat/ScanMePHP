@@ -24,7 +24,12 @@ class FfiLibraryPermissionsTest extends TestCase
         use CrazyGoat\ScanMePHP\FfiEncoder;
 
         $path = FfiEncoder::localBuildPath();
-        (new ReflectionProperty(FfiEncoder::class, 'instances'))->setValue(null, [$path => FFI::cdef()]);
+        try {
+            (new ReflectionProperty(FfiEncoder::class, 'instances'))->setValue(null, [$path => FFI::cdef()]);
+        } catch (FFI\Exception) {
+            echo 'resolved=', FfiEncoder::resolveLibraryPath() === null ? 'no' : 'yes', "\n";
+            exit;
+        }
         echo 'resolved=', FfiEncoder::resolveLibraryPath() === null ? 'no' : 'yes', "\n";
         new FfiEncoder($path);
         echo "explicit=ok\n";
@@ -102,10 +107,26 @@ class FfiLibraryPermissionsTest extends TestCase
         $this->assertLookup(false);
     }
 
-    private function assertLookup(bool $used): void
+    public function testBlockedFfiSkipsWithoutLogging(): void
+    {
+        file_put_contents($this->library, '');
+        chmod($this->library, 0666);
+
+        [$output, $errors] = $this->runLookup(['-d', 'ffi.enable=0']);
+
+        $this->assertSame("resolved=no\n", $output);
+        $this->assertStringNotContainsString('is not used', $errors);
+    }
+
+    /**
+     * @param list<string> $options
+     *
+     * @return array{string, string} stdout and stderr of the lookup script
+     */
+    private function runLookup(array $options = []): array
     {
         $process = proc_open(
-            [PHP_BINARY, '-d', 'display_errors=1', '-d', 'log_errors=1', '-d', 'error_log=', $this->root . '/index.php'],
+            [PHP_BINARY, '-d', 'display_errors=1', '-d', 'log_errors=1', '-d', 'error_log=', ...$options, $this->root . '/index.php'],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
         );
@@ -113,6 +134,13 @@ class FfiLibraryPermissionsTest extends TestCase
         $output = (string) stream_get_contents($pipes[1]);
         $errors = (string) stream_get_contents($pipes[2]);
         $this->assertSame(0, proc_close($process), $output . $errors);
+
+        return [$output, $errors];
+    }
+
+    private function assertLookup(bool $used): void
+    {
+        [$output, $errors] = $this->runLookup();
 
         $this->assertSame('resolved=' . ($used ? 'yes' : 'no') . "\nexplicit=ok\n", $output);
         if ($used) {

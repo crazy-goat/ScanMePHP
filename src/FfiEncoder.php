@@ -89,7 +89,8 @@ class FfiEncoder implements EncoderInterface
      * QRCode::createDefaultEncoder() and NativeEncoder's no-extension fallback.
      * Returns the first usable library path (vendor binary first, then local
      * build), or null when none is available: ext-ffi is absent, ffi.enable blocks
-     * FFI calls here, or no library file can be loaded.
+     * FFI calls here, or no library file can be loaded. A file that other users
+     * can write to is not loaded.
      * The answer, null included, is looked up once per request
      * (once per process in CLI and long-running workers).
      */
@@ -124,11 +125,16 @@ class FfiEncoder implements EncoderInterface
      */
     private static function isLoadable(string $libraryPath): bool
     {
-        if (!self::isAvailable($libraryPath) || self::isWritableByOtherUsers($libraryPath)) {
+        if (!self::isAvailable($libraryPath)) {
             return false;
         }
 
         try {
+            // Throws when FFI is blocked here, before a permission reason is logged.
+            FFI::cdef();
+            if (self::isWritableByOtherUsers($libraryPath)) {
+                return false;
+            }
             self::load($libraryPath);
         } catch (\FFI\Exception) {
             return false;

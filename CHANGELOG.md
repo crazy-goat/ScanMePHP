@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `QRCode` and `NativeEncoder` no longer load an FFI library from the default search paths when
   other users can write to the file, or to its directory without the sticky bit. The next place or
-  encoder is used, and the reason goes to the PHP error log. Not checked on Windows.
+  encoder is used, and the reason goes to the PHP error log when PHP allows FFI. Not checked on Windows.
   `new FfiEncoder($path)` is unchanged (#67).
 
 ### Added

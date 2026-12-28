@@ -653,7 +653,7 @@ too. Parent directories and the file owner are not checked, and the check is not
 
 To see why a library was skipped, look in the PHP error log (`stderr` on the command line, if
 `error_log` is not set). The message starts with `ScanMePHP: FFI library` and names the path to
-fix, for example with `chmod o-w <path>`. A build made with `umask 000`, for example in a Docker
+fix, for example with `chmod o-w <path>`. No message is written when PHP does not allow FFI. A build made with `umask 000`, for example in a Docker
 image, or a mounted directory that shows mode `0777`, is skipped in this way.
 
 This check applies only to the two places above. An `FfiEncoder` that you create yourself loads
