@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ext-imagick`, with colours and labels (also with your own font file). A PDF holds a raster
   image, not vector paths. Images are limited to 10000 pixels per side. When ImageMagick cannot
   write the image, `render()` throws a `RenderException` (#8).
+- Golden file tests for the SVG, HTML and ASCII renderers, and a CRC and zlib test for
+  `PngEncoder` (#135).
+- Tests for `RenderOptions` and `QRCodeConfig::toRenderOptions()` (#138).
 
 ### Changed
 
@@ -48,6 +51,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   error. A colour with a trailing newline is now refused too (#274).
 - `SvgRenderer` draws the label in the foreground colour, or in the background colour with
   `invert`. Before, it was always `#000000` (#53, #87).
+- `PngRenderer` draws `foregroundColor` and `backgroundColor`. Colours other than black and white
+  give a 1-bit palette PNG. It throws `RenderException` for a colour that is not `#RRGGBB`. The
+  output with the default colours does not change (#88).
+- `QRCode` calls the renderer once per instance and keeps the output. `render()`,
+  `getDataUri()`, `toBase64()`, `saveToFile()` and `(string)` use the same output (#113).
 
 ### Deprecated
 
@@ -85,6 +93,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The automatic lookup logs the message and uses the next encoder (#92).
 - `SvgRenderer` shows the label. Before, it was drawn below the viewBox and was never visible.
   With a label, the SVG is now two modules taller. The output without a label does not change (#86).
+- `RenderOptions` and `QRCodeConfig` throw `InvalidConfigurationException` for a negative
+  `margin`. Before, `SvgRenderer` gave a clipped image without an error, `PngRenderer`,
+  `HtmlDivRenderer` and `HtmlTableRenderer` threw `ValueError`, and the ASCII renderers drew no
+  margin without an error (#90).
+- `PngRenderer` and `PngEncoder` throw `RenderException` when zlib cannot compress the image
+  data. Version 0.6.0 threw `\RuntimeException` (#89).
 
 ### Security
 
