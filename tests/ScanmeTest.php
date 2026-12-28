@@ -24,6 +24,7 @@ use CrazyGoat\ScanMePHP\Renderer\Options\SvgOptions;
 use CrazyGoat\ScanMePHP\Scanme;
 use CrazyGoat\ScanMePHP\Symbol;
 use CrazyGoat\ScanMePHP\Symbology;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,7 +54,7 @@ class ScanmeTest extends TestCase
         yield 'ascii dots' => [Format::AsciiDots, 'text/plain'];
     }
 
-    /** @dataProvider formatProvider */
+    #[DataProvider('formatProvider')]
     public function testEveryBuiltInFormatRendersQr(Format $format, string $contentType): void
     {
         $output = $this->scanme->render(self::URL, Symbology::QrCode, $format);
@@ -63,7 +64,7 @@ class ScanmeTest extends TestCase
         $this->assertTrue($this->scanme->supports(Symbology::QrCode, $format));
     }
 
-    /** @dataProvider formatProvider */
+    #[DataProvider('formatProvider')]
     public function testEnumAndStringNameTheSameThing(Format $format, string $contentType): void
     {
         $this->assertSame($contentType, $this->scanme->getContentType($format->value));
@@ -71,6 +72,14 @@ class ScanmeTest extends TestCase
             $this->scanme->render(self::URL, Symbology::QrCode, $format),
             $this->scanme->render(self::URL, 'qrcode', $format->value)
         );
+    }
+
+    /** "0" is not empty data, although empty("0") is true in PHP (#75). */
+    public function testTheZeroPayloadIsNotTreatedAsEmpty(): void
+    {
+        $symbol = $this->scanme->generate('0', Symbology::QrCode);
+
+        $this->assertSame(21, $symbol->getWidth());
     }
 
     public function testGeneratorAliasAndCaseAreResolved(): void

@@ -148,8 +148,6 @@ final class SvgRenderer implements RendererInterface
     {
         $mod = $options->moduleSize;
         $color = $this->escapeColor($options->getEffectiveForegroundColor());
-        $invert = $options->invert;
-
         $outline = '';
         foreach (HexagonLattice::corners(0.0, 0.0) as $index => [$x, $y]) {
             $outline .= ($index === 0 ? 'm' : 'l') . $this->number($x * $mod) . ' ' . $this->number($y * $mod);
@@ -158,7 +156,7 @@ final class SvgRenderer implements RendererInterface
         $path = '';
         foreach ($symbol->rows() as $row => $modules) {
             for ($column = 0, $columns = \strlen($modules); $column < $columns; $column++) {
-                if (($modules[$column] === '1') === $invert) {
+                if ($modules[$column] !== '1') {
                     continue;
                 }
 
@@ -196,7 +194,7 @@ final class SvgRenderer implements RendererInterface
     }
 
     /**
-     * Emit the dark modules (light ones when inverted).
+     * Emit the dark modules.
      *
      * Works on the module string with rows joined by "\n", so one
      * preg_match_all() over the whole symbol yields every run of dark modules
@@ -213,12 +211,9 @@ final class SvgRenderer implements RendererInterface
         $mod = $options->moduleSize;
         $color = $this->escapeColor($options->getEffectiveForegroundColor());
 
+        // invert is applied by the colours alone: the effective colours are
+        // already swapped, so swapping the drawn set too would cancel it out.
         $rows = $symbol->rows();
-        if ($options->invert) {
-            foreach ($rows as $index => $row) {
-                $rows[$index] = strtr($row, '01', '10');
-            }
-        }
 
         // Pixel coordinates as strings, looked up instead of recomputed per module.
         $x = [];

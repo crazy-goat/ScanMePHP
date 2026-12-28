@@ -140,8 +140,8 @@ class HexagonRendererTest extends TestCase
     }
 
     /**
-     * Inverting swaps which modules are drawn, and the bullseye is drawn
-     * either way — it is the finder, not decoration.
+     * Inverting swaps the colours and nothing else (#32): the drawn modules
+     * stay the dark ones, and the bullseye is drawn either way.
      */
     public function testInvertingStillDrawsTheBullseye(): void
     {
@@ -154,7 +154,8 @@ class HexagonRendererTest extends TestCase
             new SvgOptions(moduleSize: 10, invert: true)
         );
 
-        $this->assertSame(substr_count($modules, '0'), substr_count($inverted, 'z'));
+        $this->assertSame(substr_count($modules, '1'), substr_count($inverted, 'z'));
+        $this->assertStringContainsString('<path fill="#FFFFFF"', $inverted);
         $this->assertSame(\count(HexagonLattice::RING_RADII), substr_count($inverted, '<circle'));
     }
 }

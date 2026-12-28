@@ -14,18 +14,23 @@ use FFI;
 class FfiEncoder implements EncoderInterface
 {
     /**
-     * One FFI binding per library path, for the life of the process.
-     *
-     * This is not only an optimisation — though it is one, since FFI::cdef()
-     * re-parses the header and dlopens the library every call. PHP frees a
-     * cdef's type table when its FFI object is collected, so a process that
-     * creates and drops many bindings to the same library can end up reading a
-     * cdata field through a freed type and die with SIGBUS. dlopen is
-     * process-global anyway, so there is nothing to gain from a second binding.
+     * One FFI instance per library path, shared by all encoders, and never freed
+     * while the process runs. Building one per encoder crashed the process (#201,
+     * #254): PHP's FFI caches the struct field it resolved for `$out->size` per
+     * opcode, keyed by the address of the struct type (ext/ffi/ffi.c,
+     * zend_ffi_cdata_read_field). Freeing an FFI frees its types and the cached field
+     * with them; the next FFI::cdef() can put its type at the same address, the cache
+     * hits, and the read goes through a dangling field, returning a garbage size or
+     * segfaulting inside ffi.so. The native library and its unloading are not
+     * involved. Under PHP-FPM the cache is rebuilt for every request, so freeing the
+     * FFI at the end of a request is harmless.
      *
      * @var array<string, FFI>
      */
-    private static array $bindings = [];
+    private static array $instances = [];
+
+    /** False until the first resolveLibraryPath() call; null means "no library". */
+    private static string|false|null $resolvedPath = false;
 
     private readonly FFI $ffi;
 
@@ -41,7 +46,7 @@ class FfiEncoder implements EncoderInterface
             );
         }
 
-        $this->ffi = self::$bindings[$libraryPath] ??= FFI::cdef(
+        $this->ffi = self::$instances[$libraryPath] ??= FFI::cdef(
             (string) file_get_contents(__DIR__ . '/ffi/scanme_qr.h'),
             $libraryPath
         );
@@ -90,8 +95,19 @@ class FfiEncoder implements EncoderInterface
      * QRCode::createDefaultEncoder() and NativeEncoder's no-extension fallback.
      * Returns the first usable library path (vendor binary first, then local
      * build), or null when none is available (including when ext-ffi is absent).
+     * The answer, null included, is looked up once per request
+     * (once per process in CLI and long-running workers).
      */
     public static function resolveLibraryPath(): ?string
+    {
+        if (self::$resolvedPath === false) {
+            self::$resolvedPath = self::findLibraryPath();
+        }
+
+        return self::$resolvedPath;
+    }
+
+    private static function findLibraryPath(): ?string
     {
         $vendorBinary = dirname(__DIR__) . '/../../crazy-goat/scanmephp/ffi-binaries/' . PlatformDetector::getCurrentPlatformBinaryName();
         if (self::isAvailable($vendorBinary)) {

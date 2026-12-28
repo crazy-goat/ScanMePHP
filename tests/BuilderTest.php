@@ -6,6 +6,7 @@ namespace CrazyGoat\ScanMePHP\Tests;
 
 use CrazyGoat\ScanMePHP\Builder;
 use CrazyGoat\ScanMePHP\Exception\BuildException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class BuilderTest extends TestCase
@@ -101,8 +102,8 @@ class BuilderTest extends TestCase
      * Guards the security invariant for all four throw paths, not just the
      * tools-not-available one reached by build() in the test environment.
      *
-     * @dataProvider sanitisedFactoryProvider
      */
+    #[DataProvider('sanitisedFactoryProvider')]
     public function testBuildExceptionFactoriesAreSanitised(string $factory, array $args, string $expectedFragment): void
     {
         /** @var BuildException $e */

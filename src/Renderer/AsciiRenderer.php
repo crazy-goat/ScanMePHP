@@ -60,7 +60,7 @@ final class AsciiRenderer implements RendererInterface
         $rows = $this->expandRows($symbol, $layout);
         $block = $this->style === AsciiStyle::HalfBlocks
             ? $this->halfBlocks($rows, $layout->width, $invert)
-            : $this->fullRows($rows);
+            : $this->fullRows($rows, $invert);
 
         $background = $this->backgroundChar($invert);
         $lineHeight = $this->style === AsciiStyle::HalfBlocks ? 2 : 1;
@@ -99,15 +99,18 @@ final class AsciiRenderer implements RendererInterface
      *
      * @param list<string> $rows
      */
-    private function fullRows(array $rows): string
+    private function fullRows(array $rows, bool $invert): string
     {
         $dark = $this->style === AsciiStyle::Dots ? '●' : '█';
         $block = implode("\n", $rows);
 
-        // Module glyphs do not change with inversion — dark stays dark — so
-        // only the quiet zone flips. A single-byte light glyph goes through the
-        // byte-table strtr(), which is ~100× cheaper than a str_replace() pass.
-        return str_replace('1', $dark, strtr($block, '0', ' '));
+        // Inverted, the glyphs swap: light modules carry the glyph and dark
+        // ones are blank. Flipping only the quiet zone would leave a symbol no
+        // scanner reads. The single-byte blank goes through the byte-table
+        // strtr(), which is ~100× cheaper than a str_replace() pass.
+        [$glyph, $blank] = $invert ? ['0', '1'] : ['1', '0'];
+
+        return str_replace($glyph, $dark, strtr($block, $blank, ' '));
     }
 
     /**

@@ -2,7 +2,7 @@
 
 Benchmark comparing four encoder implementations across QR versions 1–40.
 
-- **Encoder (portable)** — v1–v40, any 64-bit PHP 8.2+. Byte-mode symbols up to v27 take the same bitset fast path as `FastEncoder` (identical output); v28–v40 use the readable scalar pipeline
+- **Encoder (portable)** — v1–v40, any 64-bit PHP 8.4+. Byte-mode symbols up to v27 take the same bitset fast path as `FastEncoder` (identical output); v28–v40 use the readable scalar pipeline
 - **FastEncoder (64-bit)** — monolithic int-packed encoder using int-pair `[$hi, $lo]` rows *and* columns, v1–v27, Byte mode only; penalty rules evaluated bitwise on whole lines
 - **FfiEncoder (native C++)** — C++20 library via PHP FFI, SIMD mask kernel, precomputed RS factor tables, v1–v40, Byte mode only
 - **NativeEncoderExt (php-ext)** — C extension using clib, v1–v40, Byte mode only, requires extension loaded
@@ -38,7 +38,7 @@ Without the JIT (`opcache.jit=off`) the pure-PHP numbers are ~4× higher
 - **Encoder and FastEncoder are now the same speed** for Byte-mode v1–v27: `Encoder` delegates to the bitset fast path and only runs its scalar pipeline for v28–v40
 - The PHP boundary is what separates the two native tiers. Building a size² zval array costs ~3 µs at v10 and ~35 µs at v40, and `unpack()` + `array_values()` in FFI cost ~16 µs at v10. Both native encoders now hand the C library's bytes to `Matrix::fromModuleString()` as a `'0'/'1'` string (FFI: one `strtr()`, ext: one C loop), so FFI encode dropped 3× (v10 24 → 8 µs, v27 113 → 39 µs) and ext another 2 µs (v10 9 → 7 µs)
 - The `'0'/'1'` module string is also what the renderers consume (`Matrix::toModuleString()`, see below), so a string-backed matrix is the cheapest to render as well; pure-PHP matrices build the string once (`implode()` of the `unpack()` ints, ~12 µs at v10) and cache it until the next write
-- All four encoders produce byte-for-byte identical output, verified against nayuki's reference implementation (1772 test cases × 4 encoders), a 1920-matrix mask-penalty equivalence test in `clib/tests`, and random cross-checks PHP ↔ C++ for v1–v40
+- All four encoders produce byte-for-byte identical output, verified against nayuki's reference implementation (every row of `tests/fixtures/qr_reference.csv` × 4 encoders), a 1920-matrix mask-penalty equivalence test in `clib/tests`, and random cross-checks PHP ↔ C++ for v1–v40
 
 ## Renderers
 

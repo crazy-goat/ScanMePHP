@@ -22,6 +22,7 @@ use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
 use CrazyGoat\ScanMePHP\Renderer\RendererInterface;
 use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
 use CrazyGoat\ScanMePHP\Symbol;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -83,7 +84,7 @@ class RendererTest extends TestCase
         yield 'png inverted level 6' => [new PngRenderer(), new PngOptions(moduleSize: 4, invert: true, compressionLevel: 6)];
     }
 
-    /** @dataProvider rendererProvider */
+    #[DataProvider('rendererProvider')]
     public function testAllModuleRepresentationsRenderIdentically(
         RendererInterface $renderer,
         RenderOptionsInterface $options
@@ -121,12 +122,27 @@ class RendererTest extends TestCase
         }
     }
 
-    /** @dataProvider asciiProvider */
-    public function testBlocksMatchPerModuleReference(bool $invert, int $quietZone, int $sideMargin): void
+    /** @return iterable<string, array{AsciiStyle, string, bool, int, int}> */
+    public static function filledAsciiProvider(): iterable
     {
+        foreach ([[AsciiStyle::Blocks, '█'], [AsciiStyle::Dots, '●']] as [$style, $glyph]) {
+            foreach (self::asciiProvider() as $name => [$invert, $quietZone, $sideMargin]) {
+                yield $style->value . ' ' . $name => [$style, $glyph, $invert, $quietZone, $sideMargin];
+            }
+        }
+    }
+
+    #[DataProvider('filledAsciiProvider')]
+    public function testFilledAsciiStylesMatchPerModuleReference(
+        AsciiStyle $style,
+        string $glyph,
+        bool $invert,
+        int $quietZone,
+        int $sideMargin,
+    ): void {
         [$symbol] = $this->symbols();
         $options = new AsciiOptions(quietZone: $quietZone, invert: $invert, label: 'Ref', sideMargin: $sideMargin);
-        $background = $invert ? '█' : ' ';
+        $background = $invert ? $glyph : ' ';
         $size = $symbol->getWidth();
         $width = $size + 2 * $quietZone + 2 * $sideMargin;
 
@@ -134,7 +150,8 @@ class RendererTest extends TestCase
         for ($y = 0; $y < $size; $y++) {
             $line = str_repeat($background, $quietZone + $sideMargin);
             for ($x = 0; $x < $size; $x++) {
-                $line .= $symbol->get($x, $y) ? '█' : ' ';
+                // Inverted, the dark modules are blank and the light ones carry the glyph.
+                $line .= $symbol->get($x, $y) !== $invert ? $glyph : ' ';
             }
             $lines[] = $line . str_repeat($background, $quietZone + $sideMargin);
         }
@@ -146,11 +163,11 @@ class RendererTest extends TestCase
 
         $this->assertSame(
             implode("\n", $lines),
-            (new AsciiRenderer(AsciiStyle::Blocks))->render($symbol, $options)
+            (new AsciiRenderer($style))->render($symbol, $options)
         );
     }
 
-    /** @dataProvider asciiProvider */
+    #[DataProvider('asciiProvider')]
     public function testHalfBlocksMatchPerModuleReference(bool $invert, int $quietZone, int $sideMargin): void
     {
         [$symbol] = $this->symbols();
@@ -273,6 +290,25 @@ class RendererTest extends TestCase
         $this->assertStringNotContainsString('rx="1.5"', $plain);
     }
 
+    /**
+     * The body itself must differ between the two polarities. Comparing the
+     * whole output is not enough: the quiet zone flips anyway, so a symbol
+     * with an unchanged body would still differ (#32).
+     */
+    public function testInvertedAsciiBodyDiffersFromTheNormalOne(): void
+    {
+        [$symbol] = $this->symbols();
+
+        foreach (AsciiStyle::cases() as $style) {
+            $renderer = new AsciiRenderer($style);
+            $this->assertNotSame(
+                $renderer->render($symbol, new AsciiOptions(quietZone: 0)),
+                $renderer->render($symbol, new AsciiOptions(quietZone: 0, invert: true)),
+                sprintf('%s renders the same body inverted', $style->value)
+            );
+        }
+    }
+
     public function testSvgRoundedAndDotDrawOneElementPerDarkModule(): void
     {
         [$symbol] = $this->symbols();
@@ -296,19 +332,44 @@ class RendererTest extends TestCase
         );
     }
 
-    public function testSvgInvertedDrawsLightModules(): void
+    /** @return iterable<string, array{bool, string, string}> */
+    public static function svgPolarityProvider(): iterable
     {
-        [$symbol] = $this->symbols();
-        $svg = (new SvgRenderer())->render($symbol, new SvgOptions(quietZone: 0, invert: true));
+        // invert, effective foreground, effective background
+        yield 'normal' => [false, '#000000', '#FFFFFF'];
+        yield 'inverted' => [true, '#FFFFFF', '#000000'];
+    }
 
-        preg_match('/<path fill="#FFFFFF" d="([^"]*)"/', $svg, $m);
+    /**
+     * Invert swaps the colours, not the set of drawn modules. Swapping both
+     * cancels out and leaves dark modules black either way (#32).
+     */
+    #[DataProvider('svgPolarityProvider')]
+    public function testSvgInvertSwapsColoursAndStillDrawsTheDarkModules(
+        bool $invert,
+        string $foreground,
+        string $background,
+    ): void {
+        [$symbol] = $this->symbols();
+        $svg = (new SvgRenderer())->render($symbol, new SvgOptions(quietZone: 0, invert: $invert));
+        $side = $symbol->getWidth() * 10;
+
+        $this->assertStringContainsString(
+            sprintf('<rect width="%d" height="%d" fill="%s"/>', $side, $side, $background),
+            $svg
+        );
+
+        preg_match(sprintf('/<path fill="%s" d="([^"]*)"/', preg_quote($foreground, '/')), $svg, $m);
+        $this->assertNotEmpty($m, 'the module path uses the effective foreground');
         preg_match_all('/M(\d+) (\d+)h(\d+)/', $m[1], $runs, PREG_SET_ORDER);
+        $covered = 0;
         foreach ($runs as [, $px, $py, $pw]) {
             for ($i = 0; $i < (int) $pw / 10; $i++) {
-                $this->assertFalse($symbol->get((int) $px / 10 + $i, (int) $py / 10));
+                $this->assertTrue($symbol->get((int) $px / 10 + $i, (int) $py / 10));
+                $covered++;
             }
         }
-        $this->assertNotEmpty($runs);
+        $this->assertSame(substr_count($symbol->toModuleString(), '1') - 3 * self::FINDER_DARK, $covered);
     }
 
     public function testSvgTextGetsItsOwnSpaceBelowTheQuietZone(): void

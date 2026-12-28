@@ -1,9 +1,7 @@
-/vendor/*
-!/vendor/crazy-goat/scanmephp/ffi-binaries/.gitkeep
+/vendor/
 /.idea/
 /.phpunit.cache/
 composer.lock
-/docs/
 /.worktrees/
 /clib/build/
 /clib/build-*/
@@ -20,7 +18,11 @@ review-reports/
 # Assembled by bin/build-ext-mirror.sh; the published copy lives in crazy-goat/qrcode-ext.
 /build/
 
-# Barcode decoders for the round-trip suite; `composer decoders:install` rebuilds it.
+# Python virtualenv of `composer decoders:install`
 /.decoders/
-
 __pycache__/
+
+# Worktree process files (bin/worktree.sh)
+/findings.md
+/review.md
+/.env.worktree
