@@ -205,14 +205,18 @@ class Matrix
     public function getRawData(): array
     {
         $this->normalize();
-        // Writes keep the indices 0 to size*size-1, so this does not copy the array.
-        return array_values($this->data);
+        // Not array_values(): a caller can set the correct keys in another insertion order.
+        /** @var list<bool> $data */
+        $data = $this->data;
+
+        return $data;
     }
 
     /**
      * Set the raw flat data array. For high-performance bulk operations.
+     * The values are not converted.
      *
-     * @param list<bool|int> $data
+     * @param array<int, bool> $data One value for each key [y * size + x], in any order
      */
     public function setRawData(array $data): void
     {

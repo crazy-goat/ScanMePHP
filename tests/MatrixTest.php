@@ -209,6 +209,22 @@ final class MatrixTest extends TestCase
         self::assertSame(str_repeat('0', 441), $matrix->toModuleString());
     }
 
+    public function testRawDataKeepsItsKeysInAnyInsertionOrder(): void
+    {
+        $data = [];
+        for ($x = 0; $x < 21; $x++) {
+            for ($y = 0; $y < 21; $y++) {
+                $data[$y * 21 + $x] = $x === 3 && $y === 0;
+            }
+        }
+        $matrix = new Matrix(1);
+        $matrix->setRawData($data);
+
+        self::assertTrue($matrix->get(3, 0));
+        self::assertTrue($matrix->getRawData()[3]);
+        self::assertFalse($matrix->getRawData()[3 * 21]);
+    }
+
     public function testCloneOfASubclassIsAPlainMatrix(): void
     {
         $matrix = new class (1) extends Matrix {

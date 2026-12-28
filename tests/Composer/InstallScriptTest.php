@@ -226,6 +226,7 @@ class InstallScriptTest extends TestCase
         $version = InstallScript::getPackageVersion($this->tempDir);
         $this->assertEquals('0.4.4', $version);
     }
+
     /** A deleted working directory makes getcwd() return false. A new process keeps ours as it is. */
     public function testProjectRootFallsBackWhenTheWorkingDirectoryIsGone(): void
     {
@@ -246,5 +247,4 @@ class InstallScriptTest extends TestCase
         $this->assertSame(0, $status, implode("\n", $output));
         $this->assertStringEndsWith('/../../..', implode("\n", $output));
     }
-
 }
