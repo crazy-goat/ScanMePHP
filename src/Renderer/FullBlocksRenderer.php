@@ -15,10 +15,8 @@ class FullBlocksRenderer extends AbstractAsciiRenderer
 
         // Exactly one inversion: the glyphs. Swapping only the quiet zone would
         // leave the body exactly as it was, giving a dark quiet zone around a
-        // normally polarised symbol — dark modules on a light field, which no
-        // scanner reads. The quiet zone follows the new polarity ('█', the dark
-        // glyph's counterpart), so the quiet zone is light on the dark field and
-        // dark on the light one.
+        // normally polarised symbol, which no scanner reads. The quiet zone is
+        // filled with the current background's glyph, so it always matches the field.
         return $this->renderRows(
             $matrix,
             $options,

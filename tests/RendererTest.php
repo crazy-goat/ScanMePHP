@@ -79,47 +79,35 @@ class RendererTest extends TestCase
         }
     }
 
-    #[DataProvider('asciiProvider')]
-    public function testFullBlocksMatchesPerModuleReference(bool $invert, int $margin, int $sideMargin): void
+    /** @return iterable<string, array{string, string, bool, int, int}> */
+    public static function filledAsciiProvider(): iterable
     {
-        [$matrix] = $this->matrices();
-        $options = new RenderOptions(margin: $margin, label: 'Ref', invert: $invert);
-        $bg = $invert ? '█' : ' ';
-        $size = $matrix->getSize();
-
-        $lines = array_fill(0, $margin, str_repeat($bg, $size + 2 * $sideMargin));
-        for ($y = 0; $y < $size; $y++) {
-            $line = str_repeat($bg, $sideMargin);
-            for ($x = 0; $x < $size; $x++) {
-                // Inverted renders the dark modules as spaces, not as '█':
-                // drawing them unchanged left the body identical to the
-                // non-inverted output and the symbol unreadable (#32).
-                $line .= $matrix->get($x, $y) !== $invert ? '█' : ' ';
+        foreach ([FullBlocksRenderer::class => '█', SimpleRenderer::class => '●'] as $renderer => $glyph) {
+            foreach (self::asciiProvider() as $name => [$invert, $margin, $sideMargin]) {
+                yield $renderer . ' ' . $name => [$renderer, $glyph, $invert, $margin, $sideMargin];
             }
-            $lines[] = $line . str_repeat($bg, $sideMargin);
         }
-        $lines[] = str_repeat($bg, $size + 2 * $sideMargin);
-        $lines[] = $this->centre(' Ref ', $size + 2 * $sideMargin, $bg);
-        for ($i = 0; $i < $margin; $i++) {
-            $lines[] = str_repeat($bg, $size + 2 * $sideMargin);
-        }
-
-        $this->assertSame(implode("\n", $lines), (new FullBlocksRenderer($sideMargin))->render($matrix, $options));
     }
 
-    /** @dataProvider asciiProvider */
-    public function testSimpleMatchesPerModuleReference(bool $invert, int $margin, int $sideMargin): void
-    {
+    #[DataProvider('filledAsciiProvider')]
+    public function testFilledAsciiRenderersMatchPerModuleReference(
+        string $renderer,
+        string $glyph,
+        bool $invert,
+        int $margin,
+        int $sideMargin,
+    ): void {
         [$matrix] = $this->matrices();
         $options = new RenderOptions(margin: $margin, label: 'Ref', invert: $invert);
-        $bg = $invert ? '●' : ' ';
+        $bg = $invert ? $glyph : ' ';
         $size = $matrix->getSize();
 
         $lines = array_fill(0, $margin, str_repeat($bg, $size + 2 * $sideMargin));
         for ($y = 0; $y < $size; $y++) {
             $line = str_repeat($bg, $sideMargin);
             for ($x = 0; $x < $size; $x++) {
-                $line .= $matrix->get($x, $y) !== $invert ? '●' : ' ';
+                // Inverted, the dark modules are spaces and the light ones carry the glyph.
+                $line .= $matrix->get($x, $y) !== $invert ? $glyph : ' ';
             }
             $lines[] = $line . str_repeat($bg, $sideMargin);
         }
@@ -129,7 +117,7 @@ class RendererTest extends TestCase
             $lines[] = str_repeat($bg, $size + 2 * $sideMargin);
         }
 
-        $this->assertSame(implode("\n", $lines), (new SimpleRenderer($sideMargin))->render($matrix, $options));
+        $this->assertSame(implode("\n", $lines), (new $renderer($sideMargin))->render($matrix, $options));
     }
 
     #[DataProvider('asciiProvider')]
@@ -258,9 +246,8 @@ class RendererTest extends TestCase
      * invert swaps the colours, not the set. Swapping both cancelled out and
      * left dark modules black either way, which a test asserting only "the
      * output changed" could not see (#32).
-     *
-     * @dataProvider svgPolarityProvider
      */
+    #[DataProvider('svgPolarityProvider')]
     public function testSvgInvertSwapsColoursAndStillDrawsTheDarkModules(bool $invert, string $foreground, string $background): void
     {
         [$matrix] = $this->matrices();
@@ -290,6 +277,21 @@ class RendererTest extends TestCase
         }
         // Same count as the non-inverted render: the drawn set does not change.
         $this->assertSame(substr_count($matrix->toModuleString(), '1') - 3 * 33, $covered);
+    }
+
+    public function testSvgLabelUsesTheEffectiveForegroundColour(): void
+    {
+        [$matrix] = $this->matrices();
+
+        $normal = (new SvgRenderer(10))->render($matrix, new RenderOptions(label: 'Scan'));
+        $this->assertStringContainsString('fill="#000000">Scan</text>', $normal);
+
+        $inverted = (new SvgRenderer(10))->render($matrix, new RenderOptions(label: 'Dark Mode', invert: true));
+        $this->assertStringContainsString(
+            'fill="#FFFFFF">Dark Mode</text>',
+            $inverted,
+            'the label must use the effective foreground, or it is invisible on the inverted background'
+        );
     }
 
     public function testSvgRoundedAndDotDrawOneElementPerDarkModule(): void
