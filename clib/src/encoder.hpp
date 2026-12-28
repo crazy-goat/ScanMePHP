@@ -22,7 +22,6 @@ int encode_into(QRMatrix& m, const char* data, size_t len, ECL ecl);
 // have room for size*size + 8 bytes (the expansion writes 8 modules at a time
 // and may spill up to 7 bytes past the last row).
 void matrix_to_bytes(const QRMatrix& m, uint8_t* out);
-EncodeResult encode_forced_mask(const char* data, size_t len, ECL ecl, int mask);
 EncodeResult encode_for_debug(const char* data, size_t len, ECL ecl, int penalties_out[8]);
 
 // Per-stage timings (microseconds) — used by bench/ to attribute cost.
