@@ -806,6 +806,7 @@ Without the decoder these tests are skipped. With `SCANME_REQUIRE_DECODER=1` (CI
 The FFI tests look for the native library [in the same places as `QRCode`](#ffi-library-search-paths).
 Without `ext-ffi` or the [built library](#building-the-c-library-optional) they are skipped.
 With `SCANME_REQUIRE_FFI=1` (CI) they fail.
+On macOS a separate CI workflow runs them on pushes to `main` and once a week, not on pull requests.
 If `clib/build/` exists but `QRCode` cannot use the library in it, the suite fails (not on Windows).
 
 The `NativeEncoder` tests are skipped without the `scanmeqr` extension. With

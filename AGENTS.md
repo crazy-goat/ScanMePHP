@@ -166,7 +166,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to 
 (`bin/lint.sh`), `test` on PHP 8.4 and 8.5 (C++ tests, extension build, PHPUnit) and
 `windows-path` (only the build-tool detection on Windows). The PHP 8.4 `test` job also fails when the
 line coverage of `src/` is below the minimum in `ci.yml` (`bin/check-coverage.php`).
-The required check is `ci-ok`. `release-build.yml` builds the binaries and creates the GitHub
+The required check is `ci-ok`. `macos.yml` builds the library and runs PHPUnit on macOS on
+pushes to `main`, weekly and on demand; it fails when an FFI test is skipped and is not a part of
+`ci-ok`. `release-build.yml` builds the binaries and creates the GitHub
 Release when a `v*` tag is pushed.
 
 ## Workflow
