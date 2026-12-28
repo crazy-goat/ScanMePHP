@@ -573,7 +573,7 @@ composer test
 ```
 
 `tests/DecoderRoundTripTest.php` decodes rendered codes with
-[zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). It needs Python 3.12 or newer:
+[zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). It needs Python 3.11 or newer:
 
 ```bash
 composer decoders:install   # creates the .decoders/ virtualenv

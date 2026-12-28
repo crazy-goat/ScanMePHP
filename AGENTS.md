@@ -15,7 +15,7 @@ composer test            # OR: vendor/bin/phpunit
 vendor/bin/phpunit --filter testBasicAsciiQrCode
 vendor/bin/phpunit tests/QRCodeTest.php
 
-# Decoder round-trip tests (Python 3.12+, installs into .decoders/). Skipped without it,
+# Decoder round-trip tests (Python 3.11+, installs into .decoders/). Skipped without it,
 # unless SCANME_REQUIRE_DECODER=1 (CI)
 composer decoders:install
 

@@ -1,4 +1,4 @@
-# Pinned; installed into .decoders/ by `composer decoders:install`. Needs Python 3.12+.
+# Pinned; installed into .decoders/ by `composer decoders:install`. Needs Python 3.11+.
 zxing-cpp==3.2.2
 pillow==13.0.0
 qrcodegen==1.8.0
