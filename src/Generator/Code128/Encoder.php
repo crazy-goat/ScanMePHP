@@ -170,17 +170,17 @@ final class Encoder
         $suffix[$length] = [0, 0];
 
         for ($position = $length - 1; $position >= 0; $position--) {
+            $costs = [self::IMPOSSIBLE, self::IMPOSSIBLE];
             foreach ([false, true] as $inSetC) {
-                $best = self::IMPOSSIBLE;
                 foreach ($this->moves($data, $position, $inSetC) as [$values, $next, $nextInSetC]) {
                     $rest = $suffix[$next][$nextInSetC ? 1 : 0];
                     if ($rest < self::IMPOSSIBLE) {
-                        $best = min($best, \count($values) + $rest);
+                        $costs[(int) $inSetC] = min($costs[(int) $inSetC], \count($values) + $rest);
                     }
                 }
-
-                $suffix[$position][$inSetC ? 1 : 0] = $best;
             }
+
+            $suffix[$position] = [$costs[0], $costs[1]];
         }
 
         return $suffix;

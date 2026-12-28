@@ -127,6 +127,7 @@ class DataMatrixTest extends TestCase
 
         $bits = $spec->totalWords() * 8;
         $this->assertCount($bits, $seen, 'every codeword bit must be placed');
+        $this->assertNotEmpty($seen);
         $this->assertSame($bits - 1, max(array_keys($seen)), 'and no bit beyond the last codeword');
         $this->assertSame(
             $spec->mappingRows() * $spec->mappingCols() - $bits,
@@ -300,7 +301,7 @@ class DataMatrixTest extends TestCase
             }
         }
 
-        return $codewords;
+        return array_values($codewords);
     }
 
     /**

@@ -171,7 +171,7 @@ final class CodeSets
             return [self::LATCH_B];
         }
 
-        return [self::SHIFT[$to], self::SHIFT[$to]];
+        return [self::shiftCodeword($to), self::shiftCodeword($to)];
     }
 
     /**
@@ -190,7 +190,12 @@ final class CodeSets
             return $from === self::A ? self::SHIFT_B : null;
         }
 
-        return $from === $to ? null : self::SHIFT[$to];
+        return $from === $to ? null : self::shiftCodeword($to);
+    }
+
+    private static function shiftCodeword(int $set): int
+    {
+        return self::SHIFT[$set] ?? throw new \LogicException(sprintf('code set %d has no shift codeword', $set));
     }
 
     /** @return array<int, array<int, int>> */

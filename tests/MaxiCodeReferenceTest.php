@@ -63,7 +63,7 @@ class MaxiCodeReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$payloadHex, $mode, $modules] = $row;
+            [$payloadHex, $mode, $modules] = array_map(strval(...), $row);
             $payload = hex2bin($payloadHex);
             self::assertIsString($payload);
 
@@ -110,7 +110,7 @@ class MaxiCodeReferenceTest extends TestCase
     {
         $rows = [];
         foreach (self::referenceProvider() as $hex => $row) {
-            $rows[$hex] = $row;
+            $rows[$hex] = array_map(strval(...), $row);
         }
 
         foreach (self::ENCODERS_DISAGREE as $hex) {

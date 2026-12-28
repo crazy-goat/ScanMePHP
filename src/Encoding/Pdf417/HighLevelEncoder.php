@@ -361,9 +361,6 @@ final class HighLevelEncoder
         foreach ($steps as [, , $position, $kind, $payload]) {
             switch ($kind) {
                 case 'char':
-                    $this->openRun($runs, 'text')['codes'][] = $payload;
-
-                    break;
                 case 'shift':
                 case 'latch':
                     foreach ((array) $payload as $code) {
@@ -372,7 +369,7 @@ final class HighLevelEncoder
 
                     break;
                 case 'byte-shift':
-                    $runs[] = ['kind' => 'raw', 'codes' => [self::SHIFT_BYTE, $payload], 'data' => ''];
+                    $runs[] = ['kind' => 'raw', 'codes' => [self::SHIFT_BYTE, ...(array) $payload], 'data' => ''];
 
                     break;
                 case 'latch-text':
@@ -389,7 +386,7 @@ final class HighLevelEncoder
                     break;
                 case 'digit':
                 case 'byte':
-                    $runs[\count($runs) - 1]['data'] .= $data[$position];
+                    $this->openRun($runs, $kind === 'digit' ? 'numeric' : 'byte')['data'] .= $data[$position];
 
                     break;
             }

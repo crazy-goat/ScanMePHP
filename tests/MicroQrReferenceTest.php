@@ -46,7 +46,7 @@ class MicroQrReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$data, $version, $ecc, $mask, $segments, $modules] = $row;
+            [$data, $version, $ecc, $mask, $segments, $modules] = array_map(strval(...), $row);
             yield "{$version}-{$ecc} {$data}" => [$data, $version, $ecc, (int) $mask, $segments, $modules];
         }
 

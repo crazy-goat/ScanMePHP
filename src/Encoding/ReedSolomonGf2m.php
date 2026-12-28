@@ -70,7 +70,7 @@ final class ReedSolomonGf2m
 
         $x = 1;
         for ($i = 0; $i < $this->order - 1; $i++) {
-            $this->exp[$i] = $x;
+            $this->exp[] = $x;
             $this->log[$x] = $i;
             $x <<= 1;
             if (($x & $this->order) !== 0) {
@@ -78,7 +78,7 @@ final class ReedSolomonGf2m
             }
         }
         for ($i = $this->order - 1; $i < 2 * ($this->order - 1); $i++) {
-            $this->exp[$i] = $this->exp[$i - ($this->order - 1)];
+            $this->exp[] = $this->exp[$i - ($this->order - 1)];
         }
     }
 
@@ -115,7 +115,7 @@ final class ReedSolomonGf2m
             }
         }
 
-        return $remainder;
+        return array_values($remainder);
     }
 
     /** @return list<int> Coefficients, lowest degree first */
@@ -136,7 +136,7 @@ final class ReedSolomonGf2m
             $polynomial[0] = $this->multiply($polynomial[0], $root);
         }
 
-        return $this->generators[$degree] = $polynomial;
+        return $this->generators[$degree] = array_values($polynomial);
     }
 
     private function multiply(int $a, int $b): int

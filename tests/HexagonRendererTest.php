@@ -12,6 +12,7 @@ use CrazyGoat\ScanMePHP\Renderer\Options\PngOptions;
 use CrazyGoat\ScanMePHP\Renderer\Options\SvgOptions;
 use CrazyGoat\ScanMePHP\Scanme;
 use CrazyGoat\ScanMePHP\Symbology;
+use CrazyGoat\ScanMePHP\Tests\Support\PngHeader;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -124,7 +125,8 @@ class HexagonRendererTest extends TestCase
         $mod = 10;
 
         $svg = $this->scanme->renderSymbol($symbol, Format::Svg, new SvgOptions(moduleSize: $mod));
-        preg_match('/viewBox="0 0 (\d+) (\d+)"/', $svg, $box);
+        $this->assertSame(1, preg_match('/viewBox="0 0 (\d+) (\d+)"/', $svg, $box));
+        $this->assertTrue(isset($box[1], $box[2]));
 
         $expectedWidth = (Specs::COLUMNS + 2) * $mod;
         $expectedHeight = (int) ceil((HexagonLattice::height(Specs::ROWS) + 2) * $mod);
@@ -134,7 +136,7 @@ class HexagonRendererTest extends TestCase
         $this->assertLessThan((Specs::ROWS + 2) * $mod, (int) $box[2], 'stacked rows would be taller than this');
 
         $png = $this->scanme->renderSymbol($symbol, Format::Png, new PngOptions(moduleSize: $mod));
-        $header = unpack('Nwidth/Nheight', substr($png, 16, 8));
+        $header = PngHeader::size($png);
         $this->assertSame($expectedWidth, $header['width'], 'both renderers agree on the geometry');
         $this->assertSame($expectedHeight, $header['height']);
     }

@@ -160,14 +160,14 @@ final class Charset
             }
 
             $encoded = self::EXTENDED[$byte];
-            if (\strlen($encoded) === 2) {
-                $values[] = self::FIRST_SHIFT + strpos(self::SHIFTS, $encoded[0]);
-                $values[] = strpos(self::CHARACTERS, $encoded[1]);
+            if (isset($encoded[1])) {
+                $values[] = self::FIRST_SHIFT + self::position(self::SHIFTS, $encoded[0]);
+                $values[] = self::position(self::CHARACTERS, $encoded[1]);
 
                 continue;
             }
 
-            $values[] = strpos(self::CHARACTERS, $encoded);
+            $values[] = self::position(self::CHARACTERS, $encoded);
         }
 
         // C first, then K over the data with C already on the end. Both are
@@ -258,5 +258,14 @@ final class Charset
         // No inter-character gap: every pattern opens on a bar and closes on a
         // space, so they butt together.
         return \strlen(self::GUARD) * 2 + $characters * 9 + \strlen(self::TERMINATOR);
+    }
+
+    private static function position(string $characters, string $character): int
+    {
+        $position = strpos($characters, $character);
+
+        return $position === false
+            ? throw new \LogicException('the Code 93 tables do not agree')
+            : $position;
     }
 }

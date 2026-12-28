@@ -13,6 +13,7 @@ use CrazyGoat\ScanMePHP\Renderer\Options\PngOptions;
 use CrazyGoat\ScanMePHP\Scanme;
 use CrazyGoat\ScanMePHP\Symbol;
 use CrazyGoat\ScanMePHP\Symbology;
+use CrazyGoat\ScanMePHP\Tests\Support\PngHeader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -441,8 +442,8 @@ class LinearSymbologyTest extends TestCase
             new PngOptions(moduleSize: 2, showText: false)
         );
 
-        $bare = unpack('Nwidth/Nheight', substr($withoutText, 16, 8));
-        $printed = unpack('Nwidth/Nheight', substr($withText, 16, 8));
+        $bare = PngHeader::size($withoutText);
+        $printed = PngHeader::size($withText);
 
         $this->assertSame((95 + 11 + 7) * 2, $bare['width']);
         $this->assertSame(69 * 2, $bare['height'], 'bars plus the guard descent');
@@ -457,7 +458,9 @@ class LinearSymbologyTest extends TestCase
         $dark = 0;
         for ($y = $bare['height'] + 2; $y < $printed['height']; $y++) {
             for ($x = 0; $x < $printed['width']; $x++) {
-                if (imagecolorsforindex($image, imagecolorat($image, $x, $y))['red'] < 128) {
+                $index = imagecolorat($image, $x, $y);
+                self::assertNotFalse($index);
+                if (imagecolorsforindex($image, $index)['red'] < 128) {
                     $dark++;
                 }
             }
@@ -501,8 +504,8 @@ class LinearSymbologyTest extends TestCase
         $short = $scanme->renderSymbol($symbol, Format::Png, new PngOptions(moduleSize: 1, barHeight: 20, showText: false));
         $tall = $scanme->renderSymbol($symbol, Format::Png, new PngOptions(moduleSize: 1, barHeight: 80, showText: false));
 
-        $this->assertSame(20, unpack('Nwidth/Nheight', substr($short, 16, 8))['height']);
-        $this->assertSame(80, unpack('Nwidth/Nheight', substr($tall, 16, 8))['height']);
+        $this->assertSame(20, PngHeader::size($short)['height']);
+        $this->assertSame(80, PngHeader::size($tall)['height']);
         // The guard descent keeps its share of the height rather than being
         // flattened away by the override.
         $this->assertSame(95, $symbol->getWidth(), 'the modules are untouched either way');

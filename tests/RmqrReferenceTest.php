@@ -46,7 +46,7 @@ class RmqrReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$data, $size, $ecc, $segments, $modules] = $row;
+            [$data, $size, $ecc, $segments, $modules] = array_map(strval(...), $row);
             yield "{$size}-{$ecc} {$data}" => [$data, $size, $ecc, $segments, $modules];
         }
 

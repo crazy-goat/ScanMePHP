@@ -59,7 +59,7 @@ final readonly class Scanme
         string|Format $format,
         OptionsInterface ...$options
     ): string {
-        [$generatorOptions, $renderOptions] = $this->routeOptions($options);
+        [$generatorOptions, $renderOptions] = $this->routeOptions(array_values($options));
 
         $symbol = $this->generateWith($data, $generator, $generatorOptions);
 
@@ -77,7 +77,7 @@ final readonly class Scanme
      */
     public function generate(string $data, string|Symbology $generator, OptionsInterface ...$options): Symbol
     {
-        [$generatorOptions, $renderOptions] = $this->routeOptions($options);
+        [$generatorOptions, $renderOptions] = $this->routeOptions(array_values($options));
 
         if ($renderOptions instanceof \CrazyGoat\ScanMePHP\Options\RenderOptionsInterface && !$renderOptions instanceof GeneratorOptionsInterface) {
             throw UnsupportedOptionsException::notApplicable($renderOptions::class, 'generating without rendering');

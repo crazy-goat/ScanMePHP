@@ -239,7 +239,8 @@ final class Specs
 
     public static function countBits(int $index, Mode $mode): int
     {
-        return self::COUNT_BITS[$mode->value][$index];
+        return self::COUNT_BITS[$mode->value][$index]
+            ?? throw new \LogicException('rMQR has no count width for this mode');
     }
 
     /**

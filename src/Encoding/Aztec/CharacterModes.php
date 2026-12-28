@@ -183,9 +183,9 @@ final class CharacterModes
             $queue = [$from];
 
             while ($queue !== []) {
-                usort($queue, static fn (int $a, int $b): int => $best[$a][0] <=> $best[$b][0]);
+                usort($queue, static fn (int $a, int $b): int => ($best[$a][0] ?? 0) <=> ($best[$b][0] ?? 0));
                 $mode = array_shift($queue);
-                [$bits, $codes] = $best[$mode];
+                [$bits, $codes] = $best[$mode] ?? throw new \LogicException('a queued mode has no route');
 
                 foreach (self::LATCH[$mode] as $next => $code) {
                     $cost = $bits + self::WIDTH[$mode];

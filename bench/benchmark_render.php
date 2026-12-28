@@ -105,7 +105,9 @@ $optionsFor = static function (RendererInterface $renderer): ?AbstractRenderOpti
 
     // The ASCII renderers fix module size at 1 — a character cell is a module —
     // so their bag takes no size to set.
-    return $class === AsciiOptions::class ? new AsciiOptions() : new $class(moduleSize: 4);
+    $options = $class === AsciiOptions::class ? new AsciiOptions() : new $class(moduleSize: 4);
+
+    return $options instanceof AbstractRenderOptions ? $options : null;
 };
 
 /** Steady-state per-call cost in microseconds, warmed up and with GC settled. */

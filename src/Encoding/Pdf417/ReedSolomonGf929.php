@@ -72,10 +72,10 @@ final class ReedSolomonGf929
             }
         }
 
-        return array_map(
+        return array_values(array_map(
             static fn (int $coefficient): int => (self::MODULUS - $coefficient % self::MODULUS) % self::MODULUS,
             $remainder,
-        );
+        ));
     }
 
     /**
@@ -105,7 +105,7 @@ final class ReedSolomonGf929
             );
         }
 
-        return $this->generators[$degree] = $polynomial;
+        return $this->generators[$degree] = array_values($polynomial);
     }
 
     private function power(int $exponent): int

@@ -61,7 +61,7 @@ class AztecReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$payloadHex, $size, $layers, $kind, $dataWords, , $modules] = $row;
+            [$payloadHex, $size, $layers, $kind, $dataWords, , $modules] = array_map(strval(...), $row);
             $payload = hex2bin($payloadHex);
             self::assertIsString($payload);
 
@@ -121,14 +121,14 @@ class AztecReferenceTest extends TestCase
     {
         $rows = [];
         foreach (self::referenceProvider() as $hex => $row) {
-            $rows[$hex] = $row;
+            $rows[$hex] = array_map(strval(...), $row);
         }
 
         foreach (self::ENCODERS_DISAGREE as $hex) {
             $this->assertArrayHasKey($hex, $rows, "{$hex} is listed as divergent but is not in the fixture");
 
             [$payload, $size, , , , $modules] = $rows[$hex];
-            $symbol = Scanme::create()->generate($payload, Symbology::Aztec, new AztecOptions(size: $size));
+            $symbol = Scanme::create()->generate($payload, Symbology::Aztec, new AztecOptions(size: (int) $size));
 
             $this->assertNotSame(
                 $modules,

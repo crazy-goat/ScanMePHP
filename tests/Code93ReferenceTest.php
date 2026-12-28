@@ -34,7 +34,7 @@ class Code93ReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$hex, $modules] = $row;
+            [$hex, $modules] = array_map(strval(...), $row);
             $data = hex2bin($hex);
             self::assertIsString($data);
             yield $hex => [$data, $modules];
@@ -63,7 +63,7 @@ class Code93ReferenceTest extends TestCase
             }
 
             // Characters between the guards, the check pair included.
-            $characterCounts[(\strlen($modules) - 19) / 9] = true;
+            $characterCounts[intdiv(\strlen($modules) - 19, 9)] = true;
         }
 
         $this->assertCount(128, $bytes, 'an ASCII byte has no reference symbol');

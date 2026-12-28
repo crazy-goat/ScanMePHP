@@ -189,7 +189,7 @@ final readonly class Layout
             $map[$baseCentre + $i] = $centre + $offset + 1;
         }
 
-        return $map;
+        return array_values($map);
     }
 
     /**

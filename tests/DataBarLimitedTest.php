@@ -243,6 +243,7 @@ class DataBarLimitedTest extends TestCase
 
             $this->assertCount(7, $half, "half {$index} is not seven widths");
             $this->assertSame(9, array_sum($half), "half {$index} is not nine modules");
+            $this->assertNotEmpty($half);
             $this->assertLessThanOrEqual(3, max($half), "half {$index} has an element wider than three");
             $this->assertSame(1, $half[6], "half {$index} does not end narrow");
 
@@ -275,7 +276,8 @@ class DataBarLimitedTest extends TestCase
         for ($value = 0; $value < $count; $value++) {
             $widths = Patterns::widths($value, $modules, 7, $widest, $requireNarrow);
 
-            if (array_sum($widths) !== $modules
+            if ($widths === []
+                || array_sum($widths) !== $modules
                 || max($widths) > $widest
                 || ($requireNarrow && !\in_array(1, $widths, true))
             ) {

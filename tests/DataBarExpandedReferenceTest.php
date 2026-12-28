@@ -43,7 +43,7 @@ class DataBarExpandedReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$data, $modules] = $row;
+            [$data, $modules] = array_map(strval(...), $row);
             yield $data => [$data, $modules];
         }
 

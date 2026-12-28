@@ -428,6 +428,7 @@ class RmqrTest extends TestCase
         yield 'too long for the largest shape' => [str_repeat('a', 200), DataTooLargeException::class];
     }
 
+    /** @param class-string<\Throwable> $expected */
     #[DataProvider('badPayloadProvider')]
     public function testARefusalSaysWhatIsWrong(string $data, string $expected): void
     {

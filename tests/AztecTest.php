@@ -114,7 +114,10 @@ class AztecTest extends TestCase
         $forty = Scanme::create()->generate('HELLO', Symbology::Aztec, new AztecOptions(errorCorrectionPercent: 40));
 
         $this->assertSame($five->toModuleString(), $forty->toModuleString());
-        $this->assertSame(12, $five->getMetadata()['totalWords'] - $five->getMetadata()['dataWords']);
+        ['totalWords' => $total, 'dataWords' => $data] = $five->getMetadata();
+        $this->assertIsInt($total);
+        $this->assertIsInt($data);
+        $this->assertSame(12, $total - $data);
     }
 
     public function testASizeCanBePinned(): void

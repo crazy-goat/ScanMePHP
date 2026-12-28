@@ -24,6 +24,7 @@ use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
 use CrazyGoat\ScanMePHP\Renderer\RendererInterface;
 use CrazyGoat\ScanMePHP\Renderer\SvgRenderer;
 use CrazyGoat\ScanMePHP\Symbol;
+use CrazyGoat\ScanMePHP\Tests\Support\PngHeader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -56,16 +57,20 @@ class RendererTest extends TestCase
             $bools[] = $modules[$i] === '1';
         }
 
-        $rebuild = static fn (array|string $data): Symbol => new Symbol(
-            width: $string->getWidth(),
-            height: $string->getHeight(),
-            modules: $data,
-            quietZone: $string->getQuietZone(),
-            finderRegions: $string->getFinderRegions(),
-            metadata: $string->getMetadata(),
-        );
+        return [self::rebuild($string, $bools), self::rebuild($string, $ints), $string];
+    }
 
-        return [$rebuild($bools), $rebuild($ints), $string];
+    /** @param list<bool|int>|string $modules */
+    private static function rebuild(Symbol $symbol, array|string $modules): Symbol
+    {
+        return new Symbol(
+            width: $symbol->getWidth(),
+            height: $symbol->getHeight(),
+            modules: $modules,
+            quietZone: $symbol->getQuietZone(),
+            finderRegions: $symbol->getFinderRegions(),
+            metadata: $symbol->getMetadata(),
+        );
     }
 
     /** @return iterable<string, array{RendererInterface, RenderOptionsInterface}> */
@@ -288,7 +293,8 @@ class RendererTest extends TestCase
         $this->assertSame(3 * self::FINDER_DARK, substr_count($svg, 'rx="1.5"'));
 
         // Every dark module outside the finders is covered by exactly one run.
-        preg_match('/<path fill="#000000" d="([^"]*)"/', $svg, $m);
+        $this->assertSame(1, preg_match('/<path fill="#000000" d="([^"]*)"/', $svg, $m));
+        $this->assertTrue(isset($m[1]));
         preg_match_all('/M(\d+) (\d+)h(\d+)v10h-\3z/', $m[1], $runs, PREG_SET_ORDER);
         $covered = 0;
         foreach ($runs as [, $px, $py, $pw]) {
@@ -437,10 +443,9 @@ class RendererTest extends TestCase
                 for ($x = -$quiet; $x < $size + $quiet; $x++) {
                     $dark = $symbol->get($x, $y) !== $invert;
                     // Sample the centre pixel of the module (1-bit PNG → palette index).
-                    $colour = imagecolorsforindex(
-                        $image,
-                        imagecolorat($image, ($x + $quiet) * 3 + 1, ($y + $quiet) * 3 + 1)
-                    );
+                    $index = imagecolorat($image, ($x + $quiet) * 3 + 1, ($y + $quiet) * 3 + 1);
+                    self::assertNotFalse($index);
+                    $colour = imagecolorsforindex($image, $index);
                     $this->assertSame($dark, $colour['red'] < 128, "module ($x,$y) at level $level");
                 }
             }
@@ -492,7 +497,7 @@ class RendererTest extends TestCase
         $bars = Symbol::linear('10110010', new QuietZone(left: 11, right: 7), 30);
 
         $png = (new PngRenderer())->render($bars, new PngOptions(moduleSize: 2));
-        $ihdr = unpack('Nwidth/Nheight', substr($png, 16, 8));
+        $ihdr = PngHeader::size($png);
 
         $this->assertSame((8 + 11 + 7) * 2, $ihdr['width']);
         $this->assertSame(30 * 2, $ihdr['height']);
@@ -500,7 +505,9 @@ class RendererTest extends TestCase
         $image = imagecreatefromstring($png);
         $this->assertNotFalse($image);
         foreach ([0, 29, 59] as $y) {
-            $colour = imagecolorsforindex($image, imagecolorat($image, 11 * 2 + 1, $y));
+            $index = imagecolorat($image, 11 * 2 + 1, $y);
+            self::assertNotFalse($index);
+            $colour = imagecolorsforindex($image, $index);
             $this->assertTrue($colour['red'] < 128, "first bar must be dark for the whole height at y=$y");
         }
     }

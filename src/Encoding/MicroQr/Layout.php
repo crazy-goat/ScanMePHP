@@ -43,7 +43,7 @@ final class Layout
 
     private const int FORMAT_BITS = 15;
 
-    /** @var list<list<int>> Row-major modules, 0 light and 1 dark. */
+    /** @var array<int, array<int, int>> Row-major modules, 0 light and 1 dark. */
     private array $modules;
 
     private readonly int $size;
@@ -214,10 +214,10 @@ final class Layout
     /** @return list<list<bool>> */
     public function toBooleans(): array
     {
-        return array_map(
-            static fn (array $row): array => array_map(static fn (int $module): bool => $module === 1, $row),
+        return array_values(array_map(
+            static fn (array $row): array => array_values(array_map(static fn (int $module): bool => $module === 1, $row)),
             $this->modules,
-        );
+        ));
     }
 
     /**

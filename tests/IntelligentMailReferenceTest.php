@@ -41,7 +41,7 @@ class IntelligentMailReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$data, $states] = $row;
+            [$data, $states] = array_map(strval(...), $row);
             yield $data => [$data, $states];
         }
 

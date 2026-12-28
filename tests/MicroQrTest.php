@@ -417,12 +417,13 @@ class MicroQrTest extends TestCase
         );
     }
 
-    /** @return array{string, string|null} */
+    /** @return array{bool|int|string|null, bool|int|string|null} */
     private function describe(\CrazyGoat\ScanMePHP\Symbol $symbol): array
     {
         return [$symbol->getMetadata()['version'], $symbol->getMetadata()['errorCorrection']];
     }
 
+    /** @param class-string<\Throwable> $expected */
     #[DataProvider('badPayloadProvider')]
     public function testAPayloadThatDoesNotFitIsRefused(string $data, ?MicroQrOptions $options, string $expected): void
     {

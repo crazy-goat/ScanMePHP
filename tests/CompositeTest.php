@@ -309,7 +309,9 @@ class CompositeTest extends TestCase
         $svg = $scanme->renderSymbol($composite, 'svg', new SvgOptions(moduleSize: 1));
 
         self::assertSame(1, preg_match('/<text x="(\d+)"[^>]*>51299</', $svg, $addOn));
+        self::assertTrue(isset($addOn[1]));
         self::assertSame(1, preg_match('/<text x="(\d+)"[^>]*>9788375780642</', $svg, $main));
+        self::assertTrue(isset($main[1]));
 
         // Eleven modules of left quiet zone, then the add-on starts at 102.
         $quietLeft = $composite->getQuietZone()->left;
@@ -335,7 +337,9 @@ class CompositeTest extends TestCase
         );
 
         self::assertSame(1, preg_match('/viewBox="0 0 \d+ (\d+)"/', $withText, $tall));
+        self::assertTrue(isset($tall[1]));
         self::assertSame(1, preg_match('/viewBox="0 0 \d+ (\d+)"/', $without, $short));
+        self::assertTrue(isset($short[1]));
 
         // One band above for the add-on's digits, one below for the main ones.
         self::assertGreaterThan((int) $short[1], (int) $tall[1]);

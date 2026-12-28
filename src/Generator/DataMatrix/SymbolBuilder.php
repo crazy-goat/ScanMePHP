@@ -121,7 +121,7 @@ final class SymbolBuilder
             }
         }
 
-        return $output;
+        return array_values($output);
     }
 
     /**

@@ -26,6 +26,7 @@ use CrazyGoat\ScanMePHP\Renderer\Options\SvgOptions;
 use CrazyGoat\ScanMePHP\Scanme;
 use CrazyGoat\ScanMePHP\Symbol;
 use CrazyGoat\ScanMePHP\Symbology;
+use CrazyGoat\ScanMePHP\Tests\Support\PngHeader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -126,7 +127,7 @@ class ScanmeTest extends TestCase
             new PngOptions(moduleSize: 3, quietZone: 6),
         );
 
-        $ihdr = unpack('Nwidth/Nheight', substr($both, 16, 8));
+        $ihdr = PngHeader::size($both);
         $symbol = $this->scanme->generate(self::URL, Symbology::QrCode, new QrOptions(ErrorCorrectionLevel::High));
 
         $this->assertSame(($symbol->getWidth() + 12) * 3, $ihdr['width']);
@@ -315,7 +316,7 @@ class ScanmeTest extends TestCase
             moduleSize: 2,
             showText: false,
         ));
-        $header = unpack('Nwidth/Nheight', substr($png, 16, 8));
+        $header = PngHeader::size($png);
 
         $this->assertSame((15 + 18) * 2, $header['width']);
         $this->assertSame(60 * 2, $header['height'], 'no text, so no room reserved for it');

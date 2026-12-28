@@ -39,7 +39,7 @@ class CodabarReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$characters, $modules] = $row;
+            [$characters, $modules] = array_map(strval(...), $row);
             yield $characters => [$characters, $modules];
         }
 

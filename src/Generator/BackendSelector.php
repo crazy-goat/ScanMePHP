@@ -29,7 +29,7 @@ final class BackendSelector
             throw new \InvalidArgumentException('A backend selector needs at least one backend');
         }
 
-        $this->backends = $backends;
+        $this->backends = array_values($backends);
     }
 
     /** The highest-priority available backend, or null if none can run. */

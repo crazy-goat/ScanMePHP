@@ -66,16 +66,16 @@ final class ReedSolomon256
     ) {
         $x = 1;
         for ($i = 0; $i < 255; $i++) {
-            $this->expTable[$i] = $x;
+            $this->expTable[] = $x;
             $this->logTable[$x] = $i;
             $x <<= 1;
             if (($x & 0x100) !== 0) {
                 $x ^= $this->primitive;
             }
         }
-        $this->expTable[255] = $this->expTable[0];
+        $this->expTable[] = $this->expTable[0];
         for ($i = 256; $i < 512; $i++) {
-            $this->expTable[$i] = $this->expTable[$i - 255];
+            $this->expTable[] = $this->expTable[$i - 255];
         }
     }
 
@@ -112,7 +112,7 @@ final class ReedSolomon256
             }
         }
 
-        return $ecc;
+        return array_values($ecc);
     }
 
     /** @return array<int, list<int>> */
@@ -138,7 +138,7 @@ final class ReedSolomon256
             $factorLog = $this->logTable[$factor];
             $row = [];
             for ($i = 0; $i < $eccCount; $i++) {
-                $row[$i] = $generatorLog[$i] !== -1 ? $this->expTable[$generatorLog[$i] + $factorLog] : 0;
+                $row[] = $generatorLog[$i] !== -1 ? $this->expTable[$generatorLog[$i] + $factorLog] : 0;
             }
             $factorTable[$factor] = $row;
         }

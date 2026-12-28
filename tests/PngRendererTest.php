@@ -13,6 +13,7 @@ use CrazyGoat\ScanMePHP\Renderer\BitmapFont;
 use CrazyGoat\ScanMePHP\Renderer\Options\PngOptions;
 use CrazyGoat\ScanMePHP\Renderer\PngRenderer;
 use CrazyGoat\ScanMePHP\Symbol;
+use CrazyGoat\ScanMePHP\Tests\Support\PngHeader;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -60,6 +61,7 @@ class PngRendererTest extends TestCase
     {
         $png = $this->render();
         $header = unpack('Nwidth/Nheight/CbitDepth/CcolorType/Ccompression/Cfilter/Cinterlace', substr($png, 16, 13));
+        $this->assertNotFalse($header);
 
         $this->assertSame(1, $header['bitDepth']);
         $this->assertSame(0, $header['colorType'], 'colour type 0 is grayscale');
@@ -75,10 +77,14 @@ class PngRendererTest extends TestCase
         $seen = [];
 
         while ($offset < \strlen($png)) {
-            $length = (int) unpack('N', substr($png, $offset, 4))[1];
+            $word = unpack('N', substr($png, $offset, 4));
+            $this->assertNotFalse($word);
+            $length = (int) $word[1];
             $type = substr($png, $offset + 4, 4);
             $body = substr($png, $offset + 8, $length);
-            $crc = (int) unpack('N', substr($png, $offset + 8 + $length, 4))[1];
+            $word = unpack('N', substr($png, $offset + 8 + $length, 4));
+            $this->assertNotFalse($word);
+            $crc = (int) $word[1];
 
             $this->assertSame(crc32($type . $body), $crc, "CRC of chunk $type");
             $seen[] = $type;
@@ -106,7 +112,7 @@ class PngRendererTest extends TestCase
 
         foreach ([[1, 0], [3, 2], [10, 4], [7, 11]] as [$moduleSize, $quietZone]) {
             $png = $this->render(new PngOptions(moduleSize: $moduleSize, quietZone: $quietZone));
-            $header = unpack('Nwidth/Nheight', substr($png, 16, 8));
+            $header = PngHeader::size($png);
 
             $this->assertSame(($side + 2 * $quietZone) * $moduleSize, $header['width']);
             $this->assertSame($header['width'], $header['height']);
@@ -121,8 +127,8 @@ class PngRendererTest extends TestCase
         // which the next test covers.
         $labelled = $this->render(new PngOptions(moduleSize: 2, label: '42'));
 
-        $bareHeader = unpack('Nwidth/Nheight', substr($bare, 16, 8));
-        $labelledHeader = unpack('Nwidth/Nheight', substr($labelled, 16, 8));
+        $bareHeader = PngHeader::size($bare);
+        $labelledHeader = PngHeader::size($labelled);
 
         $this->assertGreaterThan(
             BitmapFont::measure('42'),
@@ -167,7 +173,7 @@ class PngRendererTest extends TestCase
             Symbol::linear('10110010', QuietZone::none(), 20),
             new PngOptions(moduleSize: 1, label: 'A VERY LONG CAPTION INDEED')
         );
-        $header = unpack('Nwidth/Nheight', substr($narrow, 16, 8));
+        $header = PngHeader::size($narrow);
 
         // Losing part of an article number would be worse than an image a few
         // modules wider than the symbol.

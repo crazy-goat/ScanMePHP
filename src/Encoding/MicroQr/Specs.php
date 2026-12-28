@@ -178,13 +178,14 @@ final class Specs
 
         return array_map(
             static fn (int|string $value): ErrorCorrectionLevel => ErrorCorrectionLevel::from((int) $value),
-            array_keys(self::DATA_CODEWORDS[$version]),
+            array_keys(self::DATA_CODEWORDS[$version] ?? []),
         );
     }
 
     public static function dataCodewords(int $version, ?ErrorCorrectionLevel $level): int
     {
-        return self::DATA_CODEWORDS[$version][self::key($level)];
+        return self::DATA_CODEWORDS[$version][self::key($level)]
+            ?? throw new \LogicException(sprintf('Micro QR has no such level at version M%d', $version));
     }
 
     public static function errorCorrectionCodewords(int $version, ?ErrorCorrectionLevel $level): int
@@ -211,7 +212,8 @@ final class Specs
 
     public static function symbolNumber(int $version, ?ErrorCorrectionLevel $level): int
     {
-        return self::SYMBOL_NUMBER[$version][self::key($level)];
+        return self::SYMBOL_NUMBER[$version][self::key($level)]
+            ?? throw new \LogicException(sprintf('Micro QR has no such level at version M%d', $version));
     }
 
     public static function modeBits(int $version): int
@@ -231,7 +233,8 @@ final class Specs
 
     public static function countBits(int $version, Mode $mode): int
     {
-        return self::COUNT_BITS[$version][$mode->value];
+        return self::COUNT_BITS[$version][$mode->value]
+            ?? throw new \LogicException(sprintf('Micro QR version M%d does not have this mode', $version));
     }
 
     /**

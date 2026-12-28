@@ -100,6 +100,6 @@ final class CharacterTable
             $table[$lower++] = $mirrored;
         }
 
-        return $table;
+        return array_values($table);
     }
 }

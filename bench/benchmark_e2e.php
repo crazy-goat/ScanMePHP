@@ -68,6 +68,10 @@ $bench = static function (callable $f): float {
 };
 
 $out = fopen("$label.csv", 'w');
+if ($out === false) {
+    fwrite(STDERR, "Cannot write $label.csv\n");
+    exit(1);
+}
 
 $row = static function (string $sec, string $name, int $ver, float $us, int $bytes) use ($out): void {
     fputcsv($out, [$sec, $name, $ver, round($us, 1), $bytes], ',', '"', '\\');

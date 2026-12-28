@@ -187,9 +187,12 @@ class Pdf417Test extends TestCase
         // that needs three, so the rest are pads. That they exist at all is
         // why the shape has to be a request rather than a derived fact.
         $this->assertGreaterThan(0, $metadata['padCodewords']);
+        ['dataCodewords' => $data, 'padCodewords' => $pads] = $metadata;
+        $this->assertIsInt($data);
+        $this->assertIsInt($pads);
         $this->assertSame(
             $symbol->getHeight() * 10 - 2,
-            $metadata['dataCodewords'] + $metadata['padCodewords'],
+            $data + $pads,
         );
     }
 
@@ -279,10 +282,11 @@ class Pdf417Test extends TestCase
 
         self::assertTrue($generator->canEncode($data, $options));
         $symbol = $generator->generate($data, $options);
-        self::assertLessThanOrEqual(
-            928,
-            $symbol->getMetadataValue('rows') * $symbol->getMetadataValue('columns')
-        );
+        $rows = $symbol->getMetadataValue('rows');
+        $columns = $symbol->getMetadataValue('columns');
+        self::assertIsInt($rows);
+        self::assertIsInt($columns);
+        self::assertLessThanOrEqual(928, $rows * $columns);
 
         self::assertFalse($generator->canEncode($data . $character, $options));
         $this->expectException(\CrazyGoat\ScanMePHP\Exception\DataTooLargeException::class);

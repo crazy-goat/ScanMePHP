@@ -157,7 +157,7 @@ final class Segmentation
                     continue;
                 }
 
-                $steps = self::STEP[$mode->value];
+                $steps = self::STEP[$mode->value] ?? throw new \LogicException('this mode is not segmented');
                 $period = \count($steps);
 
                 // Carry on in the mode the previous character was already

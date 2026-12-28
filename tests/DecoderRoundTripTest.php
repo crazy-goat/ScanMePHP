@@ -1776,6 +1776,7 @@ class DecoderRoundTripTest extends TestCase
         // head is the main article number in the form the decoder normalises
         // to, which differs between UPC-A and EAN-13 and is pinned on its own
         // in testTheMainHalfOfACompositeIsUnchangedByTheAddOn().
+        self::assertNotEmpty($addOn);
         self::assertStringEndsWith(
             $addOn,
             $symbols[0]['text'],
@@ -1827,16 +1828,16 @@ class DecoderRoundTripTest extends TestCase
      * @param string $symbology which four-state code
      * @param string $data the payload
      * @param string $expected the bars zint drew for it
-     * @param object|null $options the option bag the fixture row was drawn under
+     * @param \CrazyGoat\ScanMePHP\Options\OptionsInterface|null $options the option bag the fixture row was drawn under
      */
     #[DataProvider('fourStateProvider')]
     public function testAFourStateSymbolRendersTheBarsItsReferenceEncoderDrew(
         string $symbology,
         string $data,
         string $expected,
-        ?object $options = null
+        ?\CrazyGoat\ScanMePHP\Options\OptionsInterface $options = null
     ): void {
-        $png = $this->renderForScanning($data, $symbology, ...($options === null ? [] : [$options]));
+        $png = $this->renderForScanning($data, $symbology, ...($options instanceof \CrazyGoat\ScanMePHP\Options\OptionsInterface ? [$options] : []));
 
         self::assertSame($expected, $this->barsInThePng($png), "bars rendered for {$symbology} {$data}");
     }
@@ -1945,6 +1946,7 @@ class DecoderRoundTripTest extends TestCase
             $rows = [];
             for ($y = 0; $y < $height; $y++) {
                 $colour = imagecolorat($image, $x, $y);
+                self::assertNotFalse($colour);
                 $red = $palette
                     ? imagecolorsforindex($image, $colour)['red']
                     : ($colour >> 16) & 0xFF;

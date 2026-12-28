@@ -50,7 +50,7 @@ final class Layout
 
     private readonly int $width;
 
-    /** @var list<list<int>> 0 light, 1 dark. */
+    /** @var array<int, array<int, int>> 0 light, 1 dark. */
     private array $modules;
 
     /** @var array<int, true> Function and format cells, keyed row * width + column. */
@@ -167,13 +167,10 @@ final class Layout
     /** @return list<list<bool>> */
     public function toBooleans(): array
     {
-        return array_map(
-            static fn (array $row): array => array_map(
-                static fn (int $module): bool => $module === 1,
-                $row,
-            ),
+        return array_values(array_map(
+            static fn (array $row): array => array_values(array_map(static fn (int $module): bool => $module === 1, $row)),
             $this->modules,
-        );
+        ));
     }
 
     /**

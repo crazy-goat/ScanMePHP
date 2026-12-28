@@ -55,7 +55,7 @@ final readonly class Number
             throw new \LogicException('an Intelligent Mail value overflowed 104 bits');
         }
 
-        return new self($bytes);
+        return new self(array_values($bytes));
     }
 
     /**

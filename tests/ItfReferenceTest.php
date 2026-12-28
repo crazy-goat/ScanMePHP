@@ -35,7 +35,7 @@ class ItfReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$symbology, $data, $modules] = $row;
+            [$symbology, $data, $modules] = array_map(strval(...), $row);
             yield "{$symbology} {$data}" => [$symbology, $data, $modules];
         }
 

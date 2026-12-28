@@ -115,7 +115,7 @@ class ReedSolomon
      */
     public function encode(array $data, int $eccCount): array
     {
-        return $this->field->encode($data, $eccCount);
+        return $this->field->encode(array_values($data), $eccCount);
     }
 
     /**

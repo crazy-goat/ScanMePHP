@@ -170,7 +170,9 @@ class Gs1Test extends TestCase
         // The FNC1 that marks the symbol as GS1 is one symbol character, and a
         // Code 128 character is eleven modules wide.
         $this->assertSame($plain->getWidth() + 11, $gs1->getWidth());
-        $this->assertSame($gs1->getMetadataValue('characters'), $plain->getMetadataValue('characters') + 1);
+        $characters = $plain->getMetadataValue('characters');
+        $this->assertIsInt($characters);
+        $this->assertSame($gs1->getMetadataValue('characters'), $characters + 1);
     }
 
     public function testTheMetadataSaysWhatAScannerWillReport(): void

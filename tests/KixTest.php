@@ -81,7 +81,7 @@ class KixTest extends TestCase
         foreach (['2500GG30250', 'LE28HS', '1013AV23XA', Alphabet::CHARACTERS[0] . 'Z9A'] as $data) {
             $expected = '';
             foreach (str_split($data) as $character) {
-                $expected .= $alone[$character];
+                $expected .= $alone[$character] ?? self::fail("no bars for {$character}");
             }
 
             $this->assertSame($expected, Patterns::states($this->generate($data)), "bars for {$data}");

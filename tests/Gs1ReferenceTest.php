@@ -39,7 +39,7 @@ class Gs1ReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$ai, $lengths, $termination] = $row;
+            [$ai, $lengths, $termination] = array_map(strval(...), $row);
             yield $ai => [$ai, $lengths, $termination];
         }
 
@@ -56,7 +56,7 @@ class Gs1ReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$elements, $payloadHex, $modules] = $row;
+            [$elements, $payloadHex, $modules] = array_map(strval(...), $row);
             yield $elements => [$elements, $payloadHex, $modules];
         }
 
@@ -73,7 +73,7 @@ class Gs1ReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$elements, $size, $payloadHex, $modules] = $row;
+            [$elements, $size, $payloadHex, $modules] = array_map(strval(...), $row);
             yield $elements => [$elements, $size, $payloadHex, $modules];
         }
 

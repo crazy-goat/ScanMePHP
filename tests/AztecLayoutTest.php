@@ -141,7 +141,7 @@ class AztecLayoutTest extends TestCase
         fgetcsv($handle, 0, ',', '"', '');
         $seen = [];
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [, $size, $layers, $kind, , , $modules] = $row;
+            [, $size, $layers, $kind, , , $modules] = array_map(strval(...), $row);
             if (isset($seen[$size])) {
                 continue;
             }

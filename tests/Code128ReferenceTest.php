@@ -36,7 +36,7 @@ class Code128ReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$payloadHex, $modules] = $row;
+            [$payloadHex, $modules] = array_map(strval(...), $row);
             $payload = hex2bin($payloadHex);
             self::assertIsString($payload);
 

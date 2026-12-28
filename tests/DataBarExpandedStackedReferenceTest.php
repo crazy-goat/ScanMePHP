@@ -38,7 +38,7 @@ class DataBarExpandedStackedReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$data, $rows] = $row;
+            [$data, $rows] = array_map(strval(...), $row);
             yield $data => [$data, $rows];
         }
 
@@ -84,7 +84,7 @@ class DataBarExpandedStackedReferenceTest extends TestCase
     {
         $counts = [];
         foreach (self::referenceProvider() as [, $rows]) {
-            $counts[(substr_count($rows, '|') + 4) / 4] = true;
+            $counts[intdiv(substr_count($rows, '|') + 4, 4)] = true;
         }
 
         ksort($counts);

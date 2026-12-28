@@ -65,7 +65,7 @@ class Pdf417ReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$hex, $level, $columns, $rows, $modules] = $row;
+            [$hex, $level, $columns, $rows, $modules] = array_map(strval(...), $row);
 
             yield sprintf('%s at level %s in %s columns', $hex, $level, $columns) => [
                 $hex,

@@ -91,7 +91,7 @@ final class PhpBackend implements BackendInterface
             : new DataBarExpandedStackedOptions();
 
         $elements = ElementString::parse($data);
-        $perRow = 2 * $options->columns;
+        $perRow = max(1, 2 * $options->columns);
         $characters = Characters::of($elements, $perRow);
 
         $width = self::GUARD_MODULES

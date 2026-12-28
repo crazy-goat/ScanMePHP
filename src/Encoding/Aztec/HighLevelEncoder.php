@@ -39,6 +39,8 @@ namespace CrazyGoat\ScanMePHP\Encoding\Aztec;
  * worse than one that cannot.
  *
  * @internal Part of the Aztec encoding pipeline.
+ *
+ * @phpstan-type State array{mode: int, bits: int, run: int, runStart: int, tokens: array<mixed>|null}
  */
 final class HighLevelEncoder
 {
@@ -60,7 +62,7 @@ final class HighLevelEncoder
             return [];
         }
 
-        /** @var list<list<array<string, mixed>>> */
+        /** @var list<list<State>> */
         $frontier = array_fill(0, $length + 1, []);
         $frontier[0] = [[
             'mode' => CharacterModes::UPPER,
@@ -86,8 +88,8 @@ final class HighLevelEncoder
     }
 
     /**
-     * @param array<string, mixed> $state
-     * @param list<list<array<string, mixed>>> $frontier
+     * @param State $state
+     * @param list<list<State>> $frontier
      */
     private function step(string $data, int $index, array $state, array &$frontier): void
     {
@@ -113,8 +115,8 @@ final class HighLevelEncoder
      * the shift and nothing afterwards, while a latch costs the same now and
      * pays back on the second character.
      *
-     * @param array<string, mixed> $state
-     * @param list<array<string, mixed>> $into
+     * @param State $state
+     * @param list<State> $into
      */
     private function appendCode(array $state, array &$into, int $target, int $code): void
     {
@@ -151,8 +153,8 @@ final class HighLevelEncoder
      * Extend the open binary run, or open one — latching to Upper first if the
      * current mode has no binary shift, which Punct and Digit do not.
      *
-     * @param array<string, mixed> $state
-     * @param list<array<string, mixed>> $into
+     * @param State $state
+     * @param list<State> $into
      */
     private function appendBinary(array $state, array &$into, int $index): void
     {
@@ -198,8 +200,8 @@ final class HighLevelEncoder
     }
 
     /**
-     * @param array<string, mixed> $state
-     * @return array<string, mixed>
+     * @param State $state
+     * @return State
      */
     private function closeRun(array $state): array
     {
@@ -217,9 +219,9 @@ final class HighLevelEncoder
     }
 
     /**
-     * @param array<string, mixed> $state
+     * @param State $state
      * @param list<array{int, int}> $codes
-     * @return array<string, mixed>
+     * @return State
      */
     private function advance(array $state, int $mode, int $bits, array $codes): array
     {
@@ -238,8 +240,8 @@ final class HighLevelEncoder
     }
 
     /**
-     * @param list<array<string, mixed>> $states
-     * @return list<array<string, mixed>>
+     * @param list<State> $states
+     * @return list<State>
      */
     private function prune(array $states): array
     {
@@ -276,8 +278,8 @@ final class HighLevelEncoder
     }
 
     /**
-     * @param list<array<string, mixed>> $states
-     * @return array<string, mixed>
+     * @param list<State> $states
+     * @return State
      */
     private function cheapest(array $states): array
     {
@@ -294,7 +296,7 @@ final class HighLevelEncoder
     }
 
     /**
-     * @param array<string, mixed> $state
+     * @param State $state
      * @return list<int>
      */
     private function emit(string $data, array $state): array

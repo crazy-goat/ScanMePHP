@@ -33,7 +33,7 @@ final class Placement
     /** @var array<string, list<list<int>>> Cached maps by "rows x cols" */
     private static array $maps = [];
 
-    /** @var list<list<int|null>> */
+    /** @var array<int, array<int, int|null>> */
     private array $map;
 
     /** One-based index of the codeword currently being placed. */
@@ -208,7 +208,7 @@ final class Placement
      */
     private function shape(array ...$modules): void
     {
-        foreach ($modules as $bit => [$row, $col]) {
+        foreach (array_values($modules) as $bit => [$row, $col]) {
             $this->assign($row, $col, $bit);
         }
 

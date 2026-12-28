@@ -41,7 +41,7 @@ class AustraliaPostReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$data, $format, $states] = $row;
+            [$data, $format, $states] = array_map(strval(...), $row);
             yield "{$format} {$data}" => [$data, $format, $states];
         }
 

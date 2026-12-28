@@ -36,7 +36,7 @@ class Code39ReferenceTest extends TestCase
 
         fgetcsv($handle, 0, ',', '"', '');
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-            [$symbology, $hex, $modules] = $row;
+            [$symbology, $hex, $modules] = array_map(strval(...), $row);
             $data = hex2bin($hex);
             self::assertIsString($data);
             // The payload is hex in the fixture because half the extended

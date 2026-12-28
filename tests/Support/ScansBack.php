@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CrazyGoat\ScanMePHP\Tests\Support;
 
+use CrazyGoat\ScanMePHP\Options\OptionsInterface;
 use CrazyGoat\ScanMePHP\Renderer\Options\PngOptions;
 use CrazyGoat\ScanMePHP\Scanme;
 
@@ -35,7 +36,7 @@ trait ScansBack
         self::markTestSkipped(Decoder::unavailableReason());
     }
 
-    protected function renderForScanning(string $data, string $generator, ?object ...$options): string
+    protected function renderForScanning(string $data, string $generator, ?OptionsInterface ...$options): string
     {
         return Scanme::create()->render(
             $data,
@@ -55,7 +56,7 @@ trait ScansBack
         string $generator,
         string $expectedFormat,
         ?string $expectedText = null,
-        ?object $generatorOptions = null,
+        ?OptionsInterface $generatorOptions = null,
         ?string $decoderFormats = null,
     ): void {
         $this->requireDecoder();
@@ -103,7 +104,7 @@ trait ScansBack
         string $data,
         string $generator,
         string $expectedFormat,
-        ?object $generatorOptions = null,
+        ?OptionsInterface $generatorOptions = null,
     ): void {
         $this->requireDecoder();
 

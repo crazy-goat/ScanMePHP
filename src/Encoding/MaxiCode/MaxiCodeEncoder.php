@@ -166,6 +166,6 @@ final readonly class MaxiCodeEncoder
             }
         }
 
-        return $matrix;
+        return array_map(array_values(...), $matrix);
     }
 }
