@@ -65,9 +65,8 @@ Limits of the current protection:
   ([#260](https://github.com/crazy-goat/ScanMePHP/issues/260)).
 - No native binary is installed out of the box
   ([#63](https://github.com/crazy-goat/ScanMePHP/issues/63)).
-- The download is written directly to its final path. A failed download can leave a broken file
-  there, which ScanMePHP then tries to load
-  ([#65](https://github.com/crazy-goat/ScanMePHP/issues/65)). Delete that file.
+- In v0.5.2 and older, a failed download can leave a broken file at the final path, which
+  ScanMePHP then tries to load. Delete that file.
 - The plugin asks for a wrong extension file name, so the extension is never downloaded
   ([#281](https://github.com/crazy-goat/ScanMePHP/issues/281)).
 - The checksum is checked at install and update time, not when the file is loaded. v0.5.2 and
@@ -100,8 +99,9 @@ compiled on the spot with [PIE](https://github.com/php/pie): `pie install crazy-
 
 #### Checksum Verification
 
-A downloaded binary is hashed with SHA-256 right after the transfer, compared with the checksum the
-installer expects, and deleted again when it does not match. A binary that is already in
+A binary is downloaded to a temporary file, hashed with SHA-256 and compared with the checksum the
+installer expects. It gets its final name (with mode 0644) only when it matches; after any failure
+the temporary file is deleted. A binary that is already in
 `vendor/crazy-goat/scanmephp/{ext,ffi}-binaries/` is checked the same way whenever the plugin runs,
 that is when ScanMePHP is installed or updated — not on a plain `composer install` that leaves the
 installed version alone. Verification is fail-closed: without a checksum for the requested version
