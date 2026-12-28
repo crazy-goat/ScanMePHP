@@ -99,7 +99,8 @@ int main(int argc, char* argv[]) {
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
                 bool ours = (result.matrix.rows[y].w[x >> 6] >> (x & 63)) & 1;
-                bool expected = bits[static_cast<size_t>(y * size + x)] == '1';
+                bool expected = bits[static_cast<size_t>(y) * static_cast<size_t>(size) +
+                                     static_cast<size_t>(x)] == '1';
                 if (ours != expected)
                     diffs++;
             }

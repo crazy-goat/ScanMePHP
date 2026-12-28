@@ -57,7 +57,7 @@ void build_factor_table(RsFactorTable& ft, int ec_count) {
         std::array<uint8_t, MAX_EC + 1> next{};
         for (int j = 0; j <= deg; ++j) {
             next[static_cast<size_t>(j)] ^= poly[static_cast<size_t>(j)];
-            next[static_cast<size_t>(j + 1)] ^= gf_mul(poly[static_cast<size_t>(j)], alpha_i);
+            next[static_cast<size_t>(j) + 1] ^= gf_mul(poly[static_cast<size_t>(j)], alpha_i);
         }
         poly = next;
         ++deg;
@@ -67,7 +67,7 @@ void build_factor_table(RsFactorTable& ft, int ec_count) {
     for (int factor = 1; factor < 256; ++factor) {
         uint8_t bytes[ROW_WORDS * 8] = {};
         for (int i = 0; i < ec_count; ++i)
-            bytes[i] = gf_mul(poly[static_cast<size_t>(i + 1)], static_cast<uint8_t>(factor));
+            bytes[i] = gf_mul(poly[static_cast<size_t>(i) + 1], static_cast<uint8_t>(factor));
         std::memcpy(ft.rows[factor].w, bytes, sizeof(bytes));
     }
 }

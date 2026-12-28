@@ -1,0 +1,23 @@
+# Static analysis of clib/ and php-ext/, run by bin/lint.sh. Bugs, not style.
+# Disabled:
+#   easily-swappable-parameters   every (x, y) pair matches
+#   signed-bitwise                QR code is bit arithmetic on non-negative ints
+#   throwing-static-initialization  lookup tables built without allocation
+#   enum-size                     a memory layout hint
+#   exception-escape              test and bench programs may terminate on an exception
+#   no-int-to-ptr                 the Zend parameter macros do this
+#   DeprecatedOrUnsafeBufferHandling  asks for memcpy_s and friends, which glibc does not have
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  performance-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-signed-bitwise,
+  -bugprone-throwing-static-initialization,
+  -performance-enum-size,
+  -bugprone-exception-escape,
+  -performance-no-int-to-ptr,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(clib|php-ext)/'
