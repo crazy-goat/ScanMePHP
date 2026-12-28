@@ -5,7 +5,7 @@ Benchmark comparing four encoder implementations across QR versions 1–40.
 - **Encoder (portable)** — v1–v40, any 64-bit PHP 8.4+. Byte-mode symbols up to v27 take the same bitset fast path as `FastEncoder` (identical output); v28–v40 use the readable scalar pipeline
 - **FastEncoder (64-bit)** — monolithic int-packed encoder using int-pair `[$hi, $lo]` rows *and* columns, v1–v27, Byte mode only; penalty rules evaluated bitwise on whole lines. For larger data, `encode()` passes the work to `Encoder`, so it works up to v40
 - **FfiEncoder (native C++)** — C++20 library via PHP FFI, SIMD mask kernel, precomputed RS factor tables, v1–v40, Byte mode only
-- **NativeEncoderExt (php-ext)** — C extension using clib, v1–v40, Byte mode only, requires extension loaded
+- **NativeEncoder (php-ext)** — C extension using clib, v1–v40, Byte mode only, requires extension loaded. The extension registers `NativeEncoderCore`; the `NativeEncoder` class in `src/` extends it
 
 ## Environment
 
@@ -15,7 +15,7 @@ Benchmark comparing four encoder implementations across QR versions 1–40.
 
 ## Results (p50 — median latency)
 
-| Version     | Encoder (portable) | FastEncoder (64-bit) | FfiEncoder (C++) | NativeEncoderExt | PHP/FFI | PHP/Ext |
+| Version     | Encoder (portable) | FastEncoder (64-bit) | FfiEncoder (C++) | NativeEncoder    | PHP/FFI | PHP/Ext |
 |-------------|--------------------|----------------------|------------------|------------------|---------|---------|
 | v1 L        | 0.016 ms           | 0.015 ms             | 0.003 ms         | **0.002 ms**     | 5×      | **7×**  |
 | v5 L        | 0.031 ms           | 0.031 ms             | 0.004 ms         | **0.004 ms**     | 8×      | **8×**  |
@@ -34,7 +34,7 @@ Without the JIT (`opcache.jit=off`) the pure-PHP numbers are ~4× higher
 
 ## Key Takeaways
 
-- **NativeEncoderExt and FfiEncoder are now equally fast at encoding** — 6–8× faster than pure PHP, a v10 code in ~8–9 µs, within ~2 µs of the bare C++ library
+- **NativeEncoder (ext) and FfiEncoder are now equally fast at encoding** — 6–8× faster than pure PHP, a v10 code in ~8–9 µs, within ~2 µs of the bare C++ library
 - **Encoder and FastEncoder are now the same speed** for Byte-mode v1–v27: `Encoder` delegates to the bitset fast path and only runs its scalar pipeline for v28–v40
 - The PHP boundary is what separates the two native tiers. Building a size² zval array costs ~3 µs at v10 and ~35 µs at v40, and `unpack()` + `array_values()` in FFI cost ~16 µs at v10. Both native encoders now hand the C library's bytes to `Matrix::fromModuleString()` as a `'0'/'1'` string (FFI: one `strtr()`, ext: one C loop), so FFI encode dropped 3× (v10 24 → 8 µs, v27 113 → 39 µs) and ext another 2 µs (v10 9 → 7 µs)
 - The `'0'/'1'` module string is also what the renderers consume (`Matrix::toModuleString()`, see below), so a string-backed matrix is the cheapest to render as well; pure-PHP matrices build the string once (`implode()` of the `unpack()` ints, ~12 µs at v10) and cache it until the next write
@@ -140,7 +140,7 @@ clib/build/bench/scanme_bench 1000 csv # machine-readable
 
 ```
 QRCode (factory — auto-selects fastest available)
-  ├── NativeEncoderExt (v1-v40, C extension, requires scanmeqr.so)
+  ├── NativeEncoder (v1-v40, C extension, requires scanmeqr.so)
   │     └── fallback ↓
   ├── FfiEncoder (v1-v40, C++ via FFI, requires the libscanme_qr library)
   │     └── fallback ↓

@@ -572,10 +572,14 @@ ScanMePHP includes four encoder implementations. `QRCode` auto-selects the faste
 
 | Encoder | Versions | Requirements | Relative Speed |
 |---|---|---|---|
-| `NativeEncoderExt` | v1–v40 | 64-bit PHP + `scanmeqr` extension | **7–9×** faster (a v10 code in ~7 µs) |
+| `NativeEncoder` | v1–v40 | 64-bit PHP + `scanmeqr` extension | **7–9×** faster (a v10 code in ~7 µs) |
 | `FfiEncoder` | v1–v40 | 64-bit PHP + FFI + `libscanme_qr` library | **6–8×** faster (a v10 code in ~8 µs) |
 | `FastEncoder` | v1–v27 | 64-bit PHP | baseline (bitset fast path) |
 | `Encoder` | v1–v40 | 64-bit PHP 8.4+ | baseline — same fast path for v1–v27, scalar pipeline for v28–v40 |
+
+`NativeEncoder` is the class that you use from PHP. The `scanmeqr` extension registers only
+`NativeEncoderCore`. When the extension is loaded, `NativeEncoder` extends `NativeEncoderCore`.
+Without the extension, `NativeEncoder` uses the FFI library.
 
 ### Capacity (Byte Mode)
 
@@ -594,7 +598,7 @@ Maximum data length in bytes (Byte mode) at different QR versions:
 
 Measured on PHP 8.5 (`opcache.jit=tracing`) / Apple M-series, 500 iterations per case, median latency:
 
-| Test case | Encoder | FastEncoder | FfiEncoder | NativeEncoderExt | Speedup (Encoder/Ext) |
+| Test case | Encoder | FastEncoder | FfiEncoder | NativeEncoder (ext) | Speedup (Encoder/Ext) |
 |---|---|---|---|---|---|
 | v1 (21×21) L | 0.016 ms | 0.015 ms | 0.003 ms | 0.002 ms | **7×** |
 | v5 (37×37) L | 0.031 ms | 0.031 ms | 0.004 ms | 0.004 ms | **8×** |
