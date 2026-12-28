@@ -6,6 +6,10 @@ namespace CrazyGoat\ScanMePHP;
 
 use CrazyGoat\ScanMePHP\Exception\BuildException;
 
+/**
+ * @deprecated Nothing in ScanMePHP uses this class. Build the FFI library with cmake
+ *             (see "Building the C++ Library (optional)" in README.md). Will be removed in 2.0.0.
+ */
 class Builder
 {
     public function __construct(private readonly string $projectRoot)

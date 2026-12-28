@@ -6,6 +6,7 @@ namespace CrazyGoat\ScanMePHP\Tests\Composer;
 
 use CrazyGoat\ScanMePHP\Composer\InstallScript;
 use CrazyGoat\ScanMePHP\PlatformDetector;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class InstallScriptTest extends TestCase
@@ -49,109 +50,146 @@ class InstallScriptTest extends TestCase
         $this->assertStringContainsString('ffi-binaries', $path);
     }
 
-    public function testSourceBuildIsInstalledUnderResolverPlatformName(): void
+    public function testFailedDownloadPrintsBuildStepsInsteadOfBuilding(): void
     {
-        $builtPath = $this->tempDir . '/libscanme_qr.dylib';
-        file_put_contents($builtPath, 'built library contents');
-        $binaryPath = InstallScript::getBinaryPath($this->tempDir);
-
-        $targetPath = (new \ReflectionMethod(InstallScript::class, 'installBuiltLibrary'))
-            ->invoke(null, $builtPath, $binaryPath);
-
-        $this->assertSame($binaryPath . '/' . PlatformDetector::getCurrentPlatformBinaryName(), $targetPath);
-        $this->assertSame('built library contents', file_get_contents($targetPath));
-        $this->assertFileDoesNotExist($binaryPath . '/libscanme_qr.dylib');
-        if (PHP_OS_FAMILY !== 'Windows') {
-            $this->assertSame(0644, fileperms($targetPath) & 0777);
-        }
-    }
-
-    public function testBuiltLibraryIsPrivateWhileItIsCopied(): void
-    {
-        if (PHP_OS_FAMILY === 'Windows') {
-            $this->markTestSkipped('Windows has no Unix file modes');
+        if (PHP_OS_FAMILY === 'Windows' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('Cannot make a directory unwritable');
         }
 
+        // Fails when the temporary file is created, before it touches the network
+        $checksums = [PlatformDetector::getCurrentPlatformBinaryName() => str_repeat('a', 64)];
         $binaryPath = InstallScript::getBinaryPath($this->tempDir);
-        // The source is read after copy() created the destination, so it can look at its mode
-        $source = new class () {
-            /** @var resource|null */
-            public $context;
-            public static string $directory;
-            /** @var list<int> */
-            public static array $modes = [];
-            private bool $done = false;
-
-            public function stream_open(): bool
-            {
-                return true;
-            }
-
-            public function stream_read(): string
-            {
-                if ($this->done) {
-                    return '';
-                }
-                $this->done = true;
-                clearstatcache();
-                foreach ((array) glob(self::$directory . '/*.tmp') as $file) {
-                    self::$modes[] = fileperms((string) $file) & 0777;
-                }
-
-                return 'built library contents';
-            }
-
-            public function stream_eof(): bool
-            {
-                return $this->done;
-            }
-
-            /** @return array<string, int> */
-            public function stream_stat(): array
-            {
-                return [];
-            }
-
-            /** @return array<string, int> */
-            public function url_stat(): array
-            {
-                return ['mode' => 0100644];
-            }
-        };
-        $source::$directory = $binaryPath;
-        stream_wrapper_register('scanmebuilt', $source::class);
-        $previous = umask(0);
+        chmod($binaryPath, 0555);
 
         try {
-            $targetPath = (new \ReflectionMethod(InstallScript::class, 'installBuiltLibrary'))
-                ->invoke(null, 'scanmebuilt://library', $binaryPath);
-            $umaskAfter = umask();
+            $output = $this->runInstaller('0.4.4', ['extra' => ['scanmephp' => ['checksums' => ['0.4.4' => $checksums]]]]);
         } finally {
-            umask($previous);
-            stream_wrapper_unregister('scanmebuilt');
+            chmod($binaryPath, 0755);
         }
 
-        $this->assertSame([0600], $source::$modes);
-        $this->assertSame(0, $umaskAfter);
-        $this->assertSame(0644, fileperms($targetPath) & 0777);
+        $this->assertStringContainsString('Download failed', $output);
+        $this->assertStringContainsString('cmake --build', $output);
+        $this->assertStringNotContainsString('Attempting to build', $output);
     }
 
-    public function testFailedInstallOfBuiltLibraryKeepsTheExistingFile(): void
+    public function testRefusedDownloadSaysWhy(): void
     {
-        $binaryPath = InstallScript::getBinaryPath($this->tempDir);
-        $targetPath = $binaryPath . '/' . PlatformDetector::getCurrentPlatformBinaryName();
-        file_put_contents($targetPath, 'valid');
+        $output = $this->runInstaller('0.4.4');
+
+        $this->assertStringContainsString('⛔ No SHA-256 checksum configured', $output);
+        $this->assertStringNotContainsString('Download failed', $output);
+        // A local build does not solve a missing checksum
+        $this->assertStringNotContainsString('cmake', $output);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function nonReleaseVersions(): iterable
+    {
+        yield 'branch' => ['dev-main'];
+        yield 'branch alias' => ['1.x-dev'];
+        yield 'pre-release' => ['v0.5.0-beta1'];
+    }
+
+    #[DataProvider('nonReleaseVersions')]
+    public function testNonReleaseVersionDownloadsNothing(string $version): void
+    {
+        $output = $this->runInstaller($version);
+
+        $this->assertStringContainsString(
+            sprintf('Not a release version: %s. No binary downloaded.', ltrim($version, 'v')),
+            $output
+        );
+        $this->assertStringNotContainsString('Downloading', $output);
+        $this->assertStringNotContainsString('cmake', $output);
+    }
+
+    public function testUnknownVersionDownloadsNothing(): void
+    {
+        $output = $this->runInstaller(null);
+
+        $this->assertStringContainsString(
+            'Cannot determine package version: package not found in vendor/composer/installed.json. No binary downloaded.',
+            $output
+        );
+        $this->assertStringNotContainsString('Downloading', $output);
+    }
+
+    public function testGitTagOfTheProjectIsIgnored(): void
+    {
+        // The project that installs ScanMePHP has its own tags
+        $git = 'git -C ' . escapeshellarg($this->tempDir) . ' -c user.name=t -c user.email=t@example.com'
+            . ' -c commit.gpgsign=false -c tag.gpgsign=false -c core.hooksPath=/dev/null ';
+        exec($git . 'init -q && ' . $git . 'commit -q --allow-empty -m init && ' . $git . 'tag v2.3.0', $lines, $status);
+        $this->assertSame(0, $status);
+        $this->writeInstalledJson('0.4.4');
+
+        $previous = (string) getcwd();
+        chdir($this->tempDir);
 
         try {
-            (new \ReflectionMethod(InstallScript::class, 'installBuiltLibrary'))
-                ->invoke(null, $this->tempDir . '/missing.so', $binaryPath);
-            $this->fail('Expected RuntimeException');
-        } catch (\RuntimeException $e) {
-            $this->assertStringContainsString('Could not install', $e->getMessage());
+            $version = InstallScript::getPackageVersion($this->tempDir);
+        } finally {
+            chdir($previous);
         }
 
-        $this->assertStringEqualsFile($targetPath, 'valid');
-        $this->assertSame([$targetPath], glob($binaryPath . '/*'));
+        $this->assertSame('0.4.4', $version);
+    }
+
+    public function testUnreadableInstalledJsonIsReportedAsUnknownVersion(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('Cannot make a file unreadable');
+        }
+
+        $this->writeInstalledJson('0.4.4');
+        chmod($this->tempDir . '/vendor/composer/installed.json', 0000);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Cannot determine package version');
+
+        InstallScript::getPackageVersion($this->tempDir);
+    }
+
+    /**
+     * @param array<string, mixed> $composerJson
+     */
+    private function runInstaller(?string $version, array $composerJson = []): string
+    {
+        if (!extension_loaded('ffi')) {
+            $this->markTestSkipped('ext-ffi is not loaded');
+        }
+
+        file_put_contents($this->tempDir . '/composer.json', json_encode((object) $composerJson));
+        if ($version !== null) {
+            $this->writeInstalledJson($version);
+        }
+
+        $previous = (string) getcwd();
+        chdir($this->tempDir);
+        ob_start();
+
+        try {
+            InstallScript::run();
+        } finally {
+            $output = (string) ob_get_clean();
+            chdir($previous);
+        }
+
+        return $output;
+    }
+
+    private function writeInstalledJson(string $version): void
+    {
+        if (!is_dir($this->tempDir . '/vendor/composer')) {
+            mkdir($this->tempDir . '/vendor/composer', 0777, true);
+        }
+
+        file_put_contents(
+            $this->tempDir . '/vendor/composer/installed.json',
+            json_encode(['packages' => [['name' => 'crazy-goat/scanmephp', 'version' => $version]]])
+        );
     }
 
     public function testGetPackageVersionFromComposer(): void
