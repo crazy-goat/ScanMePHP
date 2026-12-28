@@ -38,7 +38,7 @@ ZEND_END_ARG_INFO()
 
 /* Arginfo for encodeMatrix() */
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_NativeEncoderExt_encodeMatrix, 0, 2,
-                                       "CrazyGoat\\ScanMePHP\\Matrix", 0)
+                                       CrazyGoat\\ScanMePHP\\Matrix, 0)
 ZEND_ARG_TYPE_INFO(0, url, IS_STRING, 0)
 ZEND_ARG_TYPE_INFO(0, errorCorrectionLevel, IS_OBJECT, 0)
 ZEND_END_ARG_INFO()
