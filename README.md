@@ -517,7 +517,7 @@ echo $qr;                   // __toString() calls render()
 ```
 
 `validate()` encodes the data. It returns `false` for any `\Exception` from the encoder, for example
-when the data does not fit in the requested `size`. An `\Error`, which includes `FFI\Exception`, is not
+when the data does not fit in the requested `version`. An `\Error`, which includes `FFI\Exception`, is not
 caught ([#85](https://github.com/crazy-goat/ScanMePHP/issues/85)). An invalid URL never reaches
 `validate()`: the constructor throws first.
 
