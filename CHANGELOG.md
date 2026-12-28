@@ -9,9 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A release publishes the `scanmeqr` extension file for PHP 8.5 and for Linux arm64, and the FFI
-  library for Linux arm64, with checksums and attestations. The Composer plugin asks for no file that
-  a release does not have, also with a pin, and says so (#357).
 - `QRCodeConfig` has a `version` parameter and property: the QR version 1-40, 0 = auto (#77).
 - `GdRenderer` writes PNG, JPEG, WebP, GIF and AVIF through the optional `ext-gd`, with colours
   and printable ASCII labels. Images are limited to 20000 pixels per side, WebP to 16383 (#7).
@@ -48,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI runs the tests on PHP 8.5 as well as 8.4, and fails when the line coverage of `src/` is below
   90%. The README says that only the pure-PHP path is expected to work on Windows, and that it is
   not tested (#133).
+- A macOS CI workflow builds the native library and runs the tests, and fails when an FFI test is
+  skipped. It runs on pushes to `main` and weekly, and does not block pull requests (#307).
 - Docblocks on the public API, for example the unit of `margin` and what `size` means (#161).
 - The README says that `NativeEncoder` throws `RuntimeException` without native code and does not
   fall back to pure PHP (#159).
@@ -59,6 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests: the `scanmeqr` extension is checked against the QR reference fixtures; the download
   integration test now uses a local HTTP server; behaviour is asserted where tests asserted only a
   type, source text or nothing (#134, #137, #139, #141, #142, #268).
+- A release publishes the `scanmeqr` extension file for PHP 8.5 and for Linux arm64, and the FFI
+  library for Linux arm64, with checksums and attestations. The Composer plugin asks for no file that
+  a release does not have, also with a pin, and says so (#357).
 
 ### Changed
 
@@ -130,12 +132,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bin/lint.sh` runs PHPStan with `--memory-limit=1G` (#271).
 - PHPStan runs at level 8 (was 5) and has no baseline. PHPDoc types are more exact, and
   `Matrix::getData()` is documented as `list<list<bool>>`. The behaviour does not change (#242).
+- The example scripts declare `strict_types=1`. PHPStan and PHP-CS-Fixer now check `examples/`
+  and `bench/` too (#356).
 - The release job does not change a published release. A new run of it only completes a draft
   (`bin/publish-release.sh`) (#346).
 - The Linux FFI libraries of a release are built with `docker run`, on an arm64 runner for arm64
   (#357).
-- The example scripts declare `strict_types=1`. PHPStan and PHP-CS-Fixer now check `examples/`
-  and `bench/` too (#356).
 
 ### Deprecated
 
@@ -158,8 +160,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The release job creates a release only when `gh release view` answers `release not found`. It took
-  every error, for example a network error, as "no release" (#357).
 - `FfiEncoder` and `NativeEncoder` throw `DataTooLargeException` for too much data, with the
   message of the PHP encoder. They threw `RuntimeException` or `Exception`. Direct calls to the
   extension class `NativeEncoderCore` do not change (#79).
@@ -258,6 +258,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `getRawData()` could return ints or strings (#356).
 - `BinaryDownloader::downloadForCurrentPlatform()` throws `DownloadException` on an unknown
   operating system or processor. It threw a plain `RuntimeException` (#356).
+- The release job creates a release only when `gh release view` answers `release not found`. It took
+  every error, for example a network error, as "no release" (#357).
 
 ### Security
 
@@ -286,14 +288,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The ASCII and HTML renderers throw `InvalidConfigurationException` before they allocate memory
   when the output would be larger than 500 modules per side, quiet zone included. The SVG and HTML
   renderers throw it when the image would be wider than 100000 pixels (#345).
+- The ASCII renderers also remove the Unicode bidi controls (U+202A-U+202E, U+2066-U+2069) from
+  the label, so a label cannot reorder the text in the terminal (#356).
 - Release binaries and PIE zips have a keyless GitHub build provenance attestation, made by the
   manual run that builds them. The release check verifies it; `gh attestation verify` checks a
   downloaded file (#182).
 - The release build pins its container images by digest (the musl FFI library is built on Alpine
   3.25, not `alpine:latest`), and CI checks the SHA-256 of shellcheck and hadolint. The `apt-get`
   steps of the release build retry and time out (#346).
-- The ASCII renderers also remove the Unicode bidi controls (U+202A-U+202E, U+2066-U+2069) from
-  the label, so a label cannot reorder the text in the terminal (#356).
 
 ## [0.6.0] - 2026-12-28
 
